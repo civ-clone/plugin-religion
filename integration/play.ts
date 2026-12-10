@@ -41,6 +41,9 @@ const counted = {
   overspent: 0,
   // Holy cities that weren't their founder's.
   foreignHolyCities: 0,
+  // Spreads a page couldn't ask for: the renderer's worker finds an order among the unit's actions towards the tile
+  //  the order is aimed at.
+  unaskable: 0,
   // Spreads that didn't add exactly the Missionary's pressure for its own player's religion to the city it stood in.
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
@@ -134,6 +137,14 @@ const count = async (): Promise<void> => {
     const city = this.city(),
       religion = this.religion(),
       before = pressureOn(city, religion);
+
+    if (
+      !this.unit()
+        .actions(this.to())
+        .some((action: unknown) => action instanceof SpreadReligion)
+    ) {
+      counted.unaskable++;
+    }
 
     spreading = true;
 

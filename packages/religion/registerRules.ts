@@ -183,7 +183,8 @@ export const register = (game: Game): void => {
       )
     ),
     // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't
-    //  walk into another player's city. The action stays where the Missionary stands, as it goes nowhere.
+    //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
+    //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
     new UnitActionRule(
       'religion:unit/action/spread-religion',
       hasMovesLeft,
@@ -199,7 +200,7 @@ export const register = (game: Game): void => {
         (unit: Unit, to: Tile, from: Tile): SpreadReligion =>
           new SpreadReligion(
             from,
-            from,
+            to,
             unit,
             cityAt(to)!,
             spreadableAt(unit, to)!,
