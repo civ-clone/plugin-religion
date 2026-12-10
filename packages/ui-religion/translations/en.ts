@@ -6,6 +6,10 @@ i18next.addResources('en', 'addon', {
     'Cities gather faith, with which you found one of the world’s religions; it spreads from city to city, and by Missionaries.',
 });
 
+i18next.addResources('en', 'city', {
+  'Improvement.Shrine.name': 'Shrine',
+});
+
 i18next.addResources('en', 'unit', {
   'Missionary.name': 'Missionary',
   'Action.SpreadReligion.name': 'Spread religion',

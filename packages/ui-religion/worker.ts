@@ -6,6 +6,7 @@ import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
+import Shrine from '@civ-clone/religion/Shrine';
 import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 
@@ -95,7 +96,7 @@ contribute('@civ-clone/ui-religion', {
   },
   civilopedia: () => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
-    { Item: Pantheon, kind: 'concept', links: [Faith, Religion] },
+    { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },
     { Item: Religion, kind: 'concept', links: [Faith, Pantheon, Missionary] },
   ],
 });

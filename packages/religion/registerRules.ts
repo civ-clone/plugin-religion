@@ -16,11 +16,16 @@ import {
   PILGRIMAGE_CITIES,
   SACRED_FLAME_PERCENT,
   SANCTUARY_PERCENT,
+  SHRINE_COST,
+  SHRINE_FAITH,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import BuildMissionary from './Strategies/BuildMissionary';
+import BuildShrine from './Strategies/BuildShrine';
+import Captured from '@civ-clone/core-city/Rules/Captured';
+import Shrine from './Shrine';
 import BuyMissionary from './Strategies/BuyMissionary';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
@@ -158,6 +163,7 @@ export const register = (game: Game): void => {
         game.units,
         state
       ),
+      new BuildShrine(game.rules, game.cityGrowth, game.cityImprovements),
       new UseMissionary(
         game.rules,
         game.cities,
@@ -168,8 +174,8 @@ export const register = (game: Game): void => {
       ),
     ];
 
-  game.classes.register(Missionary, MissionarySpreads);
-  game.availableCityBuildItems.register(Missionary);
+  game.classes.register(Missionary, MissionarySpreads, Shrine);
+  game.availableCityBuildItems.register(Missionary, Shrine);
 
   game.rules.register(
     // Every city produces faith, and one following a religion more.
@@ -331,6 +337,39 @@ export const register = (game: Game): void => {
           new Criterion(
             (): boolean => state.founded().byFounder(city.player()) !== null
           )
+      )
+    ),
+
+    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost when the city is taken, as
+    //  Civ1's Temple is.
+    ...buildCost(Shrine, SHRINE_COST, 'religion:city/build-cost'),
+    new BuildRule(
+      'religion:city/build/shrine-needs-a-pantheon',
+      Shrine,
+      new Criterion(
+        (city: City, BuildItem: unknown): boolean => BuildItem === Shrine
+      ),
+      new Effect(
+        (city: City) =>
+          new Criterion((): boolean => state.belief(city.player()) !== null)
+      )
+    ),
+    new CityYield(
+      'religion:city/yield/shrine',
+      new Criterion((city: City): boolean =>
+        game.cityImprovements
+          .getByCity(city)
+          .some((improvement): boolean => improvement instanceof Shrine)
+      ),
+      new Effect((): Yield => new Faith(SHRINE_FAITH, 'religion:shrine'))
+    ),
+    new Captured(
+      'religion:city/captured/shrine',
+      new Effect((city: City): void =>
+        game.cityImprovements
+          .getByCity(city)
+          .filter((improvement): boolean => improvement instanceof Shrine)
+          .forEach((improvement) => improvement.destroy())
       )
     ),
     // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't

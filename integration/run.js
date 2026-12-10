@@ -168,6 +168,16 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
+    'Shrines are built, and only by players with a pantheon',
+    [
+      religion.shrines.length > 0,
+      religion.shrines.every((player) =>
+        religion.pantheons.some((pantheon) => pantheon.player === player)
+      ),
+    ],
+    [true, true],
+  ],
+  [
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
       religion.bought.length > 0,
