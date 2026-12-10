@@ -52,7 +52,7 @@ const religionOf = (city: object): CityReligion | null => {
 /**
  * The city screen's Religion section: what the city follows and the belief that religion holds, whether it is a holy
  *  city, how many of its citizens follow each religion, and a button to buy a Missionary with faith where it can. A city no
- *  religion has reached has none.
+ *  religion has reached says it follows none.
  */
 export const cityReligionSection: CitySection = {
   column: 'yields',
@@ -61,12 +61,8 @@ export const cityReligionSection: CitySection = {
   render: (city, context) => {
     const religion = religionOf(city);
 
-    if (
-      religion === null ||
-      (religion.follows === null &&
-        religion.holyCityOf === null &&
-        religion.followers.length === 0)
-    ) {
+    // Nothing sent: a game without Religion. A city no religion has reached says it follows none, below.
+    if (religion === null) {
       return null;
     }
 
@@ -116,7 +112,9 @@ export const cityReligionSection: CitySection = {
       list.append(item);
     });
 
-    section.append(list);
+    if (list.childElementCount > 0) {
+      section.append(list);
+    }
 
     // A button to buy what the city can with faith, which asks first, as it spends the faith: not in a rival's city.
     const purchase = purchaseOf(city);

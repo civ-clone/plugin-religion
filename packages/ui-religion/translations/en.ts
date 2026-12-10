@@ -153,3 +153,53 @@ i18next.addResources('en', 'notification', {
   'Religion.not-founded.religion.body':
     'Our religion wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
 });
+
+// The Religion report, from the Game menu's reports.
+i18next.addResources('en', 'default', {
+  'ReligionReport.title': 'Religion',
+  'ReligionReport.none': 'There is nothing to report yet.',
+  'ReligionReport.faith':
+    'Faith: {{faith, number}}, {{perTurn, number}} a turn',
+  'ReligionReport.pantheon.title': 'Your pantheon',
+  'ReligionReport.pantheon.can':
+    'You can found a pantheon now, for {{cost, number}} faith.',
+  'ReligionReport.pantheon.faith':
+    'A pantheon costs {{cost, number}} faith: you haven’t enough yet.',
+  'ReligionReport.pantheon.none-left':
+    'Every pantheon belief is held by another civilization: none is left to found one on.',
+  'ReligionReport.pantheon.no-city': 'You need a city to found a pantheon.',
+  'ReligionReport.pantheon.founded': 'You have a pantheon.',
+  'ReligionReport.pantheon.barbarian': 'The barbarians found no pantheon.',
+  'ReligionReport.religion.title': 'Your religion',
+  'ReligionReport.religion.can':
+    'You can found a religion now, for {{cost, number}} faith.',
+  'ReligionReport.religion.faith':
+    'Founding a religion costs {{cost, number}} faith: you haven’t enough yet.',
+  'ReligionReport.religion.none-left':
+    'The world has all the religions it can have: none is left to found.',
+  'ReligionReport.religion.no-city': 'You need a city to found a religion.',
+  'ReligionReport.religion.founded': 'You have founded a religion.',
+  'ReligionReport.religion.barbarian': 'The barbarians found no religion.',
+  'ReligionReport.founded': 'You founded {{religion}} on turn {{turn}}.',
+  'ReligionReport.founded-holy':
+    'You founded {{religion}} on turn {{turn}}, in its holy city, {{- name, cityName}}.',
+  'ReligionReport.following_one':
+    '{{count, number}} city in the world follows it, {{own, number}} of them yours.',
+  'ReligionReport.following_other':
+    '{{count, number}} cities in the world follow it, {{own, number}} of them yours.',
+  'ReligionReport.without_one':
+    '{{count, number}} of your cities follows no religion.',
+  'ReligionReport.without_other':
+    '{{count, number}} of your cities follow no religion.',
+  'ReligionReport.world.title': 'The world’s religions',
+  'ReligionReport.world.count_one':
+    '{{count, number}} religion founded. The world can have {{allowed, number}}, and {{left, number}} more can be founded.',
+  'ReligionReport.world.count_other':
+    '{{count, number}} religions founded. The world can have {{allowed, number}}, and {{left, number}} more can be founded.',
+  'ReligionReport.world.religion': 'Religion',
+  'ReligionReport.world.founder': 'Founded by',
+  'ReligionReport.world.beliefs': 'Belief',
+  'ReligionReport.world.cities': 'Cities following',
+  'ReligionReport.world.following': '{{count, number}}',
+  'ReligionReport.unknown-founder': 'A civilization you haven’t met',
+});

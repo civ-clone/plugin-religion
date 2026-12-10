@@ -16,6 +16,7 @@ const followers_1 = require("@civ-clone/core-religion/followers");
 const FoundedReligion_1 = require("@civ-clone/core-religion/FoundedReligion");
 const HeldBelief_1 = require("@civ-clone/core-religion/HeldBelief");
 const Pantheon_1 = require("@civ-clone/core-religion/Pantheon");
+const report_1 = __importDefault(require("./lib/report"));
 const state_1 = require("./lib/state");
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
@@ -41,8 +42,8 @@ const cityReligion = (city, game = defaultGame_1.defaultGame) => {
 };
 exports.cityReligion = cityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase`, or null; and each player's pantheon, as `pantheon`, the belief it holds by its class's
- *  name, or null. */
+ *  faith, as `faithPurchase`, or null; each player's pantheon, as `pantheon`, the belief it holds by its class's
+ *  name, or null; and what their Religion report shows, as `religionReport`. */
 const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     new AdditionalData_1.default(City_1.default, 'religion', (city) => (0, exports.cityReligion)(city, game)),
     new AdditionalData_1.default(City_1.default, 'faithPurchase', (city) => {
@@ -58,6 +59,10 @@ const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     new AdditionalData_1.default(Player_1.default, 'pantheon', (player) => {
         const belief = game.extension(Pantheon_1.pantheons).beliefOf(player);
         return belief === null ? null : (0, DataObject_1.typeNameOf)(belief);
+    }),
+    new AdditionalData_1.default(Player_1.default, 'religionReport', (player) => {
+        const state = (0, state_1.stateOf)(game);
+        return state === null ? null : (0, report_1.default)(player, state, game);
     }),
 ];
 exports.getAdditionalData = getAdditionalData;
