@@ -98,6 +98,24 @@ export const register = (game: Game): void => {
             founded.holyCity() === city && state.holds(founded, Pilgrimage)
         ) ?? null,
     //  `follows` is what `city` followed at the start of the turn.
+    // What Pilgrimage gives `city`: for its holy city, 1 for each PILGRIMAGE_CITIES cities following its religion, as
+    //  last recorded; for any other, none.
+    pilgrimageFaith = (city: City): number => {
+      const religion = holyPilgrimage(city);
+
+      return religion === null
+        ? 0
+        : Math.floor(
+            game
+              .extension(cityMajorities)
+              .entries()
+              .filter(
+                (majority) =>
+                  majority.religion() === religion &&
+                  !majority.city().destroyed()
+              ).length / PILGRIMAGE_CITIES
+          );
+    },
     pressureOn = (
       city: City,
       source: City,
@@ -169,22 +187,10 @@ export const register = (game: Game): void => {
     // Pilgrimage: a holy city whose religion holds it gathers more for the cities following it, wherever they are.
     new CityYield(
       'religion:city/yield/pilgrimage',
-      new Criterion((city: City): boolean => holyPilgrimage(city) !== null),
+      new Criterion((city: City): boolean => pilgrimageFaith(city) > 0),
       new Effect(
         (city: City): Yield =>
-          new Faith(
-            Math.floor(
-              game
-                .extension(cityMajorities)
-                .entries()
-                .filter(
-                  (majority) =>
-                    majority.religion() === holyPilgrimage(city) &&
-                    !majority.city().destroyed()
-                ).length / PILGRIMAGE_CITIES
-            ),
-            'religion:pilgrimage'
-          )
+          new Faith(pilgrimageFaith(city), 'religion:pilgrimage')
       )
     ),
 

@@ -95,7 +95,18 @@ const register = (game) => {
             .find((founded) => founded.holyCity() === city && state.holds(founded, Beliefs_1.Pilgrimage))) !== null && _a !== void 0 ? _a : null;
     }, 
     //  `follows` is what `city` followed at the start of the turn.
-    pressureOn = (city, source, religion, follows) => Math.round(numbers_1.NEIGHBOUR_PRESSURE *
+    // What Pilgrimage gives `city`: for its holy city, 1 for each PILGRIMAGE_CITIES cities following its religion, as
+    //  last recorded; for any other, none.
+    pilgrimageFaith = (city) => {
+        const religion = holyPilgrimage(city);
+        return religion === null
+            ? 0
+            : Math.floor(game
+                .extension(CityMajority_1.cityMajorities)
+                .entries()
+                .filter((majority) => majority.religion() === religion &&
+                !majority.city().destroyed()).length / numbers_1.PILGRIMAGE_CITIES);
+    }, pressureOn = (city, source, religion, follows) => Math.round(numbers_1.NEIGHBOUR_PRESSURE *
         (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1) *
         (state.belief(source.player()) === Beliefs_2.SacredFlame
             ? 1 + numbers_1.SACRED_FLAME_PERCENT / 100
@@ -121,11 +132,7 @@ const register = (game) => {
     // Devotion: each city following a religion that holds it gathers more.
     new Yield_1.default('religion:city/yield/devotion', new Criterion_1.default((city) => state.holds(state.majority(city), Beliefs_1.Devotion)), new Effect_1.default(() => new Faith_1.default(numbers_1.DEVOTION_FAITH, 'religion:devotion'))), 
     // Pilgrimage: a holy city whose religion holds it gathers more for the cities following it, wherever they are.
-    new Yield_1.default('religion:city/yield/pilgrimage', new Criterion_1.default((city) => holyPilgrimage(city) !== null), new Effect_1.default((city) => new Faith_1.default(Math.floor(game
-        .extension(CityMajority_1.cityMajorities)
-        .entries()
-        .filter((majority) => majority.religion() === holyPilgrimage(city) &&
-        !majority.city().destroyed()).length / numbers_1.PILGRIMAGE_CITIES), 'religion:pilgrimage'))), 
+    new Yield_1.default('religion:city/yield/pilgrimage', new Criterion_1.default((city) => pilgrimageFaith(city) > 0), new Effect_1.default((city) => new Faith_1.default(pilgrimageFaith(city), 'religion:pilgrimage'))), 
     // Hearth Spirits: each of the pantheon's player's cities gathers more.
     new Yield_1.default('religion:city/yield/hearth-spirits', new Criterion_1.default((city) => state.belief(city.player()) === Beliefs_2.HearthSpirits), new Effect_1.default(() => new Faith_1.default(numbers_1.HEARTH_SPIRITS_FAITH, 'religion:hearth-spirits'))), 
     // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet.
