@@ -149,7 +149,9 @@ describe('religion rules', (): void => {
     });
 
     afterEach((): void => {
-      GreatProphet.build = build;
+      // Its own stub gone, it builds as `Unit` does again.
+      delete (GreatProphet as { build?: unknown }).build;
+      expect(GreatProphet.build).to.equal(build);
     });
 
     // A player who founded a religion in their first city, with `faith`, and a second city.
@@ -187,7 +189,7 @@ describe('religion rules', (): void => {
 
       birth.process(player);
 
-      expect(born).to.eql([holy]);
+      expect(born.map((city) => city.id())).to.eql([holy.id()]);
       expect(state.store(player).value()).to.equal(5);
     });
 
@@ -196,7 +198,7 @@ describe('religion rules', (): void => {
 
       birth.process(player);
 
-      expect(born).to.eql([]);
+      expect(born.map((city) => city.id())).to.eql([]);
       expect(state.store(player).value()).to.equal(GREAT_PROPHET_FAITH - 1);
     });
 
@@ -209,7 +211,10 @@ describe('religion rules', (): void => {
       gone.holy.destroy();
       gone.birth.process(gone.player);
 
-      expect(born).to.eql([taken.other, gone.other]);
+      expect(born.map((city) => city.id())).to.eql([
+        taken.other.id(),
+        gone.other.id(),
+      ]);
     });
 
     it('should not be born to a player with no city, and spend nothing', (): void => {
@@ -220,15 +225,16 @@ describe('religion rules', (): void => {
       other.destroy();
       birth.process(player);
 
-      expect(born).to.eql([]);
+      expect(born.map((city) => city.id())).to.eql([]);
       expect(state.store(player).value()).to.equal(GREAT_PROPHET_FAITH);
     });
 
-    it('should not be born while another lives', (): void => {
-      const { birth, game, player } = founder(GREAT_PROPHET_FAITH),
+    it('should not be born while another lives, but may once it is gone', (): void => {
+      const { birth, game, holy, player } = founder(2 * GREAT_PROPHET_FAITH),
+        state = { destroyed: false },
         living = Object.assign(Object.create(GreatProphet.prototype), {
           city: (): null => null,
-          destroyed: (): boolean => false,
+          destroyed: (): boolean => state.destroyed,
           id: (): string => 'Unit-1',
           player: (): Player => player,
           tile: (): object => ({}),
@@ -237,7 +243,12 @@ describe('religion rules', (): void => {
       game.units.register(living);
       birth.process(player);
 
-      expect(born).to.eql([]);
+      expect(born.map((city) => city.id())).to.eql([]);
+
+      state.destroyed = true;
+      birth.process(player);
+
+      expect(born.map((city) => city.id())).to.eql([holy.id()]);
     });
 
     it('should not be born to a player who founded no religion', (): void => {
@@ -247,7 +258,7 @@ describe('religion rules', (): void => {
       state.store(stranger).add(GREAT_PROPHET_FAITH);
       birth.process(stranger);
 
-      expect(born).to.eql([]);
+      expect(born.map((city) => city.id())).to.eql([]);
     });
   });
 });
