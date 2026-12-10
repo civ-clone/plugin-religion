@@ -151,7 +151,7 @@ export const reportBody = (
     )}</p>`,
     report.religions.length === 0
       ? ''
-      : `<table class="religion-report-world"><thead><tr><th scope="col">${escape(
+      : `<table class="religion-report-world ui-report-table"><thead><tr><th scope="col">${escape(
           t('ReligionReport.world.religion')
         )}</th><th scope="col">${escape(
           t('ReligionReport.world.founder')
@@ -212,7 +212,7 @@ export class ReligionReport extends Window {
   override update() {
     super.update(
       s(
-        `<div>${reportBody(
+        `<div class="religion-window">${reportBody(
           reportOf(this.#player),
           followsOf(this.#player)
         )}</div>`
