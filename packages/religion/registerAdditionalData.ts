@@ -5,12 +5,14 @@ import {
 import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
+import Player from '@civ-clone/core-player/Player';
 import { PRESSURE_PER_CITIZEN } from './numbers';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import { cityPressures } from '@civ-clone/core-religion/CityPressure';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { followers } from '@civ-clone/core-religion/followers';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { pantheons } from '@civ-clone/core-religion/Pantheon';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 /** A city's religion, as a client shows it: each religion named by its class. */
@@ -48,7 +50,8 @@ export const cityReligion = (
   };
 };
 
-/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens. */
+/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; and each player's
+ *  pantheon, as `pantheon`, the belief it holds by its class's name, or null. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
@@ -57,6 +60,11 @@ export const getAdditionalData = (
     'religion',
     (city: City): CityReligion => cityReligion(city, game)
   ),
+  new AdditionalData(Player, 'pantheon', (player: Player): string | null => {
+    const belief = game.extension(pantheons).beliefOf(player);
+
+    return belief === null ? null : typeNameOf(belief);
+  }),
 ];
 
 export const register = (

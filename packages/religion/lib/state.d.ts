@@ -1,3 +1,6 @@
+import Pantheon, { PantheonRegistry } from '@civ-clone/core-religion/Pantheon';
+import { BeliefType } from '@civ-clone/core-religion/Belief';
+import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
 import FoundedReligion, {
   FoundedReligionRegistry,
 } from '@civ-clone/core-religion/FoundedReligion';
@@ -12,6 +15,7 @@ import Player from '@civ-clone/core-player/Player';
 export declare class ReligionState {
   private _game;
   private _offers;
+  private _pantheonOffers;
   private _turn;
   constructor(game: Game, turn: () => number);
   founded(): FoundedReligionRegistry;
@@ -27,6 +31,25 @@ export declare class ReligionState {
    *  Called wherever its pressure changes, and each turn for a city that grew or shrank since.
    */
   refresh(city: City): void;
+  pantheons(): PantheonRegistry;
+  /** The belief `player`'s pantheon holds, if they have one. */
+  belief(player: Player): BeliefType | null;
+  /** How many times each of `player`'s Missionaries can spread their religion. */
+  missionarySpreads(player: Player): number;
+  /** What founding the next pantheon costs. */
+  pantheonCost(): number;
+  /**
+   * The beliefs `player` can found a pantheon on now, or null when they can't: one each, while they have the faith and
+   *  a belief is left to them, and none for the barbarians.
+   */
+  pantheonBeliefsFor(player: Player): BeliefType[] | null;
+  /**
+   * What `player` is offered to found a pantheon on, if anything, as the same `PantheonOffer` for as long as its
+   *  beliefs and cost stay the same, as `offer` keeps a founding offer.
+   */
+  pantheonOffer(player: Player): PantheonOffer | null;
+  /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
+  foundPantheon(player: Player, belief: BeliefType): Pantheon | null;
   /** What founding the next religion costs. */
   foundingCost(): number;
   /**

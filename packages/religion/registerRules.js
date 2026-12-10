@@ -48,8 +48,11 @@ const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
+const FoundPantheon_1 = __importDefault(require("@civ-clone/core-religion/FoundPantheon"));
+const FoundPantheonNow_1 = __importDefault(require("./Strategies/FoundPantheonNow"));
 const FoundReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundReligion"));
 const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNow"));
+const Beliefs_1 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
 const Missionary_1 = __importDefault(require("./Missionary"));
 const NonCombatant_1 = __importDefault(require("@civ-clone/base-unit-trait-non-combatant/NonCombatant"));
@@ -79,7 +82,19 @@ const register = (game) => {
             state.majority(city) === religion
             ? null
             : religion;
-    }, strategies = [
+    }, 
+    // What `source`, following `religion`, presses on `city` a turn: harder from a holy city, and as the pantheons of
+    //  each side's players have it.
+    pressureOn = (city, source, religion) => Math.round(numbers_1.NEIGHBOUR_PRESSURE *
+        (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1) *
+        (state.belief(source.player()) === Beliefs_1.SacredFlame
+            ? 1 + numbers_1.SACRED_FLAME_PERCENT / 100
+            : 1) *
+        (state.belief(city.player()) === Beliefs_1.SteadfastHearts &&
+            religion.founder() !== city.player()
+            ? 1 - numbers_1.STEADFAST_HEARTS_PERCENT / 100
+            : 1)), strategies = [
+        new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
         new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
@@ -89,6 +104,12 @@ const register = (game) => {
     game.rules.register(
     // Every city produces faith, and one following a religion more.
     new Yield_1.default('religion:city/yield/faith', new Effect_1.default(() => new Faith_1.default(numbers_1.CITY_FAITH, 'religion'))), new Yield_1.default('religion:city/yield/following-faith', new Criterion_1.default((city) => state.majority(city) !== null), new Effect_1.default(() => new Faith_1.default(numbers_1.FOLLOWING_CITY_FAITH, 'religion:following'))), 
+    // Hearth Spirits: each of the pantheon's player's cities gathers more.
+    new Yield_1.default('religion:city/yield/hearth-spirits', new Criterion_1.default((city) => state.belief(city.player()) === Beliefs_1.HearthSpirits), new Effect_1.default(() => new Faith_1.default(numbers_1.HEARTH_SPIRITS_FAITH, 'religion:hearth-spirits'))), 
+    // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet.
+    new Action_2.default('religion:player/action/found-pantheon', new Criterion_1.default((player) => state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
+        new FoundPantheon_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null),
+    ])), 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
     new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
         new FoundReligion_1.default(player, state.offer(player), (founder, religion) => state.found(founder, religion)),
@@ -111,8 +132,7 @@ const register = (game) => {
                 source.tile().distanceFrom(city.tile()) <= numbers_1.NEIGHBOUR_DISTANCE)
                 .forEach(([source, religion]) => state
                 .pressures()
-                .add(city, religion, numbers_1.NEIGHBOUR_PRESSURE *
-                (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1)));
+                .add(city, religion, pressureOn(city, source, religion)));
             // Against what it last followed: a city that grew or shrank since may have changed already.
             state.refresh(city);
         });
@@ -131,7 +151,7 @@ const register = (game) => {
         const spreads = game.extension(MissionarySpreads_1.missionarySpreads), used = spreads.forUnit(unit);
         // A spread is the Missionary's turn.
         unit.moves().set(0);
-        if (used.use() >= numbers_1.MISSIONARY_SPREADS) {
+        if (used.use() >= state.missionarySpreads(unit.player())) {
             spreads.unregister(used);
             unit.destroy();
         }

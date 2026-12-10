@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
  *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
@@ -39,4 +39,29 @@ exports.MISSIONARY_PRESSURE = 1000;
 exports.MISSIONARY_SPREADS = 2;
 /** What a Missionary costs, in shields, as Settlers do: Civilization V buys it with faith (200), which this does not yet. */
 exports.MISSIONARY_COST = 30;
+/**
+ * What founding a pantheon costs, the first in a game and how much more each one after: Civilization V's
+ *  (RELIGION_MIN_FAITH_FIRST_PANTHEON 10, RELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON 5). A pantheon isn't needed to found a
+ *  religion here, as it is in Civilization V: founding is as it was before pantheons.
+ */
+exports.FIRST_PANTHEON_COST = 10;
+exports.NEXT_PANTHEON_COST = 5;
+/** Whether a belief one player's pantheon holds is no longer offered to any other, as in Civilization V. */
+exports.PANTHEON_BELIEFS_EXCLUSIVE = true;
+// What each pantheon belief does: this plugin's own beliefs, so its own numbers, each working only on what the plugin
+//  owns (faith, pressure, Missionaries), so that it does the same under any rules.
+/** Hearth Spirits: the faith each of the player's cities gathers besides. */
+exports.HEARTH_SPIRITS_FAITH = 1;
+/** Wandering Teachers: how many more times each of the player's Missionaries can spread its religion. */
+exports.WANDERING_TEACHERS_SPREADS = 1;
+/**
+ * Sacred Flame: how much harder, in percent, the player's cities press their religion on the cities near them. A
+ *  Missionary's spreading is as strong as ever.
+ */
+exports.SACRED_FLAME_PERCENT = 50;
+/**
+ * Steadfast Hearts: how much less hard, in percent, other players' cities near the player's press their religions on
+ *  them. A Missionary's spreading is as strong as ever.
+ */
+exports.STEADFAST_HEARTS_PERCENT = 25;
 //# sourceMappingURL=numbers.js.map

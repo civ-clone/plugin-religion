@@ -1,11 +1,24 @@
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import {
   FIRST_FOUNDING_COST,
+  FIRST_PANTHEON_COST,
   FOUNDING_PRESSURE,
+  MISSIONARY_SPREADS,
   NEXT_FOUNDING_COST,
+  NEXT_PANTHEON_COST,
+  PANTHEON_BELIEFS_EXCLUSIVE,
   PRESSURE_PER_CITIZEN,
+  WANDERING_TEACHERS_SPREADS,
   maxReligions,
 } from '../numbers';
+import Pantheon, {
+  PantheonRegistry,
+  pantheons,
+} from '@civ-clone/core-religion/Pantheon';
+import { BeliefType } from '@civ-clone/core-religion/Belief';
+import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
+import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
 import FoundedReligion, {
   FoundedReligionRegistry,
   foundedReligions,
@@ -33,6 +46,7 @@ import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 export class ReligionState {
   private _game: Game;
   private _offers = new WeakMap<Player, FoundingOffer>();
+  private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
 
   constructor(game: Game, turn: () => number) {
@@ -83,6 +97,108 @@ export class ReligionState {
     if (now !== before) {
       this._game.rules.process(MajorityChanged, city, before, now);
     }
+  }
+
+  pantheons(): PantheonRegistry {
+    return this._game.extension(pantheons);
+  }
+
+  /** The belief `player`'s pantheon holds, if they have one. */
+  belief(player: Player): BeliefType | null {
+    return this.pantheons().beliefOf(player);
+  }
+
+  /** How many times each of `player`'s Missionaries can spread their religion. */
+  missionarySpreads(player: Player): number {
+    return (
+      MISSIONARY_SPREADS +
+      (this.belief(player) === WanderingTeachers
+        ? WANDERING_TEACHERS_SPREADS
+        : 0)
+    );
+  }
+
+  /** What founding the next pantheon costs. */
+  pantheonCost(): number {
+    return FIRST_PANTHEON_COST + NEXT_PANTHEON_COST * this.pantheons().length;
+  }
+
+  /**
+   * The beliefs `player` can found a pantheon on now, or null when they can't: one each, while they have the faith and
+   *  a belief is left to them, and none for the barbarians.
+   */
+  pantheonBeliefsFor(player: Player): BeliefType[] | null {
+    if (
+      isBarbarian(player) ||
+      this.pantheons().byPlayer(player) !== null ||
+      this.cities(player).length === 0 ||
+      this.store(player).value() < this.pantheonCost()
+    ) {
+      return null;
+    }
+
+    const beliefs = this._game
+      .extension(pantheonBeliefs)
+      .entries()
+      .filter(
+        (belief) =>
+          !PANTHEON_BELIEFS_EXCLUSIVE ||
+          this.pantheons().byBelief(belief).length === 0
+      );
+
+    return beliefs.length === 0 ? null : beliefs;
+  }
+
+  /**
+   * What `player` is offered to found a pantheon on, if anything, as the same `PantheonOffer` for as long as its
+   *  beliefs and cost stay the same, as `offer` keeps a founding offer.
+   */
+  pantheonOffer(player: Player): PantheonOffer | null {
+    const beliefs = this.pantheonBeliefsFor(player);
+
+    if (beliefs === null) {
+      this._pantheonOffers.delete(player);
+
+      return null;
+    }
+
+    const cost = this.pantheonCost(),
+      known = this._pantheonOffers.get(player);
+
+    if (
+      known !== undefined &&
+      known.cost() === cost &&
+      known.beliefs().length === beliefs.length &&
+      known.beliefs().every((belief, index) => belief === beliefs[index])
+    ) {
+      return known;
+    }
+
+    const offer = new PantheonOffer(beliefs, cost);
+
+    this._pantheonOffers.set(player, offer);
+
+    return offer;
+  }
+
+  /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
+  foundPantheon(player: Player, belief: BeliefType): Pantheon | null {
+    const cost = this.pantheonCost();
+
+    if (
+      !(this.pantheonBeliefsFor(player) ?? []).includes(belief) ||
+      !this.store(player).spend(cost)
+    ) {
+      return null;
+    }
+
+    const registry = this.pantheons(),
+      pantheon = new Pantheon(player, belief, this._turn(), registry);
+
+    registry.register(pantheon);
+    this._pantheonOffers.delete(player);
+
+    return pantheon;
   }
 
   /** What founding the next religion costs. */

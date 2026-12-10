@@ -90,7 +90,19 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    { MISSIONARY_SPREADS } = await import('@civ-clone/religion/numbers'),
+    { MISSIONARY_SPREADS, WANDERING_TEACHERS_SPREADS } = await import(
+      '@civ-clone/religion/numbers'
+    ),
+    // As many as its player may: one more with Wandering Teachers.
+    spreadsAllowed = (player: unknown): number =>
+      MISSIONARY_SPREADS +
+      (registry('core-religion:pantheons').some(
+        (pantheon) =>
+          pantheon.player() === player &&
+          typeNameOf(pantheon.belief()) === 'WanderingTeachers'
+      )
+        ? WANDERING_TEACHERS_SPREADS
+        : 0),
     perform = SpreadReligion.prototype.perform,
     spreadsBy = new Map<unknown, number>();
 
@@ -161,10 +173,9 @@ const count = async (): Promise<void> => {
 
     spreadsBy.set(unit, used);
 
-    if (
-      used > MISSIONARY_SPREADS ||
-      unit.destroyed() !== (used === MISSIONARY_SPREADS)
-    ) {
+    const allowed = spreadsAllowed(unit.player());
+
+    if (used > allowed || unit.destroyed() !== (used === allowed)) {
       counted.overspent++;
     }
 
@@ -311,6 +322,17 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       holyCity: String(founded.holyCity().id()),
       turn: founded.turn(),
     })),
+    pantheons: registry('core-religion:pantheons').map((pantheon) => ({
+      player: String(pantheon.player().id()),
+      belief: typeNameOf(pantheon.belief()),
+      turn: pantheon.turn(),
+    })),
+    // Pantheons the barbarians founded, which they can't.
+    barbarianPantheons: registry('core-religion:pantheons').filter(
+      (pantheon) =>
+        typeNameOf(pantheon.player().civilization().constructor as never) ===
+        'Barbarian'
+    ).length,
     // Religions the barbarians founded, which they can't.
     barbarianFounders: registry('core-religion:founded').filter(
       (founded) =>

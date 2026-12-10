@@ -1,13 +1,16 @@
 import Faith from '@civ-clone/base-yield-faith/Faith';
+import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import Missionary from '@civ-clone/religion/Missionary';
+import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
 import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 
 // Religion's worker part, loaded in a game that has it:
-//  - a player who founds a religion from the page founds it, and the page is sent what changed;
-//  - Faith and Religion are concepts in the Civilopedia, linked to each other and to the Missionary;
+//  - a player who founds a religion or a pantheon from the page founds it, and the page is sent what changed;
+//  - Faith, Pantheon and Religion are concepts in the Civilopedia, linked to each other, and Faith and Religion to the
+//    Missionary;
 //  - another player's city shows its religion, as last seen, as the player's own cities do.
 contribute('@civ-clone/ui-religion', {
   actionHandlers: [
@@ -23,6 +26,26 @@ contribute('@civ-clone/ui-religion', {
         return false;
       },
     ],
+    [
+      FoundPantheon,
+      async (ctx, action, playerAction: FoundPantheon): Promise<boolean> => {
+        // The belief chosen, by its class's name: only one the offer holds, so a page can't choose one it wasn't
+        //  offered.
+        const belief = playerAction.value().named(String(action.chosen ?? ''));
+
+        if (belief === null || !playerAction.choose(belief)) {
+          console.warn(`pantheon not founded on: ${String(action.chosen)}`);
+
+          return false;
+        }
+
+        // The player's faith and pantheon, and their cities' yields, which a belief may change.
+        ctx.patches.player();
+        ctx.patches.cities();
+
+        return false;
+      },
+    ],
   ],
   foreign: {
     City: {
@@ -30,7 +53,8 @@ contribute('@civ-clone/ui-religion', {
     },
   },
   civilopedia: () => [
-    { Item: Faith, kind: 'concept', links: [Religion, Missionary] },
-    { Item: Religion, kind: 'concept', links: [Faith, Missionary] },
+    { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
+    { Item: Pantheon, kind: 'concept', links: [Faith, Religion] },
+    { Item: Religion, kind: 'concept', links: [Faith, Pantheon, Missionary] },
   ],
 });

@@ -5,6 +5,7 @@ import {
   playerStats,
   yieldStatPill,
 } from '@civ-clone/ui-hud/components/PlayerDetails';
+import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
 import FoundReligionAction from './FoundReligionAction';
 import ReligionMarks from './ReligionMarks';
 import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
@@ -14,10 +15,12 @@ import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
+import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
 // The faith the player has, and what their cities make a turn after it, as the treasury's pill has its gold: the
-//  yield's own pill, given the player's store (`faith`, which `base-yield-faith` sends with the player).
+//  yield's own pill, given the player's store (`faith`, which `base-yield-faith` sends with the player), and their
+//  pantheon in its title.
 const faithPill: PlayerStat['pill'] = (context) => {
   const pill = yieldStatPill('Faith')!(context),
     faith = (context.player as { faith?: unknown }).faith;
@@ -34,6 +37,18 @@ const faithPill: PlayerStat['pill'] = (context) => {
     : `+${perTurn}`;
   value.textContent = String(faith);
 
+  // Their pantheon, if they have one, in its title (`pantheon`, which `religion` sends with the player).
+  const pantheon = (context.player as { pantheon?: unknown }).pantheon;
+
+  if (typeof pantheon === 'string') {
+    pill.title = [
+      pill.title,
+      t('Faith.pantheon', { belief: beliefName(pantheon) }),
+    ]
+      .filter((line) => line !== '')
+      .join('\n');
+  }
+
   return pill;
 };
 
@@ -43,7 +58,8 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *    their cities make a turn;
  *  - each city that follows a religion has a mark on the 2D map, in the religion's colour;
  *  - the city screen has a Religion section, saying what the city follows and how many of its citizens follow each;
- *  - founding a religion is a button beside End Turn while the player can, as Revolution is;
+ *  - founding a pantheon, and then a religion, is a button beside End Turn while the player can, as Revolution is: a
+ *    pantheon's shows the beliefs to choose from;
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
  *  - the Missionary has its sprite on the square pixel-art map. Other packs draw it as a marker.
@@ -60,6 +76,11 @@ export default (scope: GameScope): void => {
   scope.register(playerStats, 'faith', {
     order: 46,
     pill: faithPill,
+  });
+  registerPlayerAction(scope, 'FoundPantheon', {
+    panel: 'secondary',
+    component: (action, { transport }) =>
+      new FoundPantheonAction(action, transport),
   });
   registerPlayerAction(scope, 'FoundReligion', {
     panel: 'secondary',
