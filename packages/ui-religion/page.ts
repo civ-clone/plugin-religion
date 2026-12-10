@@ -8,6 +8,7 @@ import {
 import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
 import FoundReligionAction from './FoundReligionAction';
 import ReligionMarks from './ReligionMarks';
+import { improvementLooks } from '@civ-clone/ui-map/lib/improvementLooks';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
 import cityReligionSection from './CityReligion';
@@ -71,6 +72,7 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *    spread is the order towards that city's square;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple;
+ *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary and the Great Prophet their sprites, in the square pixel-art
  *    pack. Other packs show Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in
  *    code, as the map's own yields are (`drawFaith.ts`).
@@ -121,6 +123,13 @@ export default (scope: GameScope): void => {
     era: 'ancient',
     gear: 'pack',
     squad: 1,
+  });
+  // On the 3D map, a Holy Site is a small temple on its square, clear of trees, which a city's houses keep off.
+  scope.register(improvementLooks, 'HolySite', {
+    like: 'Temple',
+    scale: 1,
+    clears: true,
+    takes: true,
   });
   // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
   scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
