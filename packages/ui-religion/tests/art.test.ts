@@ -15,9 +15,10 @@ type Frame = {
 const root = path.join(process.cwd(), 'packages', 'ui-religion'),
   load = createRequire(path.join(root, 'package.json'));
 
-const { frames, inside } = load('./tools/frames') as {
+const { frames, inside, onUnit } = load('./tools/frames') as {
     frames: { [pack: string]: Frame };
     inside: (shape: Shape, x: number, y: number) => boolean;
+    onUnit: (frame: Frame, x: number, y: number) => boolean;
   },
   readSprite = load('./tools/readSprite') as (file: string) => number[][][];
 
@@ -68,33 +69,49 @@ describe('the religion’s map art', (): void => {
       const badge = (load('./tools/badges') as { [pack: string]: string[] })[
           pack
         ],
-        keys: { [cell: string]: number[] } = {
-          b: [0x60, 0xe0, 0x64],
-          a: [0x2c, 0x78, 0x00],
-        };
+        light = [0x60, 0xe0, 0x64],
+        dark = [0x2c, 0x78, 0x00],
+        is = (pixel: number[], key: number[]): boolean =>
+          key.every((channel, i) => pixel[i] === channel);
 
       ['missionary', 'greatprophet'].forEach((name) => {
         const rows = readSprite(fileOf(name)),
-          // Each of the badge's pixels the figure doesn't cover is in its key; the figure's own are in neither key.
+          figure: [number, number][] = [],
+          // The badge's border is in the dark key, and its face in the light one or the figure's shadow in the dark;
+          //  the key colours are nowhere else, and nothing of the badge is left out.
           wrong = rows.flatMap((row, y) =>
             row.flatMap((pixel, x): string[] => {
-              const key = keys[badge[y][x]],
-                isKey = Object.values(keys).some((value) =>
-                  value.every((channel, i) => pixel[i] === channel)
-                );
+              const cell = badge[y][x],
+                key = is(pixel, light) || is(pixel, dark);
 
-              return (key &&
-                isKey &&
-                !key.every((channel, i) => pixel[i] === channel)) ||
-                (!key && isKey) ||
-                (key && pixel[3] === 0)
+              if (pixel[3] > 0 && !key) {
+                figure.push([x, y]);
+              }
+
+              return (cell === 'a' && key && !is(pixel, dark)) ||
+                (cell === '.' && key) ||
+                (cell !== '.' && pixel[3] === 0)
                 ? [`${x},${y}`]
                 : [];
             })
           );
 
         expect(wrong, name).to.deep.equal([]);
+        // The figure is there, standing where the pack's own stand: its feet on the badge's lowest rows.
+        expect(figure.length, name).to.be.above(100);
+        expect(Math.max(...figure.map(([, y]) => y)), name).to.equal(
+          frame.unit.dy + 29
+        );
       });
+    });
+
+    it(`draws ${pack}'s units nowhere the pack draws none of its own, so they never paint over a neighbouring tile`, (): void => {
+      ['missionary', 'greatprophet'].forEach((name) =>
+        expect(
+          drawnIn(fileOf(name)).filter(([x, y]) => !onUnit(frame, x, y)),
+          name
+        ).to.deep.equal([])
+      );
     });
 
     it(`gives ${pack} each sprite, by the name the pack draws it by`, (): void => {

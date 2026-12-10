@@ -1,7 +1,8 @@
-// Draws the Great Prophet's sprite for the square pixel-art pack (32 by 32), `art/greatprophet.png`: original art,
-//  made by this script, MIT licensed with the package. The Missionary's figure (`drawMissionary.js`) grown old: a white
-//  beard, a russet robe, a shepherd's crook, a gold sash and hem, and no faith's symbol, as any religion's prophet looks
-//  the same. The figure only: `drawPacks.js` stands it on each pack's badge, in the owner-colour keys.
+// Draws the Great Prophet's figure for the square pixel-art pack (32 by 32), `art/greatprophet.png`: original art, made
+//  by this script, MIT licensed with the package. The Missionary's figure (`drawMissionary.js`) grown old: a white
+//  beard, a russet robe, a shepherd's crook, a gold sash and hem, and no faith's symbol, as any religion's prophet
+//  looks the same. The figure only: `drawPacks.js`, run after this, stands it on each pack's badge in the owner-colour
+//  keys, the square pack's in this same file.
 //
 //   node tools/drawGreatProphet.js
 const path = require('path');

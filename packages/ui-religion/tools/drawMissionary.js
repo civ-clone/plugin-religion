@@ -1,7 +1,7 @@
-// Draws the Missionary's sprite for the square pixel-art pack (32 by 32), `art/missionary.png`: original art, made by
+// Draws the Missionary's figure for the square pixel-art pack (32 by 32), `art/missionary.png`: original art, made by
 //  this script, MIT licensed with the package. A hooded traveller with a staff and a book, and no faith's symbol, as
-//  any religion's Missionary looks the same, in a grey habit. The figure only: `drawPacks.js` stands it on each pack's
-//  badge, in the owner-colour keys.
+//  any religion's Missionary looks the same, in a grey habit. The figure only: `drawPacks.js`, run after this, stands
+//  it on each pack's badge in the owner-colour keys, the square pack's in this same file.
 //
 //   node tools/drawMissionary.js
 const fs = require('fs');

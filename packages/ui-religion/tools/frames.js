@@ -53,4 +53,20 @@ const inside = ({ shape, width, height }, x, y) => {
   return true;
 };
 
-module.exports = { frames, inside };
+// Whether the pixel `x`, `y` of a pack's unit sprite may be drawn, as the packs draw their own units: inside the tile on
+//  the square and hexagonal packs, so a wide figure never paints over its neighbours' corners; on the isometric pack,
+//  anywhere above the diamond's middle, where a figure reaches up out of its tile, and inside the diamond below it,
+//  never beside its lower half (SPEC-ISO.md).
+const onUnit = ({ tile, unit }, x, y) => {
+  if (x < 0 || y < 0 || x >= unit.width || y >= unit.height) {
+    return false;
+  }
+
+  const top = unit.height - tile.height;
+
+  return tile.shape === 'diamond' && y < top + tile.height / 2
+    ? true
+    : inside(tile, x, y - top);
+};
+
+module.exports = { frames, inside, onUnit };

@@ -2,12 +2,14 @@
 //  art, made by these scripts, MIT licensed with the package. Each pack's is fitted as civ-clone/civ1-tileset-pixelart
 //  fits its own to that grid (`frames.js`):
 //  - the Missionary and the Great Prophet: the figure, standing on the pack's badge (`badges.js`) in the owner-colour
-//    keys, where the pack's own figures stand;
+//    keys, where the pack's own figures stand, casting the shadow theirs do, and kept to where theirs are drawn;
 //  - the Holy Site, on the hexagon: the square's, 2px lower, as the pack's mine is;
 //  - the Holy Site, on the diamond: the square's shrine in the diamond's middle, as the pack's mine is, and its
 //    standing stones set round it in the diamond, which is too low to hold the square's ring of them.
 //  The faith icon is the interface's, which every pack shares, as the packs share their other yields'. Run again, it
-//  draws the same: a figure's owner-colour pixels, the square badge's, are left out when it's stood on a badge.
+//  draws the same: a figure's owner-colour pixels, the square badge's and shadow, are left out when it's stood on a
+//  badge. `drawMissionary.js` and `drawGreatProphet.js` draw the bare figures into the square pack's files, which this
+//  then stands on their badge, so run it after either.
 //
 //   node tools/drawMissionary.js && node tools/drawGreatProphet.js && node tools/drawHolySite.js
 //   node tools/drawPacks.js
@@ -16,7 +18,7 @@ const path = require('path');
 const readSprite = require('./readSprite');
 const writeSprite = require('./writeSprite');
 const badges = require('./badges');
-const { frames } = require('./frames');
+const { frames, onUnit } = require('./frames');
 
 const art = path.join(__dirname, '..', 'art'),
   square = (name) => readSprite(path.join(art, `${name}.png`)),
@@ -81,28 +83,40 @@ const holySite = square('holysite'),
     ['missionary', 'greatprophet'].map((name) => [name, square(name)])
   );
 
-// The square pack's units: the figure on its badge.
-Object.entries(figures).forEach(([name, figure]) => {
-  const sprite = badges['civ1-pixelart'].map((row) =>
-    [...row].map((cell) => keys[cell] ?? null)
+// A pack's unit: the figure on the pack's badge, casting its shadow 1px right and 1px down onto the badge in the dark
+//  key, as the pack's own figures do, and nothing drawn where the pack draws none of its units (`onUnit`).
+const unitOf = (pack, figure) => {
+  const frame = frames[pack],
+    { dx, dy } = frame.unit,
+    badge = badges[pack],
+    sprite = badge.map((row) => [...row].map((cell) => keys[cell] ?? null)),
+    drawn = (x, y) =>
+      figure[y]?.[x]?.[3] > 0 &&
+      !isKey(figure[y][x]) &&
+      onUnit(frame, x + dx, y + dy);
+
+  figure.forEach((row, y) =>
+    row.forEach((pixel, x) => {
+      if (drawn(x, y) && badge[y + dy + 1]?.[x + dx + 1] === 'b') {
+        sprite[y + dy + 1][x + dx + 1] = keys.a;
+      }
+    })
   );
 
-  paste(sprite, figure, 0, 0, (x, y) => !isKey(figure[y][x]));
-  write(path.join(art, `${name}.png`), sprite);
-});
+  paste(sprite, figure, dx, dy, drawn);
+
+  return sprite;
+};
+
+Object.entries(frames).forEach(([pack, { dir }]) =>
+  Object.entries(figures).forEach(([name, figure]) =>
+    write(path.join(art, dir, `${name}.png`), unitOf(pack, figure))
+  )
+);
 
 Object.entries(frames)
   .filter(([, { dir }]) => dir !== '')
-  .forEach(([pack, { dir, tile, unit }]) => {
-    Object.entries(figures).forEach(([name, figure]) => {
-      const sprite = badges[pack].map((row) =>
-        [...row].map((cell) => keys[cell] ?? null)
-      );
-
-      paste(sprite, figure, unit.dx, unit.dy, (x, y) => !isKey(figure[y][x]));
-      write(path.join(art, dir, `${name}.png`), sprite);
-    });
-
+  .forEach(([pack, { dir, tile }]) => {
     const site = blank(tile.width, tile.height);
 
     if (tile.shape === 'hexagon') {
