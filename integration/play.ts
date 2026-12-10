@@ -18,6 +18,9 @@ import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { ReligionState } from '@civ-clone/religion/lib/state';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import { SHRINE_FROM_SIZE } from '@civ-clone/religion/numbers';
+import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
+import Shrine from '@civ-clone/religion/Shrine';
 
 // Each purchase with faith that went through, by its player: the page's and the computer players' alike.
 const bought: string[] = [],
@@ -392,6 +395,30 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
           improvement.constructor.name === 'Shrine' && !improvement.destroyed()
       )
       .map((shrine) => String(shrine.city().player().id())),
+    // Each city's Shrine as a city on Auto ranks what it can build: whether it can build one, and whether the ranking
+    //  has it. Only one large enough, of a player with a pantheon and no Shrine yet, can and should.
+    shrineRanking: defaultGame.cities
+      .entries()
+      .filter((city) => !city.destroyed())
+      .map((city) => {
+        const cityBuild = defaultGame.cityBuilds.getByCity(city),
+          offered = cityBuild
+            .available()
+            .some((buildItem) => buildItem.item() === Shrine),
+          ranked = rankBuildItems(cityBuild, defaultGame.rules).some(
+            ({ buildItem }) => buildItem.item() === Shrine
+          ),
+          wanted =
+            registry('core-religion:pantheons').some(
+              (pantheon) => pantheon.player() === city.player()
+            ) &&
+            defaultGame.cityGrowth.getByCity(city).size() >= SHRINE_FROM_SIZE &&
+            !defaultGame.cityImprovements
+              .getByCity(city)
+              .some((improvement) => improvement instanceof Shrine);
+
+        return { offered, ranked, wanted };
+      }),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),

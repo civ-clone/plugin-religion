@@ -47,6 +47,7 @@ const Captured_1 = __importDefault(require("@civ-clone/core-city/Rules/Captured"
 const Shrine_1 = __importDefault(require("./Shrine"));
 const BuyMissionary_1 = __importDefault(require("./Strategies/BuyMissionary"));
 const BuyWithFaith_1 = __importDefault(require("@civ-clone/core-religion/BuyWithFaith"));
+const BuildPriority_1 = __importDefault(require("@civ-clone/core-city-build/Rules/BuildPriority"));
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
 const Destroyed_1 = __importDefault(require("@civ-clone/core-city/Rules/Destroyed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
@@ -208,7 +209,8 @@ const register = (game) => {
     ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
     // The Shrine: built once its player has a pantheon; gathers faith in its city; lost whenever the city is taken, as
     //  Civ1's Temple is, retaken by its founder or not.
-    ...(0, BuildCost_1.buildCost)(Shrine_1.default, numbers_1.SHRINE_COST, 'religion:city/build-cost'), new Build_1.default('religion:city/build/shrine-needs-a-pantheon', Shrine_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Shrine_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.belief(city.player()) !== null))), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
+    ...(0, BuildCost_1.buildCost)(Shrine_1.default, numbers_1.SHRINE_COST, 'religion:city/build-cost'), new Build_1.default('religion:city/build/shrine-needs-a-pantheon', Shrine_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Shrine_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.belief(city.player()) !== null))), new BuildPriority_1.default('religion:city/build-priority/shrine', new Criterion_1.default((cityBuild, BuildItem) => BuildItem === Shrine_1.default &&
+        game.cityGrowth.getByCity(cityBuild.city()).size() >= numbers_1.SHRINE_FROM_SIZE), new Effect_1.default(() => numbers_1.SHRINE_PRIORITY)), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof Shrine_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.SHRINE_FAITH, 'religion:shrine'))), new Captured_1.default('religion:city/captured/shrine', new Effect_1.default((city) => game.cityImprovements
         .getByCity(city)
