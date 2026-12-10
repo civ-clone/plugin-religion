@@ -121,13 +121,19 @@ class ReligionState {
         founded.register(foundedReligion);
         // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there
         //  together, by FOUNDING_PRESSURE more, so most of its citizens follow it.
-        this.pressures().add(holyCity, foundedReligion, numbers_1.FOUNDING_PRESSURE +
+        const converting = numbers_1.FOUNDING_PRESSURE +
             this.size(holyCity) * numbers_1.PRESSURE_PER_CITIZEN +
             this.pressures()
                 .forCity(holyCity)
-                .reduce((sum, pressure) => sum + pressure.value(), 0));
-        this.refresh(holyCity);
+                .reduce((sum, pressure) => sum + pressure.value(), 0);
+        // Once is enough unless a great weight of others there leaves its share only just over half, which rounding
+        //  citizens out between religions can tie: each addition after makes its share plainly the most.
+        for (let added = 0; added < 4 && (added === 0 || this.majority(holyCity) !== foundedReligion); added++) {
+            this.pressures().add(holyCity, foundedReligion, converting);
+        }
+        // Founded first, so a rule told of the holy city's change of religion has already heard of the religion.
         this._game.rules.process(Founded_1.default, foundedReligion);
+        this.refresh(holyCity);
         return foundedReligion;
     }
 }

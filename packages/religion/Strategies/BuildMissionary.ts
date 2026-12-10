@@ -59,8 +59,8 @@ export class BuildMissionary extends Strategy {
         .filter(
           (unit): boolean => unit instanceof Missionary && !unit.destroyed()
         ).length +
-        this._cities
-          .getByPlayer(player)
+        this._state
+          .cities(player)
           .filter(
             (city): boolean =>
               this._cityBuilds.getByCity(city).building()?.item() === Missionary

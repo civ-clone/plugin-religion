@@ -9,16 +9,19 @@ import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Unit from '@civ-clone/core-unit/Unit';
 /**
  * A computer player's Missionary spreads their religion where it stands, if it can, and otherwise sets off for the
- *  nearest city on its own land that doesn't follow it, a step at a time, to stand beside it or in it. With nowhere to
- *  go it is left to the set's strategies.
+ *  nearest city on its own land that doesn't follow it, to stand beside it or in it. With nowhere to go it is left to
+ *  the set's strategies.
  *
- * The step is found once for each square it stands on in a turn: asking whether this handles a unit, then acting on it,
- *  would find it twice.
+ * It keeps to the city it chose, and the path it found, until it gets there, the city follows its religion or is gone,
+ *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
+ *  bend round a bay. Each step is found once for each square it stands on in a turn, as asking whether this handles a
+ *  unit, then acting on it, would find it twice.
  */
 export declare class UseMissionary extends Strategy {
   private _cities;
   private _landMasses;
   private _pathFinders;
+  private _routes;
   private _state;
   private _steps;
   private _turn;
@@ -34,5 +37,8 @@ export declare class UseMissionary extends Strategy {
   attempt(action: PlayerAction<Unit>): boolean;
   private step;
   private findStep;
+  private along;
+  private towards;
+  private moveTo;
 }
 export default UseMissionary;

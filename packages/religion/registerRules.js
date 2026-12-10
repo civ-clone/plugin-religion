@@ -48,7 +48,9 @@ const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const FoundReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundReligion"));
 const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNow"));
+const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
 const Missionary_1 = __importDefault(require("./Missionary"));
+const NonCombatant_1 = __importDefault(require("@civ-clone/base-unit-trait-non-combatant/NonCombatant"));
 const Action_2 = __importDefault(require("@civ-clone/core-player/Rules/Action"));
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
 const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
@@ -59,6 +61,7 @@ const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnSt
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
+const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
 const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
 /** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
 exports.STRATEGY_PRIORITY = 100;
@@ -112,7 +115,10 @@ const register = (game) => {
         });
     })), 
     // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
-    ...(0, BuildCost_1.buildCost)(Missionary_1.default, numbers_1.MISSIONARY_COST, 'religion:city/build-cost'), ...(0, Yield_2.unitYield)(Missionary_1.default, 0, 1, 2, 1), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
+    ...(0, BuildCost_1.buildCost)(Missionary_1.default, numbers_1.MISSIONARY_COST, 'religion:city/build-cost'), ...(0, Yield_2.unitYield)(Missionary_1.default, 0, 1, 2, 1), 
+    // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
+    //  charge one, and passes enemy units as they do.
+    ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
     // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't
     //  walk into another player's city. The action stays where the Missionary stands, as it goes nowhere.
     new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, from, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {

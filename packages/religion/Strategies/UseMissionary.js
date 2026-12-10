@@ -13,6 +13,8 @@ const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"))
 const targets_1 = require("../lib/targets");
 // How many of the nearest cities a Missionary looks for a path to.
 const PATHS_TRIED = 3;
+// The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
+const STEPS_A_TURN = 30;
 // A spread from where it stands, to its own tile's city or one beside it.
 const spreadFor = (unit) => {
     var _a;
@@ -22,15 +24,18 @@ const spreadFor = (unit) => {
 };
 /**
  * A computer player's Missionary spreads their religion where it stands, if it can, and otherwise sets off for the
- *  nearest city on its own land that doesn't follow it, a step at a time, to stand beside it or in it. With nowhere to
- *  go it is left to the set's strategies.
+ *  nearest city on its own land that doesn't follow it, to stand beside it or in it. With nowhere to go it is left to
+ *  the set's strategies.
  *
- * The step is found once for each square it stands on in a turn: asking whether this handles a unit, then acting on it,
- *  would find it twice.
+ * It keeps to the city it chose, and the path it found, until it gets there, the city follows its religion or is gone,
+ *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
+ *  bend round a bay. Each step is found once for each square it stands on in a turn, as asking whether this handles a
+ *  unit, then acting on it, would find it twice.
  */
 class UseMissionary extends Strategy_1.default {
     constructor(ruleRegistry, cities, landMasses, pathFinders, turn, state) {
         super(ruleRegistry);
+        this._routes = new WeakMap();
         this._steps = new WeakMap();
         this._cities = cities;
         this._landMasses = landMasses;
@@ -48,6 +53,7 @@ class UseMissionary extends Strategy_1.default {
     attempt(action) {
         const unit = action.value(), spread = spreadFor(unit);
         if (spread !== null) {
+            this._routes.delete(unit);
             unit.action(spread);
             return true;
         }
@@ -55,45 +61,76 @@ class UseMissionary extends Strategy_1.default {
         if (step === null) {
             return false;
         }
+        const known = this._steps.get(unit);
+        if (known !== undefined) {
+            known.taken++;
+        }
         unit.action(step);
         return true;
     }
-    // The move towards the nearest city it could spread its religion to, or null.
+    // The move towards the city it is going to, or null.
     step(unit) {
-        const turn = this._turn.value(), known = this._steps.get(unit);
-        if (known !== undefined &&
-            known.tile === unit.tile() &&
-            known.turn === turn) {
+        const turn = this._turn.value(), known = this._steps.get(unit), taken = (known === null || known === void 0 ? void 0 : known.turn) === turn ? known.taken : 0;
+        if ((known === null || known === void 0 ? void 0 : known.turn) === turn && known.tile === unit.tile()) {
             return known.move;
         }
-        const move = this.findStep(unit);
-        this._steps.set(unit, { move, tile: unit.tile(), turn });
+        const move = taken >= STEPS_A_TURN ? null : this.findStep(unit);
+        this._steps.set(unit, { move, tile: unit.tile(), turn, taken });
         return move;
     }
     findStep(unit) {
+        var _a;
         const religion = this._state.founded().byFounder(unit.player());
         if (religion === null) {
+            this._routes.delete(unit);
             return null;
         }
+        const route = this._routes.get(unit);
+        if (route !== undefined &&
+            !route.city.destroyed() &&
+            this._state.majority(route.city) !== religion) {
+            const move = (_a = this.along(unit, route.path)) !== null && _a !== void 0 ? _a : this.towards(unit, route.city);
+            if (move !== null) {
+                return move;
+            }
+        }
+        this._routes.delete(unit);
         const targets = (0, targets_1.missionaryTargets)(unit.tile(), religion, this._cities, this._landMasses, this._state).slice(0, PATHS_TRIED);
         for (const city of targets) {
-            const path = Path_1.default.for(unit, unit.tile(), city.tile(), this._pathFinders);
-            if (!path) {
-                continue;
-            }
-            const next = path
-                .entries()
-                .find((tile) => tile !== unit.tile() && tile.isNeighbourOf(unit.tile()));
-            const move = next === undefined
-                ? undefined
-                : unit
-                    .actions(next)
-                    .find((action) => action.constructor === Move_1.default);
-            if (move !== undefined) {
+            const move = this.towards(unit, city);
+            if (move !== null) {
                 return move;
             }
         }
         return null;
+    }
+    // The next step on a path already found, from where the unit stands on it.
+    along(unit, path) {
+        const here = path.indexOf(unit.tile());
+        if (here === -1 || here === path.length - 1) {
+            return null;
+        }
+        return this.moveTo(unit, path[here + 1]);
+    }
+    // Finds a path to the city, keeps it, and gives the first step on it.
+    towards(unit, city) {
+        const path = Path_1.default.for(unit, unit.tile(), city.tile(), this._pathFinders);
+        if (!path) {
+            return null;
+        }
+        const tiles = [
+            unit.tile(),
+            ...path.entries().filter((tile) => tile !== unit.tile()),
+        ];
+        this._routes.set(unit, { city, path: tiles });
+        return this.along(unit, tiles);
+    }
+    moveTo(unit, tile) {
+        var _a;
+        if (!tile.isNeighbourOf(unit.tile())) {
+            return null;
+        }
+        return ((_a = unit.actions(tile).find((action) => action.constructor === Move_1.default)) !== null && _a !== void 0 ? _a : null);
     }
 }
 exports.UseMissionary = UseMissionary;

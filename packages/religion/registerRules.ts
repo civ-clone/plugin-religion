@@ -24,7 +24,9 @@ import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import FoundReligionNow from './Strategies/FoundReligionNow';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import Game from '@civ-clone/core-game/Game';
+import IgnoresZoneOfControl from '@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl';
 import Missionary from './Missionary';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
@@ -41,6 +43,7 @@ import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import { unitYield } from '@civ-clone/core-unit/Rules/Yield';
 
 /** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
@@ -158,6 +161,14 @@ export const register = (game: Game): void => {
     // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
     ...buildCost(Missionary, MISSIONARY_COST, 'religion:city/build-cost'),
     ...unitYield(Missionary, 0, 1, 2, 1),
+    // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
+    //  charge one, and passes enemy units as they do.
+    ...unitTraits(
+      'religion:unit/trait',
+      Missionary,
+      NonCombatant,
+      IgnoresZoneOfControl
+    ),
     new BuildRule(
       'religion:city/build/missionary-needs-a-religion',
       Missionary,

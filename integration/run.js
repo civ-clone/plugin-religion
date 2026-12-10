@@ -165,11 +165,14 @@ const checks = [
   ],
   // Faith gathered, held or spent: a store made and never added to has none.
   [
-    'every player with a city gathers faith',
-    Object.values(religion.faith).filter((faith) => faith > 0).length +
-      religion.founded.length >=
-      ticked.players,
-    true,
+    'every player with a store gathers faith: each has some, or has spent it founding',
+    Object.entries(religion.faith)
+      .filter(
+        ([id, faith]) =>
+          faith === 0 && !religion.founded.some(({ founder }) => founder === id)
+      )
+      .map(([id]) => id),
+    [],
   ],
   [
     'computer players found religions, each one, each a different religion, in a city of their own',
@@ -224,6 +227,11 @@ const checks = [
         'base-yield-faith:stores',
         'core-religion:founded',
         'core-religion:pressure',
+        'core-religion:majorities',
+        // Only while a Missionary has one spread left: an empty registry isn't saved.
+        ...(religion.spreadsUsed.length > 0
+          ? ['religion:missionary-spreads']
+          : []),
       ].every((name) => ticked.saved.includes(name)),
     ],
     [['religion'], true, true],
@@ -239,6 +247,13 @@ const checks = [
     [plain.workerErrors, ticked.workerErrors, loaded.workerErrors],
     [[], [], []],
   ],
+  [
+    "no Missionary fails to act or uses up a computer player's turn",
+    [...ticked.aiFailures, ...loaded.aiFailures].filter((failure) =>
+      failure.endsWith(' Missionary')
+    ),
+    [],
+  ],
   ['a save made with it loads with it', loaded.failure, null],
   [
     'with its religions, faith, pressure and Missionaries as they were',
@@ -247,13 +262,15 @@ const checks = [
   ],
   [
     // A player born later (in a civil war, or a barbarian) has a store of their own.
-    'and plays on for five turns: the same religions, and every store still there, not made again',
+    'and plays on for five turns: the same religions, one store a player, and each change of religion told from what the city followed',
     [
       loaded.playedOn,
       loaded.later.founded.slice(0, religion.founded.length),
       Object.keys(religion.faith).every((id) => id in loaded.later.faith),
+      Object.values(loaded.later.stores).every((count) => count === 1),
+      loaded.retold,
     ],
-    [true, religion.founded, true],
+    [true, religion.founded, true, true, 0],
   ],
   [
     'it is offered for other sets too, and they are played',
@@ -265,9 +282,9 @@ const checks = [
     [
       report.present.missionary,
       report.religion.founded.length > 0,
-      // By neighbours or Missionaries: which, in a game this long, is the game's luck.
-      Object.values(report.majorities).filter((name) => name !== null).length >
-        report.religion.founded.length,
+      // A city won over outside a holy city, by neighbours or a Missionary, at some point: which of them, and whether
+      //  it still follows at the end, is the game's luck in one this long.
+      report.counted.byNeighbours + report.counted.spreads > 0,
       report.counted.misspread,
       report.workerErrors,
     ],

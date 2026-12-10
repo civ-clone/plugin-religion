@@ -12,6 +12,7 @@ import Game from '@civ-clone/ui-worker-client/Game';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 import { extensionNamed } from '@civ-clone/core-game/Extension';
+import SimpleAIClient from '@civ-clone/simple-ai-client/SimpleAIClient';
 import pluginSets from 'web-renderer/src/js/pluginSets';
 import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
@@ -45,6 +46,31 @@ const counted = {
   // Religions whose holy city didn't follow them as they were founded.
   unconverted: [] as string[],
 };
+
+// The computer players' units that couldn't act, or turns that ran out of actions, by the unit's class: the set's AI
+//  logs them and carries on, so they would otherwise go unseen.
+const aiFailures: string[] = [];
+
+for (const [method, what] of [
+  ['actionFailed', 'failed'],
+  ['actionLimitReached', 'ran out of actions at'],
+] as const) {
+  const original = (SimpleAIClient.prototype as any)[method];
+
+  (SimpleAIClient.prototype as any)[method] = function (
+    this: unknown,
+    action: any,
+    ...rest: unknown[]
+  ) {
+    const item = action?.value?.();
+
+    aiFailures.push(
+      `${what} ${item ? typeNameOf(item.constructor as never) : action?.id?.()}`
+    );
+
+    return original.call(this, action, ...rest);
+  };
+}
 
 const count = async (): Promise<void> => {
   const { SpreadReligion } = await import(
@@ -242,6 +268,26 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
   }),
   // The game's religion, as plain data: what a load must bring back as it was.
   religion = () => ({
+    stores: registry('base-yield-faith:stores').reduce(
+      (stores: { [player: string]: number }, store) => {
+        const id = String(store.player().id());
+
+        stores[id] = (stores[id] ?? 0) + 1;
+
+        return stores;
+      },
+      {}
+    ),
+    majorities: registry('core-religion:majorities')
+      .map(
+        (record) =>
+          `${record.city().id()} ${
+            record.religion() === null
+              ? null
+              : typeNameOf(record.religion().religion())
+          }`
+      )
+      .sort(),
     faith: Object.fromEntries(
       registry('base-yield-faith:stores').map((store) => [
         String(store.player().id()),
@@ -282,18 +328,21 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       pressures = registry('core-religion:pressure');
 
     return Object.fromEntries(
-      defaultGame.cities.entries().map((city) => {
-        const followed = majority(
-          pressures.filter((pressure) => pressure.city() === city),
-          defaultGame.cityGrowth.getByCity(city).size(),
-          PRESSURE_PER_CITIZEN
-        );
+      defaultGame.cities
+        .entries()
+        .filter((city) => !city.destroyed())
+        .map((city) => {
+          const followed = majority(
+            pressures.filter((pressure) => pressure.city() === city),
+            defaultGame.cityGrowth.getByCity(city).size(),
+            PRESSURE_PER_CITIZEN
+          );
 
-        return [
-          String(city.id()),
-          followed === null ? null : typeNameOf(followed.religion()),
-        ];
-      })
+          return [
+            String(city.id()),
+            followed === null ? null : typeNameOf(followed.religion()),
+          ];
+        })
     );
   },
   report = (what: object): void => {
@@ -375,6 +424,7 @@ new Game(
         /^(core-religion|base-yield-faith|religion):/.test(name)
       ),
       workerErrors: workerErrors(),
+      aiFailures,
     });
 
     return;
@@ -397,6 +447,37 @@ new Game(
   const atLoad = religion(),
     turnsAtLoad = turns;
 
+  // Each change of religion after the load must start from what the city followed before it, as saved: a record that
+  //  didn't come back would tell every following city again, from nothing.
+  const { default: MajorityChanged } = await import(
+      '@civ-clone/core-religion/Rules/MajorityChanged'
+    ),
+    { default: Effect } = await import('@civ-clone/core-rule/Effect'),
+    followed = new Map<unknown, unknown>(
+      registry('core-religion:majorities').map((record) => [
+        record.city(),
+        record.religion(),
+      ])
+    );
+
+  let retold = 0,
+    changedAfterLoad = 0;
+
+  defaultGame.rules.register(
+    new MajorityChanged(
+      'religion-integration:city/majority-changed/after-load',
+      new Effect((city: any, before: any, after: any): void => {
+        changedAfterLoad++;
+
+        if ((followed.get(city) ?? null) !== before) {
+          retold++;
+        }
+
+        followed.set(city, after);
+      })
+    )
+  );
+
   const playedOn = await until(() => turns >= turnsAtLoad + 5);
 
   report({
@@ -405,7 +486,10 @@ new Game(
     present: present(),
     atLoad,
     later: religion(),
+    retold,
+    changedAfterLoad,
     workerErrors: workerErrors(),
+    aiFailures,
   });
 })().catch((error: Error) => {
   process.stdout.write(

@@ -34,8 +34,8 @@ class BuildMissionary extends Strategy_1.default {
             this._units
                 .getByPlayer(player)
                 .filter((unit) => unit instanceof Missionary_1.default && !unit.destroyed()).length +
-                this._cities
-                    .getByPlayer(player)
+                this._state
+                    .cities(player)
                     .filter((city) => { var _a; return ((_a = this._cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) === Missionary_1.default; }).length <
                 MISSIONARIES_AT_ONCE &&
             (0, targets_1.missionaryTargets)(cityBuild.city().tile(), religion, this._cities, this._landMasses, this._state).length > 0 &&
