@@ -16,10 +16,17 @@ export type CityReligion = {
     count: number;
   }[];
 };
+/** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
+ *  back with the city's id to buy it. */
+export type CityFaithPurchase = {
+  item: string;
+  cost: number;
+};
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 export declare const cityReligion: (city: City, game?: Game) => CityReligion;
-/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; and each player's
- *  pantheon, as `pantheon`, the belief it holds by its class's name, or null. */
+/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
+ *  faith, as `faithPurchase`, or null; and each player's pantheon, as `pantheon`, the belief it holds by its class's
+ *  name, or null. */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
 export declare const register: (
   game?: Game,

@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
  *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
@@ -37,8 +37,13 @@ exports.HOLY_CITY_MULTIPLIER = 5;
 /** What a Missionary's spreading presses on a city (its ReligiousStrength), and how many times it can (ReligionSpreads). */
 exports.MISSIONARY_PRESSURE = 1000;
 exports.MISSIONARY_SPREADS = 2;
-/** What a Missionary costs, in shields, as Settlers do: Civilization V buys it with faith (200), which this does not yet. */
+/** What a Missionary costs, in shields, as Settlers do. */
 exports.MISSIONARY_COST = 30;
+/**
+ * What a Missionary costs bought with faith, in a city following its player's religion: Civilization V's is 200, but
+ *  faith comes slower here, a few a turn, where founding costs 200, so less.
+ */
+exports.MISSIONARY_FAITH_COST = 60;
 /**
  * What founding a pantheon costs, the first in a game and how much more each one after: Civilization V's
  *  (RELIGION_MIN_FAITH_FIRST_PANTHEON 10, RELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON 5). A pantheon isn't needed to found a

@@ -16,8 +16,10 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./Belief"), exports);
 __exportStar(require("./BeliefRegistry"), exports);
+__exportStar(require("./BuyWithFaith"), exports);
 __exportStar(require("./CityMajority"), exports);
 __exportStar(require("./CityPressure"), exports);
+__exportStar(require("./FaithPurchase"), exports);
 __exportStar(require("./FoundPantheon"), exports);
 __exportStar(require("./FoundReligion"), exports);
 __exportStar(require("./FoundedReligion"), exports);

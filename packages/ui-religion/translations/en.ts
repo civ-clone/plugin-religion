@@ -58,6 +58,10 @@ i18next.addResources('en', 'default', {
   'Belief.text.Sanctuary':
     "Other religions press a quarter less hard on the cities following the religion from the cities near them. A Missionary's spreading is as strong as ever.",
   'City.religion.belief': 'Its belief: {{belief}}',
+  'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
+  'City.religion.buyTitle': 'Buy with faith',
+  'City.religion.buyBody':
+    'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
     'Every city produces faith, and one following a religion more. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',

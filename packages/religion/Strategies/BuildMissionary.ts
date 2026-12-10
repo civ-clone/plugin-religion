@@ -11,7 +11,7 @@ import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 import { missionaryTargets } from '../lib/targets';
 
 // How many Missionaries a computer player keeps, built and building.
-const MISSIONARIES_AT_ONCE = 2;
+export const MISSIONARIES_AT_ONCE = 2;
 
 /**
  * A computer player who has founded a religion keeps two Missionaries: a city with a unit in it builds one when the

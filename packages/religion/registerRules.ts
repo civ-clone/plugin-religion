@@ -21,6 +21,8 @@ import {
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import BuildMissionary from './Strategies/BuildMissionary';
+import BuyMissionary from './Strategies/BuyMissionary';
+import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
 import City from '@civ-clone/core-city/City';
 import CityDestroyed from '@civ-clone/core-city/Rules/Destroyed';
@@ -148,6 +150,14 @@ export const register = (game: Game): void => {
         game.units,
         state
       ),
+      new BuyMissionary(
+        game.rules,
+        game.cities,
+        game.landMasses,
+        game.cityBuilds,
+        game.units,
+        state
+      ),
       new UseMissionary(
         game.rules,
         game.cities,
@@ -218,6 +228,27 @@ export const register = (game: Game): void => {
           (founder, belief) => state.foundPantheon(founder, belief) !== null
         ),
       ])
+    ),
+
+    // Buying with faith: a Missionary, offered in each city following the religion the player founded, while they have
+    //  the faith.
+    new PlayerActionRule(
+      'religion:player/action/buy-with-faith',
+      new Criterion(
+        (player: Player): boolean => state.founded().byFounder(player) !== null
+      ),
+      new Effect((player: Player): PlayerAction[] =>
+        state
+          .purchases(player)
+          .map(
+            (purchase) =>
+              new BuyWithFaith(
+                player,
+                purchase,
+                (buyer, bought) => state.buy(buyer, bought) !== null
+              )
+          )
+      )
     ),
 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none.

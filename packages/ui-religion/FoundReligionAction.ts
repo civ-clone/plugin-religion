@@ -12,8 +12,7 @@ import { t } from 'i18next';
 
 // What the page sends to found one: the action's name, the id of the offer it was shown, which the worker matches to
 //  the offer standing now, and the belief chosen, where beliefs are offered. An offer that has changed since isn't
-//  taken. The renderer's map of what each
-//  action sends is open to plugins.
+//  taken. The renderer's map of what each action sends is open to plugins.
 declare global {
   interface TransportPlayerActionMap {
     FoundReligion: { id: string; chosen?: string };

@@ -14,6 +14,7 @@ import { followers } from '@civ-clone/core-religion/followers';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { pantheons } from '@civ-clone/core-religion/Pantheon';
+import { stateOf } from './lib/state';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 /** A city's religion, as a client shows it: each religion named by its class. */
@@ -27,6 +28,10 @@ export type CityReligion = {
   /** How many of its citizens follow each religion, most first. */
   followers: { religion: string; count: number }[];
 };
+
+/** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
+ *  back with the city's id to buy it. */
+export type CityFaithPurchase = { item: string; cost: number };
 
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 export const cityReligion = (
@@ -60,8 +65,9 @@ export const cityReligion = (
   };
 };
 
-/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; and each player's
- *  pantheon, as `pantheon`, the belief it holds by its class's name, or null. */
+/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
+ *  faith, as `faithPurchase`, or null; and each player's pantheon, as `pantheon`, the belief it holds by its class's
+ *  name, or null. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
@@ -69,6 +75,20 @@ export const getAdditionalData = (
     City,
     'religion',
     (city: City): CityReligion => cityReligion(city, game)
+  ),
+  new AdditionalData(
+    City,
+    'faithPurchase',
+    (city: City): CityFaithPurchase | null => {
+      const purchase = stateOf(game)?.purchase(city) ?? null;
+
+      return purchase === null
+        ? null
+        : {
+            item: typeNameOf(purchase.item()),
+            cost: purchase.cost(),
+          };
+    }
   ),
   new AdditionalData(Player, 'pantheon', (player: Player): string | null => {
     const belief = game.extension(pantheons).beliefOf(player);

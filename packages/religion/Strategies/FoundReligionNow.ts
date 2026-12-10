@@ -5,9 +5,9 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 
 /**
- * A computer player founds a religion as soon as they can, with the first religion belief left. Founding is a standing offer, which a computer player isn't
- *  asked about, so this looks for it before each turn: in the religion's own state, not among the player's actions,
- *  which would make every one of them to find it.
+ * A computer player founds a religion as soon as they can, with the first religion belief left. Founding is a standing
+ *  offer, which a computer player isn't asked about, so this looks for it before each turn: in the religion's own
+ *  state, not among the player's actions, which would make every one of them to find it.
  */
 export class FoundReligionNow extends Strategy {
   private _state: ReligionState;
