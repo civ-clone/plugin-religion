@@ -168,7 +168,7 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
-    'computer players who founded a religion buy Missionaries with faith, and only they',
+    'Missionaries are bought with faith, and only by players who founded a religion',
     [
       religion.bought.length > 0,
       religion.bought.every((player) =>

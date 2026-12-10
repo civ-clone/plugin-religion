@@ -252,8 +252,8 @@ export class ReligionState {
     if (
       religion === null ||
       city.destroyed() ||
-      this.majority(city) !== religion ||
-      this.store(player).value() < MISSIONARY_FAITH_COST
+      this.store(player).value() < MISSIONARY_FAITH_COST ||
+      this.majority(city) !== religion
     ) {
       this._purchases.delete(city);
 

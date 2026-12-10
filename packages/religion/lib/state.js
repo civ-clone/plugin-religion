@@ -196,8 +196,8 @@ class ReligionState {
         const player = city.player(), religion = this.founded().byFounder(player);
         if (religion === null ||
             city.destroyed() ||
-            this.majority(city) !== religion ||
-            this.store(player).value() < numbers_1.MISSIONARY_FAITH_COST) {
+            this.store(player).value() < numbers_1.MISSIONARY_FAITH_COST ||
+            this.majority(city) !== religion) {
             this._purchases.delete(city);
             return null;
         }
