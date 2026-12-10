@@ -35,6 +35,69 @@ const religionOf = (
  *  when last seen.
  */
 export class ReligionMarks extends Map {
+  // Where the disc goes on a square placed at `offsetX`, `offsetY`, and how big: in the bottom-left corner of a square
+  //  grid's box; on a grid whose squares have their own shape (a diamond, a hexagon), toward the middle of the edge
+  //  nearest that corner, small enough to stay inside it, so it isn't read as the neighbour's.
+  #placeIn(
+    offsetX: number,
+    offsetY: number
+  ): { x: number; y: number; radius: number } {
+    const projection = this.projection(),
+      { width, height } = projection.footprint(),
+      outline = projection.outline?.(),
+      largest = Math.max(3, Math.round(Math.min(width, height) * 0.2));
+
+    if (outline === undefined || outline.length < 3) {
+      return {
+        x: offsetX + largest + 1,
+        y: offsetY + height - largest - 1,
+        radius: largest,
+      };
+    }
+
+    const points = outline.map(([x, y]): [number, number] => [
+        x * width,
+        y * height,
+      ]),
+      edges = points.map(
+        (point, index): [[number, number], [number, number]] => [
+          point,
+          points[(index + 1) % points.length],
+        ]
+      ),
+      corner: [number, number] = [0, height],
+      middle = ([[ax, ay], [bx, by]]: [[number, number], [number, number]]): [
+        number,
+        number
+      ] => [(ax + bx) / 2, (ay + by) / 2],
+      [mx, my] = edges
+        .map(middle)
+        .reduce((nearest, point) =>
+          Math.hypot(point[0] - corner[0], point[1] - corner[1]) <
+          Math.hypot(nearest[0] - corner[0], nearest[1] - corner[1])
+            ? point
+            : nearest
+        ),
+      x = width / 2 + (mx - width / 2) * 0.55,
+      y = height / 2 + (my - height / 2) * 0.55,
+      // How far it is to the nearest edge, which the disc stays inside.
+      room = Math.min(
+        ...edges.map(([[ax, ay], [bx, by]]) => {
+          const length = Math.hypot(bx - ax, by - ay);
+
+          return length === 0
+            ? Math.hypot(x - ax, y - ay)
+            : Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / length;
+        })
+      );
+
+    return {
+      x: offsetX + x,
+      y: offsetY + y,
+      radius: Math.max(2, Math.min(largest, Math.floor(room) - 1)),
+    };
+  }
+
   protected override drawTile(
     tile: Tile,
     offsetX: number,
@@ -46,10 +109,7 @@ export class ReligionMarks extends Map {
       return;
     }
 
-    const { width, height } = this.projection().footprint(),
-      radius = Math.max(3, Math.round(Math.min(width, height) * 0.2)),
-      x = offsetX + radius + 1,
-      y = offsetY + height - radius - 1,
+    const { x, y, radius } = this.#placeIn(offsetX, offsetY),
       context = this.context();
 
     context.save();
