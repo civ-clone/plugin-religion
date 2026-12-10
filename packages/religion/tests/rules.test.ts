@@ -160,7 +160,9 @@ describe('religion rules', (): void => {
 
       expect(faith.validate(city, [])).to.equal(false);
 
-      game.cityImprovements.register(new Temple(city, game.rules));
+      const temple = new Temple(city, game.rules);
+
+      game.cityImprovements.register(temple);
 
       expect(faith.validate(city, [])).to.equal(true);
 
@@ -176,6 +178,11 @@ describe('religion rules', (): void => {
           value: TEMPLE_FAITH,
         },
       ]);
+
+      // Once it's gone, as when it's sold or destroyed, its city gathers no more.
+      temple.destroy();
+
+      expect(faith.validate(city, [])).to.equal(false);
     });
   });
 

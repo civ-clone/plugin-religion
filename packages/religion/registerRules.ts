@@ -18,9 +18,9 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
-  TEMPLE_FAITH,
   SHRINE_FROM_SIZE,
   SHRINE_PRIORITY,
+  TEMPLE_FAITH,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
