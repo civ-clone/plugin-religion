@@ -34,10 +34,10 @@ i18next.addResources('en', 'default', {
     'Each of your Missionaries can spread its religion once more.',
   'Belief.name.SacredFlame': 'Sacred Flame',
   'Belief.text.SacredFlame':
-    'Your cities press their religion half as hard again on the cities near them.',
+    "Your cities press their religion half as hard again on the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.SteadfastHearts': 'Steadfast Hearts',
   'Belief.text.SteadfastHearts':
-    "Other players' religions press a quarter less hard on your cities.",
+    "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
   'Actions.FoundReligion.body':

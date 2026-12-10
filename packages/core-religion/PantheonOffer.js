@@ -20,10 +20,10 @@ class PantheonOffer extends DataObject_1.DataObject {
     cost() {
         return this._cost;
     }
-    /** The offered belief named `name`, if one is: a client names its choice by the class's name. */
+    /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
     named(name) {
         var _a;
-        return (_a = this._beliefs.find((belief) => belief.name === name)) !== null && _a !== void 0 ? _a : null;
+        return (_a = this._beliefs.find((belief) => (0, DataObject_1.typeNameOf)(belief) === name)) !== null && _a !== void 0 ? _a : null;
     }
 }
 exports.PantheonOffer = PantheonOffer;

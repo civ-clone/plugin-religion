@@ -1,5 +1,5 @@
 import { BeliefType } from './Belief';
-import { DataObject } from '@civ-clone/core-data-object/DataObject';
+import { DataObject, typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 /**
  * What a player is offered to found a pantheon on: the beliefs they may choose from, at a cost. It is a
@@ -27,9 +27,9 @@ export class PantheonOffer extends DataObject {
     return this._cost;
   }
 
-  /** The offered belief named `name`, if one is: a client names its choice by the class's name. */
+  /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
   named(name: string): BeliefType | null {
-    return this._beliefs.find((belief) => belief.name === name) ?? null;
+    return this._beliefs.find((belief) => typeNameOf(belief) === name) ?? null;
   }
 }
 

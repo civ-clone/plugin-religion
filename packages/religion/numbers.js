@@ -54,8 +54,14 @@ exports.PANTHEON_BELIEFS_EXCLUSIVE = true;
 exports.HEARTH_SPIRITS_FAITH = 1;
 /** Wandering Teachers: how many more times each of the player's Missionaries can spread its religion. */
 exports.WANDERING_TEACHERS_SPREADS = 1;
-/** Sacred Flame: how much harder, in percent, the player's cities press their religion on the cities near them. */
+/**
+ * Sacred Flame: how much harder, in percent, the player's cities press their religion on the cities near them. A
+ *  Missionary's spreading is as strong as ever.
+ */
 exports.SACRED_FLAME_PERCENT = 50;
-/** Steadfast Hearts: how much less hard, in percent, other players' religions press on the player's cities. */
+/**
+ * Steadfast Hearts: how much less hard, in percent, other players' cities near the player's press their religions on
+ *  them. A Missionary's spreading is as strong as ever.
+ */
 exports.STEADFAST_HEARTS_PERCENT = 25;
 //# sourceMappingURL=numbers.js.map

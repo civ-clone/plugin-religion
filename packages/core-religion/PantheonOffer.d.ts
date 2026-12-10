@@ -11,7 +11,7 @@ export declare class PantheonOffer extends DataObject {
   constructor(beliefs: BeliefType[], cost: number);
   beliefs(): BeliefType[];
   cost(): number;
-  /** The offered belief named `name`, if one is: a client names its choice by the class's name. */
+  /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
   named(name: string): BeliefType | null;
 }
 export default PantheonOffer;
