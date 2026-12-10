@@ -50,6 +50,7 @@ const BuyMissionary_1 = __importDefault(require("./Strategies/BuyMissionary"));
 const BuyWithFaith_1 = __importDefault(require("@civ-clone/core-religion/BuyWithFaith"));
 const BuildPriority_1 = __importDefault(require("@civ-clone/core-city-build/Rules/BuildPriority"));
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
+const Cathedral_1 = __importDefault(require("@civ-clone/base-city-improvement-cathedral/Cathedral"));
 const Destroyed_1 = __importDefault(require("@civ-clone/core-city/Rules/Destroyed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
@@ -228,6 +229,15 @@ const register = (game) => {
         subject: Temple_1.default,
         yield: Faith_1.default,
         value: numbers_1.TEMPLE_FAITH,
+    })), 
+    // And its Cathedral, more.
+    new Yield_1.default('religion:city/yield/cathedral', new Criterion_1.default((city) => game.cityImprovements
+        .getByCity(city)
+        .some((improvement) => improvement instanceof Cathedral_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.CATHEDRAL_FAITH, 'religion:cathedral')), new Description_1.default({
+        type: 'city_yield',
+        subject: Cathedral_1.default,
+        yield: Faith_1.default,
+        value: numbers_1.CATHEDRAL_FAITH,
     })), new Captured_1.default('religion:city/captured/shrine', new Effect_1.default((city) => game.cityImprovements
         .getByCity(city)
         .filter((improvement) => improvement instanceof Shrine_1.default)

@@ -117,6 +117,13 @@ export const SHRINE_FAITH = 1;
 export const TEMPLE_FAITH = 2;
 
 /**
+ * The faith a city's Cathedral gathers each turn, besides what the rule set has it do. More than a Temple's, as the
+ *  rule sets' Cathedral does more than their Temple and costs more to keep. The rule set's own Cathedral
+ *  (`@civ-clone/base-city-improvement-cathedral`).
+ */
+export const CATHEDRAL_FAITH = 3;
+
+/**
  * The size from which a city wants a Shrine, for a computer player's `BuildShrine` and a city on Auto alike; and how
  *  much a city on Auto, or a computer player of the set's own, needs one (`BuildPriority`, added to what else scores
  *  it). Below what a city needs to grow or keep order, which score 1 or more, as ties go to the cheaper item and a

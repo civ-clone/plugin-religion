@@ -3,6 +3,7 @@ import {
   hasMovesLeft,
 } from '@civ-clone/core-unit/Rules/Action';
 import {
+  CATHEDRAL_FAITH,
   CITY_FAITH,
   DEVOTION_FAITH,
   FERVOUR_PERCENT,
@@ -34,6 +35,7 @@ import BuyMissionary from './Strategies/BuyMissionary';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
+import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import City from '@civ-clone/core-city/City';
 import CityDestroyed from '@civ-clone/core-city/Rules/Destroyed';
@@ -442,6 +444,22 @@ export const register = (game: Game): void => {
         subject: Temple,
         yield: Faith,
         value: TEMPLE_FAITH,
+      })
+    ),
+    // And its Cathedral, more.
+    new CityYield(
+      'religion:city/yield/cathedral',
+      new Criterion((city: City): boolean =>
+        game.cityImprovements
+          .getByCity(city)
+          .some((improvement): boolean => improvement instanceof Cathedral)
+      ),
+      new Effect((): Yield => new Faith(CATHEDRAL_FAITH, 'religion:cathedral')),
+      new Description({
+        type: 'city_yield',
+        subject: Cathedral,
+        yield: Faith,
+        value: CATHEDRAL_FAITH,
       })
     ),
     new Captured(

@@ -11,6 +11,7 @@
     "ts:compile": "tsc --build tsconfig.build.json"
   },
   "devDependencies": {
+    "@civ-clone/base-city-improvement-cathedral": "^0.1.0",
     "@civ-clone/base-city-improvement-temple": "^0.1.0",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
     "@civ-clone/base-pantheon-beliefs": "link:./packages/base-pantheon-beliefs",
