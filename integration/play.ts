@@ -575,12 +575,19 @@ new Game(
         `the game never reached turn ${TURNS}: ${JSON.stringify({
           // How far it got, and whose turn it stopped in, with what they had left to do: a turn that never ends.
           turn: turns,
-          current: defaultGame.currentPlayers.entries().map((player) => ({
-            player: String(player.id()),
-            actions: player
-              .actions()
-              .map((action) => typeNameOf(action.constructor as never)),
-          })),
+          current: defaultGame.currentPlayers.entries().map((player) => {
+            // Asking for a player's actions runs the rules, which may be what throws: not to hide the stall.
+            try {
+              return {
+                player: String(player.id()),
+                actions: player
+                  .actions()
+                  .map((action) => typeNameOf(action.constructor as never)),
+              };
+            } catch (error) {
+              return { player: String(player.id()), actions: String(error) };
+            }
+          }),
           aiFailures,
           workerErrors: workerErrors(),
         })}`
