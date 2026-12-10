@@ -17,7 +17,8 @@ import Player from '@civ-clone/core-player/Player';
 import { ActionContext } from '@civ-clone/ui-worker-client/Client/actions/ActionContext';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 import { currentWorkerRules } from '@civ-clone/ui-worker-client/workerRules';
-import { setSeenCityMeets } from '@civ-clone/religion/lib/report';
+import { setAlsoMet, setSeenCityMeets } from '@civ-clone/religion/lib/report';
+import { hasEmbassy } from '@civ-clone/base-diplomacy/lib/embassy';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 
 // A founding the page asked for and this refused, told to that player, rather than nothing happening: a belief the
@@ -29,6 +30,14 @@ const NOT_FOUNDED = 'religion:not-founded';
 // The Religion report names a founder the player has met as the renderer counts meeting: under Civ2's rules, seeing a
 //  city of theirs isn't meeting them (#1067).
 setSeenCityMeets(() => currentWorkerRules()?.seenCityMeets ?? true);
+// And an embassy one of the rules gives (Marco Polo's Embassy) is meeting them, as it is to the renderer.
+setAlsoMet((player, other, game) =>
+  hasEmbassy(
+    { interactionRegistry: game.interactions, ruleRegistry: game.rules },
+    player,
+    other
+  )
+);
 
 const refuse = (
   ctx: { patches: { player(): void }; player(): Player },

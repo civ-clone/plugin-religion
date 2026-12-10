@@ -22,8 +22,8 @@ export type ReportedReligion = {
   /** How many cities in the world follow it, and how many of them are the player's. */
   cities: number;
   ownCities: number;
-  /** Its holy city's name, for the player's own religion only. */
-  holyCity: string | null;
+  /** Its holy city's name, and its founder's civilization, by whose list it's named: for the player's own only. */
+  holyCity: { name: string; civilization: string } | null;
 };
 
 /** What a player's Religion report shows: theirs, the world's, and why they can't found what they haven't. */
@@ -56,6 +56,17 @@ let seenCityMeets: () => boolean = () => true;
 
 export const setSeenCityMeets = (check: () => boolean): void => {
   seenCityMeets = check;
+};
+
+// What else meets a player with another: as the renderer counts it, an embassy one of the rules gives (Marco Polo's).
+//  Set by the renderer's half of the add-on.
+let alsoMet: (player: Player, other: Player, game: Game) => boolean = () =>
+  false;
+
+export const setAlsoMet = (
+  check: (player: Player, other: Player, game: Game) => boolean
+): void => {
+  alsoMet = check;
 };
 
 // The civilization of `player`, by its class's name, as the page names one.
@@ -100,6 +111,7 @@ export const religionReport = (
       game.interactions
         .getByPlayers(player, other)
         .some((interaction) => !(interaction instanceof RelationRecord)) ||
+      alsoMet(player, other, game) ||
       // A city they founded counts, though it's gone, as a defeated player holds none.
       (seenCityMeets() &&
         game.cities
@@ -162,7 +174,13 @@ export const religionReport = (
           cities: followers.length,
           ownCities: followers.filter((city) => city.player() === player)
             .length,
-          holyCity: founded.founder() === player ? holy.name() : null,
+          holyCity:
+            founded.founder() === player
+              ? {
+                  name: holy.name(),
+                  civilization: civilizationOf(holy.originalPlayer()),
+                }
+              : null,
         };
       }),
     citiesWithoutReligion: ownCities.filter((city) => following(city) === null)

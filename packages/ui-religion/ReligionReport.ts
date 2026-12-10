@@ -36,8 +36,8 @@ const canFound = (
     t(`ReligionReport.${kind}.${refusal ?? 'can'}`, { cost, ...asText })
   )}</p>`;
 
-// One religion of the world's: who founded it, when, what it holds, and how far it has spread.
-const religionRow = (religion: ReportedReligion): string =>
+// One religion of the world's: who founded it, what it holds, and how many cities follow it, `cities`.
+const religionRow = (religion: ReportedReligion, cities: number): string =>
   `<tr${religion.own ? ' class="own"' : ''}><th scope="row">${escape(
     religionName(religion.religion)
   )}</th><td>${escape(
@@ -46,7 +46,9 @@ const religionRow = (religion: ReportedReligion): string =>
       : civilizationName(religion.founder)
   )}</td><td>${escape(
     religion.beliefs.map((name) => beliefName(name)).join(', ')
-  )}</td><td>${religion.cities}</td></tr>`;
+  )}</td><td>${escape(
+    t('ReligionReport.world.following', { count: cities, ...asText })
+  )}</td></tr>`;
 
 /**
  * What each of the player's cities follows, by the religion's class's name, or null: as the city screen shows it, sent
@@ -72,6 +74,12 @@ export const reportBody = (
       own === null || follows === null
         ? own?.ownCities ?? 0
         : follows.filter((religion) => religion === own.religion).length,
+    // How many cities follow `religion`: the others' as last sent, the player's own as they are now.
+    followingOf = (religion: ReportedReligion): number =>
+      follows === null
+        ? religion.cities
+        : Math.max(0, religion.cities - religion.ownCities) +
+          follows.filter((name) => name === religion.religion).length,
     without =
       follows === null
         ? report.citiesWithoutReligion
@@ -101,7 +109,16 @@ export const reportBody = (
               {
                 religion: religionName(own.religion),
                 turn: own.turn,
-                name: own.holyCity ?? '',
+                // As the renderer's cities are named: from their founder's list.
+                name:
+                  own.holyCity === null
+                    ? ''
+                    : {
+                        name: own.holyCity.name,
+                        originalPlayer: {
+                          civilization: { _: own.holyCity.civilization },
+                        },
+                      },
                 ...asText,
               }
             )
@@ -111,7 +128,7 @@ export const reportBody = (
             .join('')}</dl>`,
           `<p>${escape(
             t('ReligionReport.following', {
-              count: Math.max(0, own.cities - own.ownCities) + ownFollowing,
+              count: followingOf(own),
               own: ownFollowing,
               ...asText,
             })
@@ -143,7 +160,7 @@ export const reportBody = (
         )}</th><th scope="col">${escape(
           t('ReligionReport.world.cities')
         )}</th></tr></thead><tbody>${report.religions
-          .map(religionRow)
+          .map((religion) => religionRow(religion, followingOf(religion)))
           .join('')}</tbody></table>`,
   ].join('');
 };

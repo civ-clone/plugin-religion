@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.religionReport = exports.setSeenCityMeets = void 0;
+exports.religionReport = exports.setAlsoMet = exports.setSeenCityMeets = void 0;
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const RelationRecord_1 = __importDefault(require("@civ-clone/core-diplomacy/Records/RelationRecord"));
@@ -15,6 +15,13 @@ const setSeenCityMeets = (check) => {
     seenCityMeets = check;
 };
 exports.setSeenCityMeets = setSeenCityMeets;
+// What else meets a player with another: as the renderer counts it, an embassy one of the rules gives (Marco Polo's).
+//  Set by the renderer's half of the add-on.
+let alsoMet = () => false;
+const setAlsoMet = (check) => {
+    alsoMet = check;
+};
+exports.setAlsoMet = setAlsoMet;
 // The civilization of `player`, by its class's name, as the page names one.
 const civilizationOf = (player) => {
     var _a, _b;
@@ -44,6 +51,7 @@ const religionReport = (player, state, game) => {
         game.interactions
             .getByPlayers(player, other)
             .some((interaction) => !(interaction instanceof RelationRecord_1.default)) ||
+        alsoMet(player, other, game) ||
         // A city they founded counts, though it's gone, as a defeated player holds none.
         (seenCityMeets() &&
             game.cities
@@ -92,7 +100,12 @@ const religionReport = (player, state, game) => {
                 cities: followers.length,
                 ownCities: followers.filter((city) => city.player() === player)
                     .length,
-                holyCity: founded.founder() === player ? holy.name() : null,
+                holyCity: founded.founder() === player
+                    ? {
+                        name: holy.name(),
+                        civilization: civilizationOf(holy.originalPlayer()),
+                    }
+                    : null,
             };
         }),
         citiesWithoutReligion: ownCities.filter((city) => following(city) === null)

@@ -16,8 +16,11 @@ export type ReportedReligion = {
   /** How many cities in the world follow it, and how many of them are the player's. */
   cities: number;
   ownCities: number;
-  /** Its holy city's name, for the player's own religion only. */
-  holyCity: string | null;
+  /** Its holy city's name, and its founder's civilization, by whose list it's named: for the player's own only. */
+  holyCity: {
+    name: string;
+    civilization: string;
+  } | null;
 };
 /** What a player's Religion report shows: theirs, the world's, and why they can't found what they haven't. */
 export type ReligionReport = {
@@ -43,6 +46,9 @@ export type ReligionReport = {
   citiesWithoutReligion: number;
 };
 export declare const setSeenCityMeets: (check: () => boolean) => void;
+export declare const setAlsoMet: (
+  check: (player: Player, other: Player, game: Game) => boolean
+) => void;
 /**
  * `player`'s Religion report. Another player is named only once `player` has met them, as the renderer names no
  *  civilization the player hasn't (#59): any dealings between them, or, under rules where it counts, a city of theirs,

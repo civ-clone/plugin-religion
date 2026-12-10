@@ -1,4 +1,4 @@
-import religionReport, { setSeenCityMeets } from '../lib/report';
+import religionReport, { setAlsoMet, setSeenCityMeets } from '../lib/report';
 import City from '@civ-clone/core-city/City';
 import FoundedReligion, {
   foundedReligions,
@@ -84,21 +84,24 @@ const setUp = (seeTheirs = false) => {
 };
 
 describe('religionReport', (): void => {
-  afterEach((): void => setSeenCityMeets(() => true));
+  afterEach((): void => {
+    setSeenCityMeets(() => true);
+    setAlsoMet(() => false);
+  });
 
   it("should count the player's cities following their religion and none, and name only their own holy city", (): void => {
     const { game, ourCity, state, us } = setUp(),
       report = religionReport(us, state, game),
       [ours, theirs] = report.religions;
 
-    expect(ours).to.include({
+    expect(ours).to.deep.include({
       religion: 'Ours',
       founder: 'OurCivilization',
       own: true,
       turn: 3,
       cities: 1,
       ownCities: 1,
-      holyCity: ourCity.name(),
+      holyCity: { name: ourCity.name(), civilization: 'OurCivilization' },
     });
     expect(theirs).to.include({
       religion: 'Theirs',
@@ -108,7 +111,7 @@ describe('religionReport', (): void => {
       holyCity: null,
     });
     expect(report.citiesWithoutReligion).to.equal(1);
-    // Three players' worth of religions for two players with cities: two allowed, both founded.
+    // Two players holding cities can have two religions: both are founded.
     expect(report.religionsAllowed).to.equal(2);
     expect(report.religionsLeft).to.equal(0);
     expect(report.foundingRefusal).to.equal('founded');
@@ -148,5 +151,59 @@ describe('religionReport', (): void => {
     setSeenCityMeets(() => false);
 
     expect(religionReport(us, state, game).religions[1].founder).to.equal(null);
+  });
+
+  it("shouldn't name a rival's holy city, though its square is seen", (): void => {
+    const { game, state, us } = setUp(true);
+
+    expect(religionReport(us, state, game).religions[1].holyCity).to.equal(
+      null
+    );
+  });
+
+  it('should name a founder whose city, founded but now held by another, the player has seen', (): void => {
+    const { game, state, them, us } = setUp(),
+      lost = cityOf(us, them);
+
+    game.cities.register(lost);
+
+    expect(religionReport(us, state, game).religions[1].founder).to.equal(
+      'TheirCivilization'
+    );
+  });
+
+  it('should name a founder the renderer counts as met by other means, as by an embassy the rules give', (): void => {
+    const { game, state, them, us } = setUp();
+
+    setAlsoMet((player, other) => player === us && other === them);
+
+    expect(religionReport(us, state, game).religions[1].founder).to.equal(
+      'TheirCivilization'
+    );
+  });
+
+  it("shouldn't count a destroyed city as following a religion", (): void => {
+    const { game, state, theirCity, us } = setUp();
+
+    Object.assign(theirCity, { destroyed: (): boolean => true });
+
+    expect(religionReport(us, state, game).religions[1].cities).to.equal(0);
+  });
+
+  it('should leave no more religions to found than there are left unfounded', (): void => {
+    const { game, state, us } = setUp();
+
+    // Six players holding cities can have four religions: two are founded, and only one is left unfounded.
+    for (let i = 0; i < 4; i++) {
+      const player = new Player(game.rules);
+
+      game.players.register(player);
+      game.cities.register(cityOf(player));
+    }
+
+    const report = religionReport(us, state, game);
+
+    expect(report.religionsAllowed).to.equal(4);
+    expect(report.religionsLeft).to.equal(1);
   });
 });

@@ -184,7 +184,7 @@ i18next.addResources('en', 'default', {
   'ReligionReport.founded-holy':
     'You founded {{religion}} on turn {{turn}}, in its holy city, {{- name, cityName}}.',
   'ReligionReport.following_one':
-    '{{count, number}} city in the world follows it ({{own, number}} of yours).',
+    '{{count, number}} city in the world follows it, {{own, number}} of them yours.',
   'ReligionReport.following_other':
     '{{count, number}} cities in the world follow it, {{own, number}} of them yours.',
   'ReligionReport.without_one':
@@ -200,5 +200,6 @@ i18next.addResources('en', 'default', {
   'ReligionReport.world.founder': 'Founded by',
   'ReligionReport.world.beliefs': 'Belief',
   'ReligionReport.world.cities': 'Cities following',
+  'ReligionReport.world.following': '{{count, number}}',
   'ReligionReport.unknown-founder': 'A civilization you haven’t met',
 });
