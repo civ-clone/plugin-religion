@@ -95,6 +95,8 @@ contribute('@civ-clone/ui-religion', {
       religion: (city) => cityReligion(city),
     },
   },
+  // What a city could buy with its player's faith is that player's own: a Diplomat investigating it isn't told.
+  ownerOnly: { City: ['faithPurchase'] },
   civilopedia: () => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
     { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },
