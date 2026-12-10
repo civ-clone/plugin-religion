@@ -48,7 +48,6 @@ const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const FoundReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundReligion"));
 const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNow"));
-const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
 const Missionary_1 = __importDefault(require("./Missionary"));
 const Action_2 = __importDefault(require("@civ-clone/core-player/Rules/Action"));
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
@@ -60,13 +59,12 @@ const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnSt
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
-const Turn_1 = require("@civ-clone/core-turn-based-game/Turn");
 const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
 /** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
 exports.STRATEGY_PRIORITY = 100;
 /** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
 const register = (game) => {
-    const state = new state_1.default(game, () => Turn_1.instance.value()), cityAt = (tile) => game.cities.getByTile(tile), 
+    const state = new state_1.default(game, () => game.turn.value()), cityAt = (tile) => game.cities.getByTile(tile), 
     // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
     spreadableAt = (unit, tile) => {
         const city = cityAt(tile), religion = state.founded().byFounder(unit.player());
@@ -76,9 +74,9 @@ const register = (game) => {
             ? null
             : religion;
     }, strategies = [
-        new FoundReligionNow_1.default(),
-        new BuildMissionary_1.default(game.rules, game.cities, game.cityBuilds, game.units, state),
-        new UseMissionary_1.default(game.rules, game.cities, game.pathFinders, state),
+        new FoundReligionNow_1.default(game.rules, state),
+        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
+        new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
     game.classes.register(Missionary_1.default, MissionarySpreads_1.default);
     game.availableCityBuildItems.register(Missionary_1.default);
@@ -94,13 +92,13 @@ const register = (game) => {
     new TurnStart_1.default('religion:player/turn-start/pressure', new Effect_1.default((player) => {
         const sources = game.cities
             .entries()
+            .filter((city) => !city.destroyed())
             .map((city) => [
             city,
             state.majority(city),
         ])
             .filter((source) => source[1] !== null);
-        game.cities.getByPlayer(player).forEach((city) => {
-            const before = state.majority(city);
+        state.cities(player).forEach((city) => {
             // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
             sources
                 .filter(([source, religion]) => (source !== city || religion.holyCity() === city) &&
@@ -109,10 +107,8 @@ const register = (game) => {
                 .pressures()
                 .add(city, religion, numbers_1.NEIGHBOUR_PRESSURE *
                 (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1)));
-            const after = state.majority(city);
-            if (after !== before) {
-                game.rules.process(MajorityChanged_1.default, city, before, after);
-            }
+            // Against what it last followed: a city that grew or shrank since may have changed already.
+            state.refresh(city);
         });
     })), 
     // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
@@ -120,12 +116,8 @@ const register = (game) => {
     // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't
     //  walk into another player's city. The action stays where the Missionary stands, as it goes nowhere.
     new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, from, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {
-        const before = state.majority(city);
         state.pressures().add(city, religion, numbers_1.MISSIONARY_PRESSURE);
-        const after = state.majority(city);
-        if (after !== before) {
-            game.rules.process(MajorityChanged_1.default, city, before, after);
-        }
+        state.refresh(city);
         const spreads = game.extension(MissionarySpreads_1.missionarySpreads), used = spreads.forUnit(unit);
         // A spread is the Missionary's turn.
         unit.moves().set(0);

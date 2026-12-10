@@ -18,11 +18,21 @@ export declare class ReligionState {
   size(city: City): number;
   /** The religion `city` follows, if any. */
   majority(city: City): FoundedReligion | null;
+  /** `player`'s cities, without those destroyed, which the registry keeps. */
+  cities(player: Player): City[];
+  /**
+   * Whether `city` follows another religion than it was last known to, as `MajorityChanged` says to the rules if so.
+   *  Called wherever its pressure changes, and each turn for a city that grew or shrank since.
+   */
+  refresh(city: City): void;
   /** What founding the next religion costs. */
   foundingCost(): number;
   /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
   offerFor(player: Player): ReligionType | null;
-  /** Founds `religion` for `player`, in their first city, if they still can: spends the faith, and converts the city. */
+  /**
+   * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
+   *  holy city.
+   */
   found(player: Player, religion: ReligionType): FoundedReligion | null;
 }
 export default ReligionState;

@@ -22,11 +22,24 @@ const [scenario, file] = process.argv.slice(2) as [string, string],
 
 let turns = 0;
 
+const SEATS = [
+  { kind: 'human' },
+  { kind: 'computer' },
+  { kind: 'computer' },
+  { kind: 'computer' },
+];
+
 // What happened, counted once the add-on is in the game: importing it any sooner would put its rules in a game that
 //  doesn't have it.
 const counted = {
   spreads: 0,
   majorityChanges: 0,
+  // Cities won over by their neighbours' pressure, at the start of a turn: neither by founding nor by a Missionary.
+  byNeighbours: 0,
+  // Missionaries that spread more often than they can, or weren't used up by their last.
+  overspent: 0,
+  // Holy cities that weren't their founder's.
+  foreignHolyCities: 0,
   // Spreads that didn't add exactly the Missionary's pressure for its own player's religion to the city it stood in.
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
@@ -48,13 +61,21 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    perform = SpreadReligion.prototype.perform;
+    { MISSIONARY_SPREADS } = await import('@civ-clone/religion/numbers'),
+    perform = SpreadReligion.prototype.perform,
+    spreadsBy = new Map<unknown, number>();
+
+  let spreading = false;
 
   defaultGame.rules.register(
     new Founded(
       'religion-integration:religion/founded/converted',
       new Effect((founded: any): void => {
         const holyCity = founded.holyCity();
+
+        if (holyCity.player() !== founded.founder()) {
+          counted.foreignHolyCities++;
+        }
 
         if (
           majority(
@@ -71,8 +92,12 @@ const count = async (): Promise<void> => {
     ),
     new MajorityChanged(
       'religion-integration:city/majority-changed/count',
-      new Effect((): void => {
+      new Effect((city: any, before: any, after: any): void => {
         counted.majorityChanges++;
+
+        if (!spreading && after !== null && after.holyCity() !== city) {
+          counted.byNeighbours++;
+        }
       })
     )
   );
@@ -84,9 +109,27 @@ const count = async (): Promise<void> => {
       religion = this.religion(),
       before = pressureOn(city, religion);
 
-    perform.call(this);
+    spreading = true;
+
+    try {
+      perform.call(this);
+    } finally {
+      spreading = false;
+    }
 
     counted.spreads++;
+
+    const unit = this.unit(),
+      used = (spreadsBy.get(unit) ?? 0) + 1;
+
+    spreadsBy.set(unit, used);
+
+    if (
+      used > MISSIONARY_SPREADS ||
+      unit.destroyed() !== (used === MISSIONARY_SPREADS)
+    ) {
+      counted.overspent++;
+    }
 
     if (
       religion.founder() !== this.unit().player() ||
@@ -293,12 +336,7 @@ new Game(
       // Even, as a staggered isometric world (the Civ2 sets') must be to wrap north to south.
       height: 26,
       difficulty: 'Chieftain',
-      seats: [
-        { kind: 'human' },
-        { kind: 'computer' },
-        { kind: 'computer' },
-        { kind: 'computer' },
-      ],
+      seats: SEATS,
     }).forEach(([option, value]) =>
       receivers.get('setOption')!({ name: option, value })
     );
@@ -326,6 +364,7 @@ new Game(
       religion: religion(),
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted,
+      seats: SEATS.length,
       players: defaultGame.players
         .entries()
         .filter((player) => defaultGame.cities.getByPlayer(player).length > 0)
@@ -358,10 +397,11 @@ new Game(
   const atLoad = religion(),
     turnsAtLoad = turns;
 
-  await until(() => turns >= turnsAtLoad + 5);
+  const playedOn = await until(() => turns >= turnsAtLoad + 5);
 
   report({
     failure,
+    playedOn,
     present: present(),
     atLoad,
     later: religion(),

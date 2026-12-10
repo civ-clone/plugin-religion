@@ -24,7 +24,6 @@ import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import FoundReligionNow from './Strategies/FoundReligionNow';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import Game from '@civ-clone/core-game/Game';
-import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
 import Missionary from './Missionary';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -42,7 +41,6 @@ import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
-import { instance as turnInstance } from '@civ-clone/core-turn-based-game/Turn';
 import { unitYield } from '@civ-clone/core-unit/Rules/Yield';
 
 /** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
@@ -50,7 +48,7 @@ export const STRATEGY_PRIORITY = 100;
 
 /** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
 export const register = (game: Game): void => {
-  const state = new ReligionState(game, () => turnInstance.value()),
+  const state = new ReligionState(game, () => game.turn.value()),
     cityAt = (tile: Tile): City | null => game.cities.getByTile(tile),
     // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
     spreadableAt = (unit: Unit, tile: Tile): FoundedReligion | null => {
@@ -64,15 +62,23 @@ export const register = (game: Game): void => {
         : religion;
     },
     strategies: Strategy[] = [
-      new FoundReligionNow(),
+      new FoundReligionNow(game.rules, state),
       new BuildMissionary(
         game.rules,
         game.cities,
+        game.landMasses,
         game.cityBuilds,
         game.units,
         state
       ),
-      new UseMissionary(game.rules, game.cities, game.pathFinders, state),
+      new UseMissionary(
+        game.rules,
+        game.cities,
+        game.landMasses,
+        game.pathFinders,
+        game.turn,
+        state
+      ),
     ];
 
   game.classes.register(Missionary, MissionarySpreads);
@@ -115,6 +121,7 @@ export const register = (game: Game): void => {
       new Effect((player: Player): void => {
         const sources = game.cities
           .entries()
+          .filter((city) => !city.destroyed())
           .map((city): [City, FoundedReligion | null] => [
             city,
             state.majority(city),
@@ -123,9 +130,7 @@ export const register = (game: Game): void => {
             (source): source is [City, FoundedReligion] => source[1] !== null
           );
 
-        game.cities.getByPlayer(player).forEach((city) => {
-          const before = state.majority(city);
-
+        state.cities(player).forEach((city) => {
           // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
           sources
             .filter(
@@ -144,11 +149,8 @@ export const register = (game: Game): void => {
                 )
             );
 
-          const after = state.majority(city);
-
-          if (after !== before) {
-            game.rules.process(MajorityChanged, city, before, after);
-          }
+          // Against what it last followed: a city that grew or shrank since may have changed already.
+          state.refresh(city);
         });
       })
     ),
@@ -198,15 +200,8 @@ export const register = (game: Game): void => {
       'religion:unit/spread/missionary',
       new Criterion((unit: Unit): boolean => unit instanceof Missionary),
       new Effect((unit: Unit, city: City, religion: FoundedReligion): void => {
-        const before = state.majority(city);
-
         state.pressures().add(city, religion, MISSIONARY_PRESSURE);
-
-        const after = state.majority(city);
-
-        if (after !== before) {
-          game.rules.process(MajorityChanged, city, before, after);
-        }
+        state.refresh(city);
 
         const spreads = game.extension(missionarySpreads),
           used = spreads.forUnit(unit);

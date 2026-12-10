@@ -28,7 +28,10 @@ class SpreadReligion extends Action_1.default {
     }
     perform() {
         this.ruleRegistry().process(Spread_1.default, this.unit(), this._city, this._religion);
-        this.ruleRegistry().process(Moved_1.default, this.unit(), this);
+        // Unless spreading used it up.
+        if (!this.unit().destroyed()) {
+            this.ruleRegistry().process(Moved_1.default, this.unit(), this);
+        }
     }
     religion() {
         return this._religion;

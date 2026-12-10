@@ -163,25 +163,29 @@ const checks = [
     [ticked.present.missionary, ticked.present.rules > 0],
     [true, true],
   ],
+  // Faith gathered, held or spent: a store made and never added to has none.
   [
     'every player with a city gathers faith',
-    Object.keys(religion.faith).length >= ticked.players,
+    Object.values(religion.faith).filter((faith) => faith > 0).length +
+      religion.founded.length >=
+      ticked.players,
     true,
   ],
   [
     'computer players found religions, each one, each a different religion, in a city of their own',
     [
+      ticked.counted.foreignHolyCities,
       religion.founded.length > 0,
       new Set(founders).size === founders.length,
       new Set(religion.founded.map(({ religion }) => religion)).size ===
         religion.founded.length,
     ],
-    [true, true, true],
+    [0, true, true, true],
   ],
   [
     'no more religions than half the players and one',
-    // Counted as each was founded: four seats, so three, unless a player had fallen by then.
-    religion.founded.length <= Math.floor(4 / 2) + 1,
+    // Counted as each was founded, so by the seats, unless a player had fallen by then.
+    religion.founded.length <= Math.floor(ticked.seats / 2) + 1,
     true,
   ],
   // Not that it keeps it: a holy city can be won over later, as in Civilization V.
@@ -202,9 +206,14 @@ const checks = [
     [true, 0],
   ],
   [
-    'a Missionary spreads twice at most',
-    religion.spreadsUsed.every((used) => used <= 2),
-    true,
+    'a Missionary spreads twice at most, and is used up by its second',
+    ticked.counted.overspent,
+    0,
+  ],
+  [
+    'cities are won over by their neighbours, and each change of religion is told to the rules',
+    [ticked.counted.byNeighbours > 0, ticked.counted.majorityChanges > 0],
+    [true, true],
   ],
   [
     'its save names the add-on and holds its state',
@@ -225,7 +234,11 @@ const checks = [
       packagesCheck.trim().split('\n').slice(-12).join('\n'),
     true,
   ],
-  ['no worker errors', [plain.workerErrors, ticked.workerErrors], [[], []]],
+  [
+    'no worker errors',
+    [plain.workerErrors, ticked.workerErrors, loaded.workerErrors],
+    [[], [], []],
+  ],
   ['a save made with it loads with it', loaded.failure, null],
   [
     'with its religions, faith, pressure and Missionaries as they were',
@@ -234,12 +247,13 @@ const checks = [
   ],
   [
     // A player born later (in a civil war, or a barbarian) has a store of their own.
-    'and plays on: the same religions, and every store still there, not made again',
+    'and plays on for five turns: the same religions, and every store still there, not made again',
     [
+      loaded.playedOn,
       loaded.later.founded.slice(0, religion.founded.length),
       Object.keys(religion.faith).every((id) => id in loaded.later.faith),
     ],
-    [religion.founded, true],
+    [true, religion.founded, true],
   ],
   [
     'it is offered for other sets too, and they are played',
@@ -251,10 +265,13 @@ const checks = [
     [
       report.present.missionary,
       report.religion.founded.length > 0,
+      // By neighbours or Missionaries: which, in a game this long, is the game's luck.
+      Object.values(report.majorities).filter((name) => name !== null).length >
+        report.religion.founded.length,
       report.counted.misspread,
       report.workerErrors,
     ],
-    [true, true, 0, []],
+    [true, true, true, 0, []],
   ]),
   [
     'a save made with it is refused without it',

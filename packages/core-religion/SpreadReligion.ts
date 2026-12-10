@@ -56,7 +56,10 @@ export class SpreadReligion extends Action {
       this._city,
       this._religion
     );
-    this.ruleRegistry().process(Moved, this.unit(), this);
+    // Unless spreading used it up.
+    if (!this.unit().destroyed()) {
+      this.ruleRegistry().process(Moved, this.unit(), this);
+    }
   }
 
   religion(): FoundedReligion {

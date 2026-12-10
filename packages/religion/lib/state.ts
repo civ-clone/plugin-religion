@@ -20,6 +20,8 @@ import {
   faithStores,
 } from '@civ-clone/base-yield-faith/FaithStore';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
+import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
+import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import { majority } from '@civ-clone/core-religion/followers';
@@ -60,6 +62,26 @@ export class ReligionState {
     );
   }
 
+  /** `player`'s cities, without those destroyed, which the registry keeps. */
+  cities(player: Player): City[] {
+    return this._game.cities
+      .getByPlayer(player)
+      .filter((city) => !city.destroyed());
+  }
+
+  /**
+   * Whether `city` follows another religion than it was last known to, as `MajorityChanged` says to the rules if so.
+   *  Called wherever its pressure changes, and each turn for a city that grew or shrank since.
+   */
+  refresh(city: City): void {
+    const now = city.destroyed() ? null : this.majority(city),
+      before = this._game.extension(cityMajorities).record(city, now);
+
+    if (now !== before) {
+      this._game.rules.process(MajorityChanged, city, before, now);
+    }
+  }
+
   /** What founding the next religion costs. */
   foundingCost(): number {
     return FIRST_FOUNDING_COST + NEXT_FOUNDING_COST * this.founded().length;
@@ -70,13 +92,11 @@ export class ReligionState {
     const founded = this.founded(),
       players = this._game.players
         .entries()
-        .filter(
-          (candidate) => this._game.cities.getByPlayer(candidate).length > 0
-        ).length;
+        .filter((candidate) => this.cities(candidate).length > 0).length;
 
     if (
       founded.byFounder(player) !== null ||
-      this._game.cities.getByPlayer(player).length === 0 ||
+      this.cities(player).length === 0 ||
       founded.length >= maxReligions(players) ||
       this.store(player).value() < this.foundingCost()
     ) {
@@ -91,13 +111,16 @@ export class ReligionState {
     );
   }
 
-  /** Founds `religion` for `player`, in their first city, if they still can: spends the faith, and converts the city. */
+  /**
+   * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
+   *  holy city.
+   */
   found(player: Player, religion: ReligionType): FoundedReligion | null {
     if (this.offerFor(player) !== religion) {
       return null;
     }
 
-    const [holyCity] = this._game.cities.getByPlayer(player),
+    const [holyCity] = this.cities(player),
       founded = this.founded();
 
     if (!this.store(player).spend(this.foundingCost())) {
@@ -113,8 +136,8 @@ export class ReligionState {
     );
 
     founded.register(foundedReligion);
-    // As in Civilization V, the holy city converts entirely: its new religion outweighs no religion and every other
-    //  there together, and by FOUNDING_PRESSURE more.
+    // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there
+    //  together, by FOUNDING_PRESSURE more, so most of its citizens follow it.
     this.pressures().add(
       holyCity,
       foundedReligion,
@@ -124,6 +147,7 @@ export class ReligionState {
           .forCity(holyCity)
           .reduce((sum, pressure) => sum + pressure.value(), 0)
     );
+    this.refresh(holyCity);
     this._game.rules.process(Founded, foundedReligion);
 
     return foundedReligion;

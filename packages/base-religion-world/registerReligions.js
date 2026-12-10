@@ -38,6 +38,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
 const Religions = __importStar(require("./Religions"));
+const CityMajority_1 = __importDefault(require("@civ-clone/core-religion/CityMajority"));
 const CityPressure_1 = __importDefault(require("@civ-clone/core-religion/CityPressure"));
 const FoundedReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundedReligion"));
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
@@ -48,7 +49,7 @@ const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
  */
 const register = (game) => {
     const all = Object.values(Religions);
-    game.classes.register(...all, FoundedReligion_1.default, CityPressure_1.default);
+    game.classes.register(...all, FoundedReligion_1.default, CityPressure_1.default, CityMajority_1.default);
     game.extension(ReligionRegistry_1.religions).register(...all);
 };
 exports.register = register;

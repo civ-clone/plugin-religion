@@ -1,4 +1,5 @@
 import * as Religions from './Religions';
+import CityMajority from '@civ-clone/core-religion/CityMajority';
 import CityPressure from '@civ-clone/core-religion/CityPressure';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import Game from '@civ-clone/core-game/Game';
@@ -12,7 +13,7 @@ import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 export const register = (game: Game): void => {
   const all = Object.values(Religions);
 
-  game.classes.register(...all, FoundedReligion, CityPressure);
+  game.classes.register(...all, FoundedReligion, CityPressure, CityMajority);
   game.extension(religions).register(...all);
 };
 

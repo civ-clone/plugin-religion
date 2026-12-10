@@ -42,6 +42,8 @@ const FoundedReligion_1 = __importStar(require("@civ-clone/core-religion/Founded
 const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
 const FaithStore_1 = require("@civ-clone/base-yield-faith/FaithStore");
 const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
+const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
+const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
@@ -66,6 +68,22 @@ class ReligionState {
     majority(city) {
         return (0, followers_1.majority)(this.pressures().forCity(city), this.size(city), numbers_1.PRESSURE_PER_CITIZEN);
     }
+    /** `player`'s cities, without those destroyed, which the registry keeps. */
+    cities(player) {
+        return this._game.cities
+            .getByPlayer(player)
+            .filter((city) => !city.destroyed());
+    }
+    /**
+     * Whether `city` follows another religion than it was last known to, as `MajorityChanged` says to the rules if so.
+     *  Called wherever its pressure changes, and each turn for a city that grew or shrank since.
+     */
+    refresh(city) {
+        const now = city.destroyed() ? null : this.majority(city), before = this._game.extension(CityMajority_1.cityMajorities).record(city, now);
+        if (now !== before) {
+            this._game.rules.process(MajorityChanged_1.default, city, before, now);
+        }
+    }
     /** What founding the next religion costs. */
     foundingCost() {
         return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
@@ -75,9 +93,9 @@ class ReligionState {
         var _a;
         const founded = this.founded(), players = this._game.players
             .entries()
-            .filter((candidate) => this._game.cities.getByPlayer(candidate).length > 0).length;
+            .filter((candidate) => this.cities(candidate).length > 0).length;
         if (founded.byFounder(player) !== null ||
-            this._game.cities.getByPlayer(player).length === 0 ||
+            this.cities(player).length === 0 ||
             founded.length >= (0, numbers_1.maxReligions)(players) ||
             this.store(player).value() < this.foundingCost()) {
             return null;
@@ -87,24 +105,28 @@ class ReligionState {
             .entries()
             .find((religion) => founded.byReligion(religion) === null)) !== null && _a !== void 0 ? _a : null);
     }
-    /** Founds `religion` for `player`, in their first city, if they still can: spends the faith, and converts the city. */
+    /**
+     * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
+     *  holy city.
+     */
     found(player, religion) {
         if (this.offerFor(player) !== religion) {
             return null;
         }
-        const [holyCity] = this._game.cities.getByPlayer(player), founded = this.founded();
+        const [holyCity] = this.cities(player), founded = this.founded();
         if (!this.store(player).spend(this.foundingCost())) {
             return null;
         }
         const foundedReligion = new FoundedReligion_1.default(religion, player, holyCity, this._turn(), founded);
         founded.register(foundedReligion);
-        // As in Civilization V, the holy city converts entirely: its new religion outweighs no religion and every other
-        //  there together, and by FOUNDING_PRESSURE more.
+        // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there
+        //  together, by FOUNDING_PRESSURE more, so most of its citizens follow it.
         this.pressures().add(holyCity, foundedReligion, numbers_1.FOUNDING_PRESSURE +
             this.size(holyCity) * numbers_1.PRESSURE_PER_CITIZEN +
             this.pressures()
                 .forCity(holyCity)
                 .reduce((sum, pressure) => sum + pressure.value(), 0));
+        this.refresh(holyCity);
         this._game.rules.process(Founded_1.default, foundedReligion);
         return foundedReligion;
     }

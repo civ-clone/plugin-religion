@@ -1,3 +1,4 @@
+export * from './CityMajority';
 export * from './CityPressure';
 export * from './FoundReligion';
 export * from './FoundedReligion';
