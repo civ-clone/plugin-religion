@@ -193,9 +193,9 @@ i18next.addResources('en', 'default', {
     '{{count, number}} of your cities follow no religion.',
   'ReligionReport.world.title': 'The world’s religions',
   'ReligionReport.world.count_one':
-    '{{count, number}} religion founded, of the {{allowed, number}} the world can have: {{left, number}} left.',
+    '{{count, number}} religion founded. The world can have {{allowed, number}}, and {{left, number}} more can be founded.',
   'ReligionReport.world.count_other':
-    '{{count, number}} religions founded, of the {{allowed, number}} the world can have: {{left, number}} left.',
+    '{{count, number}} religions founded. The world can have {{allowed, number}}, and {{left, number}} more can be founded.',
   'ReligionReport.world.religion': 'Religion',
   'ReligionReport.world.founder': 'Founded by',
   'ReligionReport.world.beliefs': 'Belief',
