@@ -8,6 +8,7 @@ import {
 import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
 import FoundReligionAction from './FoundReligionAction';
 import ReligionMarks from './ReligionMarks';
+import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
 import cityReligionSection from './CityReligion';
 import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
@@ -20,6 +21,7 @@ import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
+import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
@@ -68,6 +70,7 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
+ *  - on the 3D map, a city's Shrine stands among its houses as a small temple;
  *  - Faith has its icon, a candle, and the Missionary and the Great Prophet their sprites, in the square pixel-art
  *    pack. Other packs show Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in
  *    code, as the map's own yields are (`drawFaith.ts`).
@@ -105,6 +108,22 @@ export default (scope: GameScope): void => {
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
+  // On the 3D map, the Missionary and the Great Prophet are each one figure on foot, a pack and staff in hand, as the
+  //  Explorer is, where the model set has no model of its own for them; not a squad of spearmen.
+  scope.register(unitLooks, 'Missionary', {
+    shape: 'foot',
+    era: 'ancient',
+    gear: 'pack',
+    squad: 1,
+  });
+  scope.register(unitLooks, 'GreatProphet', {
+    shape: 'foot',
+    era: 'ancient',
+    gear: 'pack',
+    squad: 1,
+  });
+  // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
+  scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
   scope.register(pluginArt, 'religion', {
     packs: ['civ1-pixelart'],
     // Drawn by the scripts in `tools`.
