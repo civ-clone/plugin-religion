@@ -5,7 +5,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerHolySite = exports.holySiteAllowed = void 0;
 const Action_1 = require("@civ-clone/core-unit/Rules/Action");
+const ActiveUnit_1 = __importDefault(require("@civ-clone/base-player-action-active-unit/ActiveUnit"));
 const BuildHolySite_1 = __importDefault(require("./BuildHolySite"));
+const Created_1 = __importDefault(require("@civ-clone/core-city/Rules/Created"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
 const Description_1 = __importDefault(require("@civ-clone/core-rule/Description"));
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
@@ -17,6 +19,7 @@ const Types_1 = require("@civ-clone/core-terrain/Types");
 const PlaceHolySite_1 = __importDefault(require("./Strategies/PlaceHolySite"));
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
 const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
+const Removed_1 = __importDefault(require("@civ-clone/core-tile-improvement/Rules/Removed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-world/Rules/Yield"));
 /**
  * Whether `player` may have a Holy Site built on `tile` in `game`: a land square one of their cities can work, not a
@@ -34,11 +37,11 @@ exports.holySiteAllowed = holySiteAllowed;
 /**
  * The Holy Site in `game`: a Great Prophet standing on a square its player may have one on can build it there, at once,
  *  and is used up, as Civilization V's; the square then gathers HOLY_SITE_FAITH faith for the city working it. A
- *  computer player's Great Prophet with no city to spread its religion to builds one (`PlaceHolySite`), from
- *  `priority` among their strategies, after the Missionary's.
+ *  computer player's Great Prophet that `useMissionary`, the Missionary's strategy, has nothing for builds one
+ *  (`PlaceHolySite`), from `priority` among their strategies, after the Missionary's.
  */
-const registerHolySite = (game, state, priority) => {
-    const allowed = (0, exports.holySiteAllowed)(game, state), strategy = new PlaceHolySite_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state, allowed);
+const registerHolySite = (game, state, priority, useMissionary) => {
+    const allowed = (0, exports.holySiteAllowed)(game, state), strategy = new PlaceHolySite_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, game.workedTiles, state, allowed, (unit) => useMissionary.handles(new ActiveUnit_1.default(unit.player(), unit)));
     game.classes.register(HolySite_1.default);
     // Its class, as a rule set's own are, so a save names it and the Civilopedia has a page for it. No `Available` rule
     //  offers it, so no other unit builds one.
@@ -54,7 +57,20 @@ const registerHolySite = (game, state, priority) => {
         yield: Faith_1.default,
         value: numbers_1.HOLY_SITE_FAITH,
         improvement: HolySite_1.default,
-    })), new Priority_2.default('religion:strategy/priority/PlaceHolySite', new Criterion_1.default((action, candidate) => candidate === strategy), new Effect_1.default(() => new Priority_1.default(priority))));
+    })), 
+    // A city founded on a Holy Site takes it off the square, as Civ1's does a Fortress, through the `Removed` rules so
+    //  the square is redrawn: the city's own square is always worked, and would gather its faith for nothing. Taken off
+    //  here too under a rule set with no `Removed` rules.
+    new Created_1.default('religion:city/created/remove-holy-site', new Effect_1.default((city) => game.tileImprovements
+        .getByTile(city.tile())
+        .filter((improvement) => improvement instanceof HolySite_1.default)
+        .forEach((holySite) => {
+        game.rules.process(Removed_1.default, city.tile(), holySite);
+        if (game.tileImprovements.includes(holySite)) {
+            game.tileImprovements.unregister(holySite);
+            city.tile().clearYieldCache(null);
+        }
+    }))), new Priority_2.default('religion:strategy/priority/PlaceHolySite', new Criterion_1.default((action, candidate) => candidate === strategy), new Effect_1.default(() => new Priority_1.default(priority))));
     game.strategies.register(strategy);
 };
 exports.registerHolySite = registerHolySite;

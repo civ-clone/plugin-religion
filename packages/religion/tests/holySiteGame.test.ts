@@ -1,0 +1,371 @@
+import {
+  builtRules,
+  removedRules,
+} from '@civ-clone/base-tile-improvement/lib/lifecycle';
+import ActiveUnit from '@civ-clone/base-player-action-active-unit/ActiveUnit';
+import BuildHolySite from '../BuildHolySite';
+import Built from '@civ-clone/core-tile-improvement/Rules/Built';
+import City from '@civ-clone/core-city/City';
+import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
+import CityYield from '@civ-clone/core-city/Rules/Yield';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import Faith from '@civ-clone/base-yield-faith/Faith';
+import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import Game from '@civ-clone/core-game/Game';
+import Generator from '@civ-clone/core-world-generator/Generator';
+import GreatProphet from '../GreatProphet';
+import { HOLY_SITE_FAITH } from '../numbers';
+import HolySite from '../HolySite';
+import { Land } from '@civ-clone/core-terrain/Types';
+import Move from '@civ-clone/base-unit-action-move/Move';
+import Moved from '@civ-clone/core-unit/Rules/Moved';
+import Path from '@civ-clone/core-world-path/Path';
+import PathFinder from '@civ-clone/core-world-path/PathFinder';
+import PlaceHolySite from '../Strategies/PlaceHolySite';
+import Player from '@civ-clone/core-player/Player';
+import Priority from '@civ-clone/core-rule/Priority';
+import Religion from '@civ-clone/core-religion/Religion';
+import ReligionState from '../lib/state';
+import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
+import Terrain from '@civ-clone/core-terrain/Terrain';
+import Tile from '@civ-clone/core-world/Tile';
+import Tiles from '@civ-clone/core-city/Rules/Tiles';
+import Tileset from '@civ-clone/core-world/Tileset';
+import {
+  Action as UnitActionRule,
+  hasMovesLeft,
+} from '@civ-clone/core-unit/Rules/Action';
+import Unit from '@civ-clone/core-unit/Unit';
+import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
+import ValidateMove from '@civ-clone/core-unit/Rules/ValidateMove';
+import WorkedTile from '@civ-clone/core-city/WorkedTile';
+import World from '@civ-clone/core-world/World';
+import Yield from '@civ-clone/core-yield/Yield';
+import { expect } from 'chai';
+import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
+import register from '../registerRules';
+import { stateOf } from '../lib/state';
+
+// The add-on in a game of the engine's own pieces: a world of real squares, a real city working them, a real Great
+//  Prophet, and the tile improvements' `Built` and `Removed` rules every rule set registers (base-tile-improvement's).
+//  Civ1's and Civ2's rule sets (civ1-city, civ2-city) aren't published to npm, so the little they'd add is stood in for
+//  here, each as they have it: a city's squares, what its worked squares give it, a unit's moves and its end.
+
+class TestReligion extends Religion {}
+
+class Plains extends Land {}
+
+// A world of plains, `size` squares a side.
+class PlainsGenerator extends Generator {
+  async generate(): Promise<Terrain[]> {
+    return new Array(this.height() * this.width())
+      .fill(0)
+      .map((): Terrain => new Plains());
+  }
+}
+
+// The shortest way there, a square at a time, as a rule set's path finder finds it on open land.
+class StraightPathFinder extends PathFinder {
+  generate(): Path {
+    const path = new Path(this.start());
+    let at = this.start();
+
+    while (at !== this.end()) {
+      [at] = at
+        .getNeighbours()
+        .sort(
+          (a, b) => a.distanceFrom(this.end()) - b.distanceFrom(this.end())
+        );
+      path.push(at);
+    }
+
+    path.setMovementCost(path.length);
+
+    return path;
+  }
+}
+
+const setUp = async () => {
+  const game = new Game(),
+    moves = { valid: true },
+    player = new Player(game.rules);
+
+  register(game);
+
+  game.rules.register(
+    ...builtRules([], game.tileImprovements),
+    ...removedRules('test:tile-improvement/removed', game.tileImprovements),
+    // A square's yields as the player sees them change too, as base-player's `updatePlayerTiles` has it for each
+    //  player who knows the square.
+    ...[Built, Removed].map(
+      (Changed) =>
+        new Changed(
+          new Effect((tile: Tile): void => tile.clearYieldCache(player))
+        )
+    ),
+    // A city works the squares beside it (Civ1's are a fat cross: these are enough here).
+    new Tiles(
+      new Effect(
+        (city: City): Tileset =>
+          new Tileset(city.tile(), ...city.tile().getNeighbours())
+      )
+    ),
+    // What each worked square gives its city: its own yields, as civ1-city's `civ1-city:city/yield/worked-tiles` and
+    //  civ2-city's have it.
+    new CityYield(
+      'test:city/yield/worked-tiles',
+      new Priority(0),
+      new Effect((city: City): Yield[] =>
+        city
+          .tilesWorked()
+          .entries()
+          .flatMap((tile) =>
+            city.tileYields(tile).map(
+              (tileYield: Yield) =>
+                new (tileYield.constructor as typeof Yield)(
+                  tileYield.value(),
+                  `${tile.id()}: ${tileYield
+                    .values()
+                    .map(([, provider]) => provider)
+                    .join('-')}`
+                )
+            )
+          )
+      )
+    ),
+    new UnitDestroyed(new Effect((unit: Unit): void => unit.setDestroyed())),
+    new UnitActionRule(
+      hasMovesLeft,
+      new Criterion((unit: Unit, to: Tile, from: Tile): boolean =>
+        to.isNeighbourOf(from)
+      ),
+      new Effect(
+        (unit: Unit, to: Tile, from: Tile): Move =>
+          new Move(from, to, unit, game.rules)
+      )
+    ),
+    // `moves.valid` false, as a square another player's unit holds is.
+    new ValidateMove(new Effect((): boolean => moves.valid)),
+    new Moved(
+      new Effect((unit: Unit): void =>
+        unit.moves().set(unit.moves().value() - 1)
+      )
+    )
+  );
+  game.pathFinders.register(StraightPathFinder);
+
+  const world = await new World(
+      new PlainsGenerator(7, 7),
+      game.rules,
+      game.landMasses
+    ).build(),
+    state = stateOf(game) as ReligionState,
+    addCity = (tile: Tile, owner: Player = player): City => {
+      const city = new City(owner, tile, 'City', game.rules, game.workedTiles);
+
+      game.cities.register(city);
+      // Its size, which what it follows is worked out from.
+      game.cityGrowth.register(
+        Object.assign(Object.create(CityGrowth.prototype), {
+          city: (): City => city,
+          destroyed: (): boolean => false,
+          id: (): string => `CityGrowth-${city.id()}`,
+          size: (): number => 1,
+        }) as CityGrowth
+      );
+
+      return city;
+    },
+    city = addCity(world.get(2, 2)),
+    religion = new FoundedReligion(
+      TestReligion,
+      player,
+      city,
+      1,
+      game.extension(foundedReligions)
+    ),
+    prophetAt = (tile: Tile): GreatProphet => {
+      const prophet = new GreatProphet(city, player, tile, game.rules);
+
+      game.units.register(prophet);
+      prophet.moves().set(1);
+
+      return prophet;
+    },
+    work = (tile: Tile): void =>
+      game.workedTiles.register(new WorkedTile(tile, city)),
+    strategy = game.strategies
+      .entries()
+      .find((strategy) => strategy instanceof PlaceHolySite) as PlaceHolySite,
+    holySiteOn = (tile: Tile): boolean =>
+      game.tileImprovements
+        .getByTile(tile)
+        .some((improvement) => improvement instanceof HolySite);
+
+  game.extension(foundedReligions).register(religion);
+  state.pressures().add(city, religion, 1000000);
+
+  return {
+    addCity,
+    city,
+    game,
+    holySiteOn,
+    moves,
+    player,
+    prophetAt,
+    strategy,
+    work,
+    world,
+  };
+};
+
+// Each turn, a move, and the computer player's strategies asked until none acts, as the AI client asks them.
+const playTurns = async (
+  game: Game,
+  prophet: Unit,
+  turns: number
+): Promise<void> => {
+  for (let turn = 0; turn < turns && !prophet.destroyed(); turn++) {
+    game.turn.increment();
+    prophet.moves().set(1);
+
+    for (let asked = 0; asked < 10 && !prophet.destroyed(); asked++) {
+      if (
+        !(await game.strategies.attempt(
+          new ActiveUnit(prophet.player(), prophet)
+        ))
+      ) {
+        break;
+      }
+    }
+  }
+};
+
+describe('the Holy Site, in a game', (): void => {
+  it('should give the city working its square 6 faith more', async (): Promise<void> => {
+    const { city, prophetAt, work, world } = await setUp(),
+      square = world.get(3, 2),
+      prophet = prophetAt(square);
+
+    work(square);
+
+    const before = reduceYield(city.yields(), Faith);
+
+    prophet.action(
+      prophet.actions(square).find((action) => action instanceof BuildHolySite)!
+    );
+
+    expect(prophet.destroyed()).to.equal(true);
+    expect(
+      city
+        .tileYields(square)
+        .filter((tileYield) => tileYield instanceof Faith)
+        .map((tileYield) => tileYield.value())
+    ).to.eql([HOLY_SITE_FAITH]);
+    expect(reduceYield(city.yields(), Faith)).to.equal(
+      before + HOLY_SITE_FAITH
+    );
+  });
+
+  it('should give a city that doesn’t work its square nothing', async (): Promise<void> => {
+    const { city, game, world } = await setUp(),
+      before = reduceYield(city.yields(), Faith);
+
+    new HolySite(world.get(3, 2), game.rules);
+
+    expect(reduceYield(city.yields(), Faith)).to.equal(before);
+  });
+
+  it('should be taken off a square a city is founded on', async (): Promise<void> => {
+    const { addCity, game, holySiteOn, world } = await setUp(),
+      square = world.get(5, 5);
+
+    new HolySite(square, game.rules);
+
+    expect(holySiteOn(square)).to.equal(true);
+
+    addCity(square, new Player(game.rules));
+
+    expect(holySiteOn(square)).to.equal(false);
+    expect(square.yields().some((tileYield) => tileYield instanceof Faith)).to
+      .be.false;
+  });
+
+  describe('a computer player’s Great Prophet', (): void => {
+    it('should walk to a square its city works, and build one there', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        worked = world.get(1, 1),
+        prophet = prophetAt(world.get(5, 5));
+
+      work(worked);
+      // Three steps, and building takes a move.
+      await playTurns(game, prophet, 4);
+
+      expect(prophet.destroyed()).to.equal(true);
+      // Not the nearest square it could have one on, (3, 3), which no city works.
+      expect(holySiteOn(worked)).to.equal(true);
+      expect(holySiteOn(world.get(3, 3))).to.equal(false);
+    });
+
+    it('should walk to the nearest square it may have one on, with none worked', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, world } = await setUp(),
+        prophet = prophetAt(world.get(5, 5));
+
+      // Straight there: two steps, and building takes a move.
+      await playTurns(game, prophet, 3);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(holySiteOn(world.get(3, 3))).to.equal(true);
+    });
+
+    it('should give up a move that doesn’t happen, and not ask to make it again', async (): Promise<void> => {
+      const { game, moves, player, prophetAt, strategy, world } = await setUp(),
+        from = world.get(5, 5),
+        prophet = prophetAt(from),
+        action = new ActiveUnit(player, prophet);
+
+      moves.valid = false;
+      game.turn.increment();
+
+      expect(strategy.handles(action)).to.equal(true);
+      expect(strategy.attempt(action)).to.equal(false);
+      expect(prophet.tile()).to.equal(from);
+      expect(strategy.handles(action)).to.equal(false);
+      expect(prophet.destroyed()).to.equal(false);
+    });
+
+    it('should build one rather than idle when the only city to spread to can’t be reached', async (): Promise<void> => {
+      const {
+          addCity,
+          game,
+          holySiteOn,
+          moves,
+          player,
+          prophetAt,
+          strategy,
+          world,
+        } = await setUp(),
+        square = world.get(3, 2),
+        prophet = prophetAt(square);
+
+      // A rival's city, which doesn't follow the religion, that the prophet can't walk to.
+      addCity(world.get(5, 5), new Player(game.rules));
+      moves.valid = false;
+      game.turn.increment();
+
+      // The Missionary's strategy tries first, and its move doesn't happen.
+      expect(strategy.handles(new ActiveUnit(player, prophet))).to.equal(false);
+      expect(
+        await game.strategies.attempt(new ActiveUnit(player, prophet))
+      ).to.equal(false);
+
+      // Next turn the Missionary's strategy leaves that city alone, and the prophet builds where it stands.
+      await playTurns(game, prophet, 1);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(holySiteOn(square)).to.equal(true);
+    });
+  });
+});

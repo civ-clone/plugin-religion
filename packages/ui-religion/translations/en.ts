@@ -112,7 +112,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.text.GreatProphet':
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once.',
   'Civilopedia.text.HolySite':
-    'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most.',
+    'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':
     'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city that doesn’t follow your religion can spread it there, pressing it as hard as a size 1 city’s citizens. Spreading takes its turn, and after two it is used up.',
   'Civilopedia.text.Stonehenge':

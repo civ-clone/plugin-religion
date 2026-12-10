@@ -3,7 +3,10 @@ import {
   hasMovesLeft,
   isCurrentTile,
 } from '@civ-clone/core-unit/Rules/Action';
+import ActiveUnit from '@civ-clone/base-player-action-active-unit/ActiveUnit';
 import BuildHolySite from './BuildHolySite';
+import City from '@civ-clone/core-city/City';
+import Created from '@civ-clone/core-city/Rules/Created';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Description from '@civ-clone/core-rule/Description';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -19,6 +22,7 @@ import Player from '@civ-clone/core-player/Player';
 import Priority from '@civ-clone/core-rule/Priority';
 import PriorityRule from '@civ-clone/core-strategy/Rules/Priority';
 import ReligionState from './lib/state';
+import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
 import TileYield from '@civ-clone/core-world/Rules/Yield';
@@ -44,23 +48,26 @@ export const holySiteAllowed =
 /**
  * The Holy Site in `game`: a Great Prophet standing on a square its player may have one on can build it there, at once,
  *  and is used up, as Civilization V's; the square then gathers HOLY_SITE_FAITH faith for the city working it. A
- *  computer player's Great Prophet with no city to spread its religion to builds one (`PlaceHolySite`), from
- *  `priority` among their strategies, after the Missionary's.
+ *  computer player's Great Prophet that `useMissionary`, the Missionary's strategy, has nothing for builds one
+ *  (`PlaceHolySite`), from `priority` among their strategies, after the Missionary's.
  */
 export const registerHolySite = (
   game: Game,
   state: ReligionState,
-  priority: number
+  priority: number,
+  useMissionary: Strategy
 ): void => {
   const allowed = holySiteAllowed(game, state),
     strategy = new PlaceHolySite(
       game.rules,
-      game.cities,
       game.landMasses,
       game.pathFinders,
       game.turn,
+      game.workedTiles,
       state,
-      allowed
+      allowed,
+      (unit: Unit): boolean =>
+        useMissionary.handles(new ActiveUnit(unit.player(), unit))
     );
 
   game.classes.register(HolySite);
@@ -99,6 +106,25 @@ export const registerHolySite = (
         value: HOLY_SITE_FAITH,
         improvement: HolySite,
       })
+    ),
+    // A city founded on a Holy Site takes it off the square, as Civ1's does a Fortress, through the `Removed` rules so
+    //  the square is redrawn: the city's own square is always worked, and would gather its faith for nothing. Taken off
+    //  here too under a rule set with no `Removed` rules.
+    new Created(
+      'religion:city/created/remove-holy-site',
+      new Effect((city: City): void =>
+        game.tileImprovements
+          .getByTile(city.tile())
+          .filter((improvement): boolean => improvement instanceof HolySite)
+          .forEach((holySite): void => {
+            game.rules.process(Removed, city.tile(), holySite);
+
+            if (game.tileImprovements.includes(holySite)) {
+              game.tileImprovements.unregister(holySite);
+              city.tile().clearYieldCache(null);
+            }
+          })
+      )
     ),
     new PriorityRule(
       'religion:strategy/priority/PlaceHolySite',

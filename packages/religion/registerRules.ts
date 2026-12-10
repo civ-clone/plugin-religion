@@ -570,7 +570,12 @@ export const register = (game: Game): void => {
   game.strategies.register(...strategies);
 
   // The Holy Site, and its strategy, after the Missionary's.
-  registerHolySite(game, state, STRATEGY_PRIORITY);
+  registerHolySite(
+    game,
+    state,
+    STRATEGY_PRIORITY,
+    strategies.find((strategy) => strategy instanceof UseMissionary)!
+  );
 };
 
 // The plugin loader imports each package for this side effect.

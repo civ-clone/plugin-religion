@@ -1,4 +1,3 @@
-import { CityRegistry } from '@civ-clone/core-city/CityRegistry';
 import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
 import { PathFinderRegistry } from '@civ-clone/core-world-path/PathFinderRegistry';
 import Player from '@civ-clone/core-player/Player';
@@ -9,10 +8,14 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
 import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Unit from '@civ-clone/core-unit/Unit';
+import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
 /**
- * A computer player's Great Prophet with no city on its land left to spread its religion to builds a Holy Site: where
- *  it stands, if it may, or else on the nearest square one of its player's cities can work that it can walk to. While
- *  it has a city to spread to, `UseMissionary` has it spread, as a Great Prophet's first use is its religion.
+ * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
+ *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
+ *  the faith comes at once, and then the nearest. While it has a city to spread its religion to, and a way there,
+ *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
+ *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
+ *  idles.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
  *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
@@ -20,25 +23,28 @@ import Unit from '@civ-clone/core-unit/Unit';
  */
 export declare class PlaceHolySite extends Strategy {
   private _allowed;
-  private _cities;
   private _landMasses;
   private _pathFinders;
   private _plans;
+  private _spreads;
   private _state;
   private _turn;
+  private _workedTiles;
   constructor(
     ruleRegistry: RuleRegistry,
-    cities: CityRegistry,
     landMasses: LandMassRegistry,
     pathFinders: PathFinderRegistry,
     turn: Turn,
+    workedTiles: WorkedTileRegistry,
     state: ReligionState,
-    allowed: (player: Player, tile: Tile) => boolean
+    allowed: (player: Player, tile: Tile) => boolean,
+    spreads: (unit: Unit) => boolean
   );
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction<Unit>): boolean;
   private plan;
-  private hasTargets;
+  private worked;
+  private sites;
   private step;
   private towards;
 }

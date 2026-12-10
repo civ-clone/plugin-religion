@@ -279,7 +279,7 @@ const register = (game) => {
     (0, registerWonders_1.default)(game, state);
     game.strategies.register(...strategies);
     // The Holy Site, and its strategy, after the Missionary's.
-    (0, registerHolySite_1.default)(game, state, exports.STRATEGY_PRIORITY);
+    (0, registerHolySite_1.default)(game, state, exports.STRATEGY_PRIORITY, strategies.find((strategy) => strategy instanceof UseMissionary_1.default));
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect.
