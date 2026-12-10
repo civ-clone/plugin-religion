@@ -133,7 +133,9 @@ const plainFile = path.join(directory, 'plain.json'),
   loaded = play('load', tickedFile),
   loadedPlain = play('load', plainFile),
   missing = play('load-missing', tickedFile),
-  missingPlain = play('load-missing', plainFile);
+  missingPlain = play('load-missing', plainFile),
+  // As a person, founding from what the page is sent after another player has founded.
+  asPerson = play('page', path.join(directory, 'page.json'));
 
 const NOTHING = { missionary: false, rules: 0 },
   { religion } = ticked,
@@ -382,6 +384,23 @@ const checks = [
     ],
     [true, true, true, 0, []],
   ]),
+  [
+    // Each offer is made afresh once another player has founded: the page has only a reference to it, so it sends the
+    //  offer's id from the action's own key.
+    'a person founds a pantheon and a religion from what the page is sent, after another player has founded',
+    [
+      asPerson.sent,
+      asPerson.pantheonFounded,
+      asPerson.religionFounded,
+      asPerson.workerErrors,
+    ],
+    [{ pantheon: true, religion: true }, true, true, []],
+  ],
+  [
+    'a founding the offer does not hold is refused, and the person told so',
+    asPerson.refusedNotice,
+    true,
+  ],
   [
     'a save made with it is refused without it',
     typeof missing.failure === 'string',

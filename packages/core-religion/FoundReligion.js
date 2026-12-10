@@ -19,7 +19,7 @@ class FoundReligion extends PlayerAction_1.default {
     constructor(player, offer, found) {
         super(player, offer);
         this._found = found;
-        this.addKey('beliefs', 'religion', 'cost');
+        this.addKey('beliefs', 'religion', 'cost', 'offer');
     }
     beliefs() {
         return this.value().beliefs();
@@ -34,6 +34,14 @@ class FoundReligion extends PlayerAction_1.default {
             return false;
         }
         return this._found(this.player(), this.value().religion(), belief);
+    }
+    /**
+     * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
+     *  to a page only as a reference, which it can't follow to an offer made since it was last sent the whole player,
+     *  as one is each time another player founds, so the id goes as a plain key too.
+     */
+    offer() {
+        return this.value().id();
     }
     cost() {
         return this.value().cost();
