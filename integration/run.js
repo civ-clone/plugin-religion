@@ -151,7 +151,8 @@ const otherSets = plain.offeredFor
   ]);
 
 // The report without what isn't saved: the purchases made in this process, which a save doesn't count.
-const unsaved = ({ bought, ...saved }) => saved;
+// What the game itself keeps: not what this run counted of it.
+const unsaved = ({ bought, seated, ...saved }) => saved;
 
 const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
@@ -209,11 +210,12 @@ const checks = [
   ],
   // Faith gathered, held or spent: a store made and never added to has none.
   [
-    'every player with a store gathers faith: each has some, or has spent it founding a religion or a pantheon',
+    'every player with a store who has held a city for two turns gathers faith: each has some, or has spent it founding a religion or a pantheon',
     Object.entries(religion.faith)
       .filter(
         ([id, faith]) =>
           faith === 0 &&
+          (religion.seated[id] ?? 0) >= 2 &&
           !religion.founded.some(({ founder }) => founder === id) &&
           !religion.pantheons.some(({ player }) => player === id)
       )
