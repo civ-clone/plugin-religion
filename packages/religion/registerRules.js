@@ -79,6 +79,7 @@ const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
+const registerHolySite_1 = __importDefault(require("./registerHolySite"));
 const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
 const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
 /** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
@@ -277,6 +278,8 @@ const register = (game) => {
     // The religious Wonders.
     (0, registerWonders_1.default)(game, state);
     game.strategies.register(...strategies);
+    // The Holy Site, and its strategy, after the Missionary's.
+    (0, registerHolySite_1.default)(game, state, exports.STRATEGY_PRIORITY, strategies.find((strategy) => strategy instanceof UseMissionary_1.default));
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect.

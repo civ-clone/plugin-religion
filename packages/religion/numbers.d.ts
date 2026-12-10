@@ -131,3 +131,8 @@ export declare const BOROBUDUR_MISSIONARIES = 3;
  *  set's, and base-wonder isn't among Civilization's set's packages.
  */
 export declare const RELIGIOUS_WONDER_UNWANTED = -1.5;
+/**
+ * The Holy Site: the faith its square gathers each turn for the city working it, as Civilization V's Holy Site gives 6
+ *  (Brave New World, before any belief or later advance adds to it).
+ */
+export declare const HOLY_SITE_FAITH = 6;

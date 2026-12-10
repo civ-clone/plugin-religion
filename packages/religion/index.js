@@ -15,7 +15,9 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getAdditionalData = exports.cityReligion = void 0;
+__exportStar(require("./BuildHolySite"), exports);
 __exportStar(require("./GreatProphet"), exports);
+__exportStar(require("./HolySite"), exports);
 __exportStar(require("./Missionary"), exports);
 __exportStar(require("./MissionarySpreads"), exports);
 __exportStar(require("./numbers"), exports);
