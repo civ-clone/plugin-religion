@@ -14,6 +14,7 @@ import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
 import faith from './art/faith.png';
 import greatProphet from './art/greatprophet.png';
+import holySite from './art/holysite.png';
 import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
@@ -111,6 +112,8 @@ export default (scope: GameScope): void => {
       'city/faith': faith,
       'units/missionary': missionary,
       'units/greatprophet': greatProphet,
+      // The Holy Site's square, drawn over its terrain as the pack's mine is.
+      'improvements/holysite': holySite,
     },
   });
 };
