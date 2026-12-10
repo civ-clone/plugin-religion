@@ -259,9 +259,15 @@ const checks = [
     [true, 0, 0],
   ],
   [
-    'a Missionary spreads twice at most, and is used up by its second',
+    'a Missionary spreads as often as it may at most, a Great Prophet too, and each is used up by its last',
     ticked.counted.overspent,
     0,
+  ],
+  [
+    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it.
+    'a Great Prophet born spreads its religion',
+    ticked.counted.prophetsBorn === 0 || ticked.counted.prophetSpreads > 0,
+    true,
   ],
   [
     'cities are won over by their neighbours, and each change of religion is told to the rules',
@@ -307,9 +313,10 @@ const checks = [
     [[], [], []],
   ],
   [
-    "no Missionary fails to act or uses up a computer player's turn",
-    [...ticked.aiFailures, ...loaded.aiFailures].filter((failure) =>
-      failure.endsWith(' Missionary')
+    "no Missionary or Great Prophet fails to act or uses up a computer player's turn",
+    [...ticked.aiFailures, ...loaded.aiFailures].filter(
+      (failure) =>
+        failure.endsWith(' Missionary') || failure.endsWith(' GreatProphet')
     ),
     [],
   ],

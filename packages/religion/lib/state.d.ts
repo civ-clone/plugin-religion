@@ -11,6 +11,7 @@ import { CityPressureRegistry } from '@civ-clone/core-religion/CityPressure';
 import { FaithStore } from '@civ-clone/base-yield-faith/FaithStore';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
+import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
@@ -39,6 +40,10 @@ export declare class ReligionState {
   pantheons(): PantheonRegistry;
   /** The belief `player`'s pantheon holds, if they have one. */
   belief(player: Player): BeliefType | null;
+  /** How many times `unit`, a Missionary or a Great Prophet, can spread its religion. */
+  spreadsOf(unit: Missionary): number;
+  /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */
+  pressureOf(unit: Missionary): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
   /** What founding the next pantheon costs. */

@@ -15,11 +15,12 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getAdditionalData = exports.cityReligion = void 0;
+__exportStar(require("./GreatProphet"), exports);
 __exportStar(require("./Missionary"), exports);
 __exportStar(require("./MissionarySpreads"), exports);
 __exportStar(require("./numbers"), exports);
+__exportStar(require("./registerRules"), exports);
 var registerAdditionalData_1 = require("./registerAdditionalData");
 Object.defineProperty(exports, "cityReligion", { enumerable: true, get: function () { return registerAdditionalData_1.cityReligion; } });
 Object.defineProperty(exports, "getAdditionalData", { enumerable: true, get: function () { return registerAdditionalData_1.getAdditionalData; } });
-__exportStar(require("./registerRules"), exports);
 //# sourceMappingURL=index.js.map

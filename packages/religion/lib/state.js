@@ -50,6 +50,7 @@ const FaithStore_1 = require("@civ-clone/base-yield-faith/FaithStore");
 const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
 const FaithPurchase_1 = __importDefault(require("@civ-clone/core-religion/FaithPurchase"));
 const FoundingOffer_1 = __importDefault(require("@civ-clone/core-religion/FoundingOffer"));
+const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 const Missionary_1 = __importDefault(require("../Missionary"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
@@ -108,6 +109,18 @@ class ReligionState {
     /** The belief `player`'s pantheon holds, if they have one. */
     belief(player) {
         return this.pantheons().beliefOf(player);
+    }
+    /** How many times `unit`, a Missionary or a Great Prophet, can spread its religion. */
+    spreadsOf(unit) {
+        return unit instanceof GreatProphet_1.default
+            ? numbers_1.GREAT_PROPHET_SPREADS
+            : this.missionarySpreads(unit.player());
+    }
+    /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */
+    pressureOf(unit) {
+        return unit instanceof GreatProphet_1.default
+            ? numbers_1.GREAT_PROPHET_PRESSURE
+            : numbers_1.MISSIONARY_PRESSURE;
     }
     /** How many times each of `player`'s Missionaries can spread their religion. */
     missionarySpreads(player) {

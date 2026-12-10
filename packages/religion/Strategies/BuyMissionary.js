@@ -12,6 +12,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.BuyMissionary = void 0;
 const BeforeTurn_1 = __importDefault(require("@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn"));
 const BuildMissionary_1 = require("./BuildMissionary");
+const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 const Missionary_1 = __importDefault(require("../Missionary"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
 const targets_1 = require("../lib/targets");
@@ -46,9 +47,11 @@ _BuyMissionary_instances = new WeakSet(), _BuyMissionary_purchase = function _Bu
     var _a;
     const religion = this._state.founded().byFounder(player);
     if (religion === null ||
-        this._units
-            .getByPlayer(player)
-            .filter((unit) => unit instanceof Missionary_1.default && !unit.destroyed()).length +
+        this._units.getByPlayer(player).filter(
+        // A Great Prophet comes besides them.
+        (unit) => unit instanceof Missionary_1.default &&
+            !(unit instanceof GreatProphet_1.default) &&
+            !unit.destroyed()).length +
             this._state
                 .cities(player)
                 .filter((city) => { var _a; return ((_a = this._cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) === Missionary_1.default; }).length >=

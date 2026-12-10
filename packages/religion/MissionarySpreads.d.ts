@@ -1,7 +1,7 @@
 import { DataObject } from '@civ-clone/core-data-object/DataObject';
 import { EntityRegistry } from '@civ-clone/core-registry/EntityRegistry';
 import Unit from '@civ-clone/core-unit/Unit';
-/** How many times a missionary has spread its religion: it is used up after as many as its player may (`ReligionState#missionarySpreads`). */
+/** How many times a missionary has spread its religion: it is used up after as many as it may (`ReligionState#spreadsOf`). */
 export declare class MissionarySpreads extends DataObject {
   static readonly transient: string[];
   private _missionarySpreadsRegistry;

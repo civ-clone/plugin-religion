@@ -60,6 +60,7 @@ const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNo
 const Beliefs_1 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const Beliefs_2 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
+const GreatProphet_1 = __importDefault(require("./GreatProphet"));
 const Missionary_1 = __importDefault(require("./Missionary"));
 const NonCombatant_1 = __importDefault(require("@civ-clone/base-unit-trait-non-combatant/NonCombatant"));
 const Action_2 = __importDefault(require("@civ-clone/core-player/Rules/Action"));
@@ -131,7 +132,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(Missionary_1.default, MissionarySpreads_1.default, Shrine_1.default);
+    game.classes.register(GreatProphet_1.default, Missionary_1.default, MissionarySpreads_1.default, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // Every city produces faith, and one following a religion more.
@@ -155,6 +156,25 @@ const register = (game) => {
     new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
         new FoundReligion_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null),
     ])), 
+    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:
+    //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
+    new TurnStart_1.default('religion:player/turn-start/great-prophet', new Effect_1.default((player) => {
+        const religion = state.founded().byFounder(player);
+        if (religion === null ||
+            state.store(player).value() < numbers_1.GREAT_PROPHET_FAITH ||
+            game.units
+                .getByPlayer(player)
+                .some((unit) => unit instanceof GreatProphet_1.default && !unit.destroyed())) {
+            return;
+        }
+        const holyCity = religion.holyCity(), [city = null] = holyCity.player() === player && !holyCity.destroyed()
+            ? [holyCity]
+            : state.cities(player);
+        if (city === null || !state.store(player).spend(numbers_1.GREAT_PROPHET_FAITH)) {
+            return;
+        }
+        GreatProphet_1.default.build(city, game.rules);
+    })), 
     // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
     //  city harder, and on itself as well.
     new TurnStart_1.default('religion:player/turn-start/pressure', new Effect_1.default((player) => {
@@ -181,6 +201,8 @@ const register = (game) => {
     })), 
     // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
     ...(0, BuildCost_1.buildCost)(Missionary_1.default, numbers_1.MISSIONARY_COST, 'religion:city/build-cost'), ...(0, Yield_2.unitYield)(Missionary_1.default, 0, 1, 2, 1), 
+    // Its base yields too, which match its own type only: the Civilopedia shows them.
+    ...(0, Yield_2.unitYield)(GreatProphet_1.default, 0, 1, 2, 1), 
     // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
     //  charge one, and passes enemy units as they do.
     ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
@@ -196,12 +218,14 @@ const register = (game) => {
     //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
     //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
     new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, to, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {
-        state.pressures().add(city, religion, numbers_1.MISSIONARY_PRESSURE);
+        state
+            .pressures()
+            .add(city, religion, state.pressureOf(unit));
         state.refresh(city);
         const spreads = game.extension(MissionarySpreads_1.missionarySpreads), used = spreads.forUnit(unit);
         // A spread is the Missionary's turn.
         unit.moves().set(0);
-        if (used.use() >= state.missionarySpreads(unit.player())) {
+        if (used.use() >= state.spreadsOf(unit)) {
             spreads.unregister(used);
             unit.destroy();
         }

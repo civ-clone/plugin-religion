@@ -93,6 +93,10 @@ export default (scope: GameScope): void => {
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(pluginArt, 'religion', {
     packs: ['civ1-pixelart'],
-    sprites: { 'units/missionary': missionary },
+    // A Great Prophet is drawn as a Missionary is, until it has art of its own.
+    sprites: {
+      'units/missionary': missionary,
+      'units/greatprophet': missionary,
+    },
   });
 };
