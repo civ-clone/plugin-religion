@@ -235,8 +235,18 @@ GreatProphet.build = function (
   return buildProphet.apply(this, args);
 };
 
+// How many turns each player started holding a city, by id: one born late may not have gathered faith yet.
+const seated = new Map<string, number>();
+
 engine.on('turn:start', (): void => {
   turns++;
+
+  new Set(
+    defaultGame.cities
+      .entries()
+      .filter((city) => !city.destroyed())
+      .map((city) => String(city.player().id()))
+  ).forEach((id) => seated.set(id, (seated.get(id) ?? 0) + 1));
 });
 
 const registry = (name: string): any[] => {
@@ -357,6 +367,7 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
           }`
       )
       .sort(),
+    seated: Object.fromEntries(seated),
     faith: Object.fromEntries(
       registry('base-yield-faith:stores').map((store) => [
         String(store.player().id()),
