@@ -4,7 +4,7 @@
 // Every window of the add-on: its blocks set in from the window's sides, as the window sets in a paragraph
 //  (`margin: 1em 0.5em`), and each belief with what it does beneath it.
 .religion-window {
-  :is(h3, dl, table, ul) {
+  :is(h3, dl) {
     margin-inline: 0.5em;
   }
 
@@ -21,45 +21,40 @@
   }
 
   dd {
-    margin: 0 0 0.5em 1.5em;
+    margin-block: 0 0.5em;
+    margin-inline: 1.5em 0;
   }
 
-  table {
-    border-collapse: collapse;
+  // The world's religions, drawn with the reports' table (`ui-report-table`), its first column in line with the text
+  //  above it: the table's inset is less its cells' own padding.
+  .religion-report-world {
     margin-block: 0.5em 1em;
-    width: calc(100% - 1em); // less the margins
-  }
+    margin-inline: calc(0.5em - 0.35rem);
+    width: calc(100% - 1em + 0.7rem);
 
-  :is(td, th) {
-    padding: 0.25rem 0.5rem;
-    text-align: left;
-    vertical-align: top;
-  }
+    // The column of how many cities follow each religion.
+    :is(td, th):last-child {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
 
-  // The column of how many cities follow each religion.
-  td:last-child {
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
-
-  tr:not(:has(td)) > th:last-child {
-    text-align: right;
-  }
-
-  // The player's own religion, among the world's.
-  tr.own th {
-    font-weight: var(--type-strong-weight);
+    // The player's own religion, among the world's.
+    tbody tr.own th {
+      font-weight: var(--type-strong-weight);
+    }
   }
 }
 
 // The city screen's Religion section: its lines close together, as the screen's other sections' are, and its list of
-//  followers set in as its lines are.
-.city-religion {
+//  followers in line with them. Under `.window`, to come after the window's own `p` margins, which the page's styles put
+//  after a plugin's.
+.window .city-religion {
   p {
-    margin-block: 0.25em;
+    margin: 0.25em 0;
   }
 
   ul {
-    margin-inline: 0.5em;
+    margin: 0.25em 0;
+    padding-inline-start: 1.25em;
   }
 }
