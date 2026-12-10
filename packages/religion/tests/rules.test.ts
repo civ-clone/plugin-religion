@@ -1,4 +1,4 @@
-import { GREAT_PROPHET_FAITH, SHRINE_FAITH } from '../numbers';
+import { GREAT_PROPHET_FAITH, SHRINE_FAITH, TEMPLE_FAITH } from '../numbers';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import City from '@civ-clone/core-city/City';
@@ -14,6 +14,7 @@ import Religion from '@civ-clone/core-religion/Religion';
 import ReligionState from '../lib/state';
 import Rule from '@civ-clone/core-rule/Rule';
 import Shrine from '../Shrine';
+import Temple from '@civ-clone/base-city-improvement-temple/Temple';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
@@ -130,6 +131,57 @@ describe('religion rules', (): void => {
       captured.process(city, new Player(game.rules), player, null);
 
       expect(shrine.destroyed()).to.equal(true);
+      expect(faith.validate(city, [])).to.equal(false);
+    });
+
+    it('should say what faith it gathers, for the Civilopedia', (): void => {
+      const { rule } = setUp();
+
+      expect(
+        rule(CityYield, 'religion:city/yield/shrine').descriptions()
+      ).to.deep.equal([
+        {
+          type: 'city_yield',
+          subject: Shrine,
+          yield: Faith,
+          value: SHRINE_FAITH,
+        },
+      ]);
+    });
+  });
+
+  describe('the Temple', (): void => {
+    it('should gather faith in its city, besides what the rule set has it do, and say so', (): void => {
+      const { add, game, player, rule } = setUp(),
+        city = cityOf(player),
+        faith = rule(CityYield, 'religion:city/yield/temple');
+
+      add(city);
+
+      expect(faith.validate(city, [])).to.equal(false);
+
+      const temple = new Temple(city, game.rules);
+
+      game.cityImprovements.register(temple);
+
+      expect(faith.validate(city, [])).to.equal(true);
+
+      const yielded = faith.process(city, []) as Faith;
+
+      expect(yielded).to.be.instanceOf(Faith);
+      expect(yielded.value()).to.equal(TEMPLE_FAITH);
+      expect(faith.descriptions()).to.deep.equal([
+        {
+          type: 'city_yield',
+          subject: Temple,
+          yield: Faith,
+          value: TEMPLE_FAITH,
+        },
+      ]);
+
+      // Once it's gone, as when it's sold or destroyed, its city gathers no more.
+      temple.destroy();
+
       expect(faith.validate(city, [])).to.equal(false);
     });
   });

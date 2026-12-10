@@ -1,6 +1,7 @@
 /**
- * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
- *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
+ * The faith every city produces a turn: a simplification, standing in for the pantheon and early beliefs that make
+ *  Civilization V's first religions in the turn 40s to 60s, which this has only a few of. Civilization V has none, as
+ *  its faith comes from buildings: here the Shrine and Temple add theirs.
  */
 export declare const CITY_FAITH = 3;
 /** The faith a city following any religion produces besides: the first benefit, standing in for beliefs. */
@@ -75,6 +76,11 @@ export declare const SANCTUARY_PERCENT = 25;
  */
 export declare const SHRINE_COST = 30;
 export declare const SHRINE_FAITH = 1;
+/**
+ * The faith a city's Temple gathers each turn, besides what the rule set has it do: Civilization V's gives 2. It is
+ *  the rule set's own Temple, whichever rule set it is (`@civ-clone/base-city-improvement-temple`).
+ */
+export declare const TEMPLE_FAITH = 2;
 /**
  * The size from which a city wants a Shrine, for a computer player's `BuildShrine` and a city on Auto alike; and how
  *  much a city on Auto, or a computer player of the set's own, needs one (`BuildPriority`, added to what else scores

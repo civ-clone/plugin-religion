@@ -45,6 +45,7 @@ const BuildMissionary_1 = __importDefault(require("./Strategies/BuildMissionary"
 const BuildShrine_1 = __importDefault(require("./Strategies/BuildShrine"));
 const Captured_1 = __importDefault(require("@civ-clone/core-city/Rules/Captured"));
 const Shrine_1 = __importDefault(require("./Shrine"));
+const Temple_1 = __importDefault(require("@civ-clone/base-city-improvement-temple/Temple"));
 const BuyMissionary_1 = __importDefault(require("./Strategies/BuyMissionary"));
 const BuyWithFaith_1 = __importDefault(require("@civ-clone/core-religion/BuyWithFaith"));
 const BuildPriority_1 = __importDefault(require("@civ-clone/core-city-build/Rules/BuildPriority"));
@@ -52,6 +53,7 @@ const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"
 const Destroyed_1 = __importDefault(require("@civ-clone/core-city/Rules/Destroyed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
+const Description_1 = __importDefault(require("@civ-clone/core-rule/Description"));
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const FoundPantheon_1 = __importDefault(require("@civ-clone/core-religion/FoundPantheon"));
@@ -212,7 +214,21 @@ const register = (game) => {
     ...(0, BuildCost_1.buildCost)(Shrine_1.default, numbers_1.SHRINE_COST, 'religion:city/build-cost'), new Build_1.default('religion:city/build/shrine-needs-a-pantheon', Shrine_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Shrine_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.belief(city.player()) !== null))), new BuildPriority_1.default('religion:city/build-priority/shrine', new Criterion_1.default((cityBuild, BuildItem) => BuildItem === Shrine_1.default &&
         game.cityGrowth.getByCity(cityBuild.city()).size() >= numbers_1.SHRINE_FROM_SIZE), new Effect_1.default(() => numbers_1.SHRINE_PRIORITY)), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
         .getByCity(city)
-        .some((improvement) => improvement instanceof Shrine_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.SHRINE_FAITH, 'religion:shrine'))), new Captured_1.default('religion:city/captured/shrine', new Effect_1.default((city) => game.cityImprovements
+        .some((improvement) => improvement instanceof Shrine_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.SHRINE_FAITH, 'religion:shrine')), new Description_1.default({
+        type: 'city_yield',
+        subject: Shrine_1.default,
+        yield: Faith_1.default,
+        value: numbers_1.SHRINE_FAITH,
+    })), 
+    // The rule set's own Temple gathers faith too, besides what the rule set has it do.
+    new Yield_1.default('religion:city/yield/temple', new Criterion_1.default((city) => game.cityImprovements
+        .getByCity(city)
+        .some((improvement) => improvement instanceof Temple_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.TEMPLE_FAITH, 'religion:temple')), new Description_1.default({
+        type: 'city_yield',
+        subject: Temple_1.default,
+        yield: Faith_1.default,
+        value: numbers_1.TEMPLE_FAITH,
+    })), new Captured_1.default('religion:city/captured/shrine', new Effect_1.default((city) => game.cityImprovements
         .getByCity(city)
         .filter((improvement) => improvement instanceof Shrine_1.default)
         .forEach((improvement) => improvement.destroy()))), 
