@@ -14,7 +14,10 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.getAdditionalData = void 0;
 __exportStar(require("./Faith"), exports);
 __exportStar(require("./FaithStore"), exports);
+var registerAdditionalData_1 = require("./registerAdditionalData");
+Object.defineProperty(exports, "getAdditionalData", { enumerable: true, get: function () { return registerAdditionalData_1.getAdditionalData; } });
 __exportStar(require("./registerRules"), exports);
 //# sourceMappingURL=index.js.map
