@@ -1,5 +1,6 @@
 import { AdditionalDataRegistry } from '@civ-clone/core-data-object/AdditionalDataRegistry';
 import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
+import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
 /** A city's religion, as a client shows it: each religion named by its class. */
 export type CityReligion = {
@@ -13,6 +14,8 @@ export type CityReligion = {
     count: number;
   }[];
 };
+/** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
+export declare const cityReligion: (city: City, game?: Game) => CityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens. */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
 export declare const register: (

@@ -23,30 +23,40 @@ export type CityReligion = {
   followers: { religion: string; count: number }[];
 };
 
+/** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
+export const cityReligion = (
+  city: City,
+  game: Game = defaultGame
+): CityReligion => {
+  const follows = game.extension(cityMajorities).forCity(city),
+    holy = game
+      .extension(foundedReligions)
+      .entries()
+      .find((founded) => founded.holyCity() === city);
+
+  return {
+    follows: follows === null ? null : typeNameOf(follows.religion()),
+    holyCityOf: holy === undefined ? null : typeNameOf(holy.religion()),
+    followers: followers(
+      game.extension(cityPressures).forCity(city),
+      game.cityGrowth.getByCity(city).size(),
+      PRESSURE_PER_CITIZEN
+    ).map(({ religion, followers }) => ({
+      religion: typeNameOf(religion.religion()),
+      count: followers,
+    })),
+  };
+};
+
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
-  new AdditionalData(City, 'religion', (city: City): CityReligion => {
-    const follows = game.extension(cityMajorities).forCity(city),
-      holy = game
-        .extension(foundedReligions)
-        .entries()
-        .find((founded) => founded.holyCity() === city);
-
-    return {
-      follows: follows === null ? null : typeNameOf(follows.religion()),
-      holyCityOf: holy === undefined ? null : typeNameOf(holy.religion()),
-      followers: followers(
-        game.extension(cityPressures).forCity(city),
-        game.cityGrowth.getByCity(city).size(),
-        PRESSURE_PER_CITIZEN
-      ).map(({ religion, followers }) => ({
-        religion: typeNameOf(religion.religion()),
-        count: followers,
-      })),
-    };
-  }),
+  new AdditionalData(
+    City,
+    'religion',
+    (city: City): CityReligion => cityReligion(city, game)
+  ),
 ];
 
 export const register = (

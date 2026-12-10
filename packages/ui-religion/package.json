@@ -29,6 +29,7 @@
     "@civ-clone/ui-client": "*",
     "@civ-clone/ui-component-window": "*",
     "@civ-clone/ui-hud": "*",
+    "@civ-clone/ui-map": "*",
     "@civ-clone/ui-platform": "*",
     "@civ-clone/ui-protocol": "*",
     "@civ-clone/ui-worker-client": "*",
