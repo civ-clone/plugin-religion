@@ -7,6 +7,7 @@ import { escape } from '@civ-clone/ui-widgets/lib/html';
 import { PlayerAction } from '@civ-clone/ui-protocol/types';
 import Transport from '@civ-clone/ui-client/Transport';
 import missionary from './art/missionary.png';
+import offerId from './offerId';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
 
@@ -23,6 +24,9 @@ declare global {
 type FoundReligionOffer = PlayerAction & {
   beliefs?: { _: string }[];
   cost?: number;
+  // The id of the offer, which is sent back to take it: the value is a reference the page can't follow to an offer
+  //  made since it was last sent the whole player.
+  offer?: string;
   religion?: { _: string };
 };
 
@@ -68,7 +72,7 @@ export class FoundReligionAction extends Action {
       () => {
         this.transport().send('action', {
           name: 'FoundReligion',
-          id: this.#action.value?.id ?? '',
+          id: offerId(this.#action),
         });
 
         this.complete();
@@ -103,7 +107,7 @@ export class FoundReligionAction extends Action {
               action: (window) => {
                 this.transport().send('action', {
                   name: 'FoundReligion',
-                  id: this.#action.value?.id ?? '',
+                  id: offerId(this.#action),
                   chosen: belief,
                 });
 

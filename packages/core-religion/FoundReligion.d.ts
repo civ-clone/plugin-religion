@@ -31,6 +31,12 @@ export declare class FoundReligion extends PlayerAction<FoundingOffer> {
    *  beliefs are offered, one must be chosen.
    */
   choose(belief: BeliefType | null): boolean;
+  /**
+   * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
+   *  to a page only as a reference, which it can't follow to an offer made since it was last sent the whole player,
+   *  as one is each time another player founds, so the id goes as a plain key too.
+   */
+  offer(): string;
   cost(): number;
   /** Founds it with no belief, where none is offered. */
   perform(): void;

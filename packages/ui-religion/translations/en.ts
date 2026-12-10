@@ -137,3 +137,13 @@ i18next.addResources('en', 'default', {
   'Religion.name.Tengriism': 'Tengriism',
   'Religion.name.Zoroastrianism': 'Zoroastrianism',
 });
+
+// A founding the player chose and couldn't make: it's no longer offered as it was, or they no longer have the faith.
+i18next.addResources('en', 'notification', {
+  'Religion.not-founded.pantheon.title': 'No pantheon founded',
+  'Religion.not-founded.pantheon.body':
+    'Our pantheon wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
+  'Religion.not-founded.religion.title': 'No religion founded',
+  'Religion.not-founded.religion.body':
+    'Our religion wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
+});

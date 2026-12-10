@@ -10,11 +10,30 @@ import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
 import Shrine from '@civ-clone/religion/Shrine';
 import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
+import Notification from '@civ-clone/ui-protocol/Notification';
+import Player from '@civ-clone/core-player/Player';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
+import { instance as engine } from '@civ-clone/core-engine/Engine';
+
+// A founding the page asked for and this refused, told to that player, rather than nothing happening: a belief the
+//  offer doesn't hold, or faith they no longer have. The page is sent the player again, with what they're offered now.
+//  One for an offer that has gone since the page was sent it is refused by the renderer before it gets here, as any
+//  player action is that no longer stands.
+const NOT_FOUNDED = 'religion:not-founded';
+
+const refuse = (
+  ctx: { patches: { player(): void }; player(): Player },
+  kind: 'pantheon' | 'religion'
+): false => {
+  ctx.patches.player();
+  engine.emit(NOT_FOUNDED, ctx.player(), kind);
+
+  return false;
+};
 
 // Religion's worker part, loaded in a game that has it:
 //  - a player who founds a religion or a pantheon, or buys with faith, from the page does, and the page is sent what
-//    changed;
+//    changed. A founding refused is told to them;
 //  - Faith, Pantheon and Religion are concepts in the Civilopedia, linked to each other, and Faith and Religion to the
 //    Missionary;
 //  - another player's city shows its religion, as last seen, as the player's own cities do.
@@ -60,7 +79,7 @@ contribute('@civ-clone/ui-religion', {
         ) {
           console.warn(`religion not founded with: ${String(action.chosen)}`);
 
-          return false;
+          return refuse(ctx, 'religion');
         }
 
         // The player's faith, and their cities' yields: the holy city's, now it follows a religion.
@@ -80,7 +99,7 @@ contribute('@civ-clone/ui-religion', {
         if (belief === null || !playerAction.choose(belief)) {
           console.warn(`pantheon not founded on: ${String(action.chosen)}`);
 
-          return false;
+          return refuse(ctx, 'pantheon');
         }
 
         // The player's faith and pantheon, and their cities' yields, which a belief may change.
@@ -89,6 +108,15 @@ contribute('@civ-clone/ui-religion', {
 
         return false;
       },
+    ],
+  ],
+  notifications: [
+    [
+      NOT_FOUNDED,
+      (ctx, player: Player, kind: 'pantheon' | 'religion') =>
+        player === ctx.player()
+          ? new Notification(`Religion.not-founded.${kind}`, {})
+          : null,
     ],
   ],
   foreign: {

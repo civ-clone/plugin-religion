@@ -5,6 +5,7 @@
 //   ticked <file>        ticked: play, save
 //   load <file>          load <file>, play on, report
 //   load-missing <file>  load <file> in a worker that doesn't have the add-on
+//   page <file>          ticked, as a person: found from what the page is sent, after another player has (<file> unused)
 //
 // RELIGION_SET names the set (the default's otherwise), RELIGION_TURNS how long to play.
 import { readFileSync, writeFileSync } from 'fs';
@@ -547,8 +548,193 @@ new Game(
   )
 );
 
+// Every object the worker has sent the page, by id: a reference to one it hasn't is one the page can't follow.
+const sentIds = (): Set<string> => {
+  const ids = new Set<string>();
+
+  sent
+    .filter(
+      ({ channel }) => channel === 'gameData' || channel === 'gameDataPatch'
+    )
+    .forEach(({ data }) =>
+      JSON.stringify(data, (key, value) => {
+        if (
+          key === 'objects' &&
+          value !== null &&
+          typeof value === 'object' &&
+          !Array.isArray(value)
+        ) {
+          Object.keys(value).forEach((id) => ids.add(id));
+        }
+
+        return value;
+      })
+    );
+
+  return ids;
+};
+
+// The last of the player's actions named `name` the page was sent, as the page reads it: its value only where the page
+//  has the object the reference names.
+const lastSent = (name: string): any => {
+  const ids = sentIds();
+  let found: any = null;
+
+  sent
+    .filter(({ channel }) => channel === 'gameDataPatch')
+    .forEach(({ data }) =>
+      JSON.stringify(data, (key, value) => {
+        if (value !== null && typeof value === 'object' && value._ === name) {
+          const ref = value.value?.['#ref'];
+
+          found = {
+            ...value,
+            value:
+              ref === undefined
+                ? value.value
+                : ids.has(ref)
+                ? { id: ref }
+                : undefined,
+          };
+        }
+
+        return value;
+      })
+    );
+
+  return found;
+};
+
+// The page's part (`page`): a game a few turns in, its first player a person's, who is offered a pantheon and a
+//  religion only after another player has founded, as an offer is made afresh each time one is: each offer goes to the
+//  page as it would, and the page founds from what it was sent, as `ui-religion` reads it. Then a choice the offer
+//  doesn't hold is refused, and the player told so.
+const page = async (): Promise<void> => {
+  const { offerId } = await import('@civ-clone/ui-religion/offerId');
+
+  await ask('choosePluginSet', { id: SET, addOns: ['religion'] });
+  await count();
+
+  Object.entries({
+    width: 40,
+    height: 26,
+    difficulty: 'Chieftain',
+    seats: SEATS,
+  }).forEach(([option, value]) =>
+    receivers.get('setOption')!({ name: option, value })
+  );
+
+  receivers.get('start')!(null);
+
+  if (!(await until(() => turns >= 3))) {
+    throw new Error('the game never reached turn 3');
+  }
+
+  receivers.get('setOption')!({ name: 'automateLocalPlayer', value: false });
+
+  const startedBefore = sent.filter(
+    ({ channel }) => channel === 'turnStarted'
+  ).length;
+
+  if (
+    !(await until(
+      () =>
+        sent.filter(({ channel }) => channel === 'turnStarted').length >
+        startedBefore
+    ))
+  ) {
+    throw new Error("the person's turn never came");
+  }
+
+  const state = stateOf(defaultGame)!,
+    [person, ...others] = defaultGame.players
+      .entries()
+      .filter((player) => state.cities(player).length > 0),
+    other = others[0]!,
+    pantheons = defaultGame.extension(
+      extensionNamed('core-religion:pantheons')!
+    ) as any,
+    // A page action, as the page sends one, and what the worker sent back for it.
+    act = async (action: object): Promise<void> => {
+      const before = sent.filter(
+        ({ channel }) => channel === 'actionHandled'
+      ).length;
+
+      receivers.get('action')!(action);
+
+      await until(
+        () =>
+          sent.filter(({ channel }) => channel === 'actionHandled').length >
+          before
+      );
+    };
+
+  // Another player founds first: with the faith, a pantheon on any belief left and a religion. The person has neither,
+  //  and the faith for both.
+  pantheons
+    .entries()
+    .filter((pantheon: any) => [person, other].includes(pantheon.player()))
+    .forEach((pantheon: any) => pantheons.unregister(pantheon));
+
+  state.store(other).add(1000);
+  state.foundPantheon(other, state.pantheonBeliefsFor(other)![0]!);
+  state.found(
+    other,
+    state.offerFor(other)!,
+    state.religionBeliefsLeft()[0] ?? null
+  );
+  state.store(person).add(1000);
+
+  // Anything the page sends is followed by the player's actions, as they are now.
+  await act({ name: 'ReassignWorkers', id: 'nothing' });
+
+  const pantheonAction = lastSent('FoundPantheon'),
+    religionAction = lastSent('FoundReligion');
+
+  // A choice the offer doesn't hold: refused, and the person told.
+  await act({
+    name: 'FoundReligion',
+    id: offerId(religionAction ?? {}),
+    chosen: 'NoSuchBelief',
+  });
+
+  const refusedNotice = sent.some(
+    ({ channel, data }) =>
+      channel === 'gameNotification' &&
+      JSON.stringify(data).includes('Religion.not-founded.religion')
+  );
+
+  await act({
+    name: 'FoundPantheon',
+    id: offerId(pantheonAction ?? {}),
+    chosen: pantheonAction?.beliefs?.[0]?._,
+  });
+  await act({
+    name: 'FoundReligion',
+    id: offerId(religionAction ?? {}),
+    chosen: religionAction?.beliefs?.[0]?._,
+  });
+
+  report({
+    sent: {
+      pantheon: pantheonAction !== null,
+      religion: religionAction !== null,
+    },
+    pantheonFounded: state.belief(person) !== null,
+    religionFounded: state.founded().byFounder(person) !== null,
+    refusedNotice,
+    workerErrors: workerErrors(),
+  });
+};
+
 (async (): Promise<void> => {
   receivers.get('setOption')!({ name: 'automateLocalPlayer', value: true });
+
+  if (scenario === 'page') {
+    await page();
+
+    return;
+  }
 
   if (scenario === 'plain' || scenario === 'ticked') {
     const offered = await ask('pluginSets', []);

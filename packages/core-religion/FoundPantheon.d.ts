@@ -20,6 +20,12 @@ export declare class FoundPantheon extends PlayerAction<PantheonOffer> {
   beliefs(): BeliefType[];
   /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
   choose(belief: BeliefType): boolean;
+  /**
+   * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
+   *  to a page only as a reference, which it can't follow to an offer made since it was last sent the whole player,
+   *  as one is each time another player founds, so the id goes as a plain key too.
+   */
+  offer(): string;
   cost(): number;
 }
 export default FoundPantheon;
