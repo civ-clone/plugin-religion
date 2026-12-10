@@ -110,12 +110,13 @@ export const SHRINE_COST = 30;
 export const SHRINE_FAITH = 1;
 
 /**
- * How much a city of at least `SHRINE_PRIORITY_SIZE` needs a Shrine, for a city on Auto or a computer player of the
- *  set's own (`BuildPriority`, added to what else scores it): as much as Civ1 rates a Temple in a contented city of 5,
- *  so it comes after what the city needs to grow or keep order.
+ * The size from which a city wants a Shrine, for a computer player's `BuildShrine` and a city on Auto alike; and how
+ *  much a city on Auto, or a computer player of the set's own, needs one (`BuildPriority`, added to what else scores
+ *  it). Below what a city needs to grow or keep order, which score 1 or more, as ties go to the cheaper item and a
+ *  Shrine is cheap; above what the sets build when nothing is needed (0.1).
  */
-export const SHRINE_PRIORITY = 1;
-export const SHRINE_PRIORITY_SIZE = 3;
+export const SHRINE_FROM_SIZE = 3;
+export const SHRINE_PRIORITY = 0.5;
 
 /**
  * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when

@@ -1,3 +1,4 @@
+import { SHRINE_FROM_SIZE } from '../numbers';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import { CityImprovementRegistry } from '@civ-clone/core-city-improvement/CityImprovementRegistry';
 import { CityGrowthRegistry } from '@civ-clone/core-city-growth/CityGrowthRegistry';
@@ -8,8 +9,7 @@ import Shrine from '../Shrine';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 
-/** How big a computer player's city is before it builds a Shrine: a small one has more pressing work. */
-export const SHRINE_FROM_SIZE = 3;
+export { SHRINE_FROM_SIZE };
 
 /**
  * A computer player with a pantheon builds a Shrine in each city of theirs once it has grown to `SHRINE_FROM_SIZE`,

@@ -175,12 +175,15 @@ const checks = [
     true,
   ],
   [
-    'a city large enough, of a player with a pantheon, is told it needs a Shrine, so a city on Auto builds one',
+    'a city on Auto ranks a Shrine where it is wanted, and offers none where it is built or has no pantheon',
     [
-      religion.shrinePriorities.length > 0,
-      religion.shrinePriorities.filter((priority) => priority <= 0),
+      religion.shrineRanking.some(({ wanted }) => wanted),
+      religion.shrineRanking.filter(
+        ({ offered, ranked, wanted }) =>
+          ranked !== wanted || (wanted && !offered)
+      ).length,
     ],
-    [true, []],
+    [true, 0],
   ],
   [
     'Missionaries are bought with faith, and only by players who founded a religion',

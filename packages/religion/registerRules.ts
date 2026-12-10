@@ -18,8 +18,8 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
+  SHRINE_FROM_SIZE,
   SHRINE_PRIORITY,
-  SHRINE_PRIORITY_SIZE,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
@@ -406,8 +406,7 @@ export const register = (game: Game): void => {
       new Criterion(
         (cityBuild: CityBuild, BuildItem: unknown): boolean =>
           BuildItem === Shrine &&
-          game.cityGrowth.getByCity(cityBuild.city()).size() >=
-            SHRINE_PRIORITY_SIZE
+          game.cityGrowth.getByCity(cityBuild.city()).size() >= SHRINE_FROM_SIZE
       ),
       new Effect((): number => SHRINE_PRIORITY)
     ),
