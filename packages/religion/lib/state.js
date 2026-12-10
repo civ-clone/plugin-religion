@@ -55,6 +55,7 @@ const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 const Missionary_1 = __importDefault(require("../Missionary"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
+const FoundingAsked_1 = require("../FoundingAsked");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
@@ -68,25 +69,21 @@ class ReligionState {
         this._offers = new WeakMap();
         this._purchases = new WeakMap();
         this._pantheonOffers = new WeakMap();
-        // The players asked, the first time each could, whether to found a pantheon and a religion: once each, as a question
-        //  they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Not saved: after a load, a
-        //  player who can still found is asked once more.
-        this._asked = new WeakMap();
         this._game = game;
         states.set(game, this);
         this._turn = turn;
     }
-    /** Whether `player` has been asked whether to found `kind`, and answered. */
+    /**
+     * Whether `player` has been asked whether to found `kind`, and answered: once each, the first time they could, as a
+     *  question they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Saved
+     *  (`FoundingAsked`).
+     */
     asked(player, kind) {
-        var _a, _b;
-        return (_b = (_a = this._asked.get(player)) === null || _a === void 0 ? void 0 : _a.has(kind)) !== null && _b !== void 0 ? _b : false;
+        return this._game.extension(FoundingAsked_1.foundingAsked).has(player, kind);
     }
     /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
     answered(player, kind) {
-        var _a;
-        const asked = (_a = this._asked.get(player)) !== null && _a !== void 0 ? _a : new Set();
-        asked.add(kind);
-        this._asked.set(player, asked);
+        this._game.extension(FoundingAsked_1.foundingAsked).add(player, kind);
     }
     founded() {
         return this._game.extension(FoundedReligion_1.foundedReligions);

@@ -55,6 +55,7 @@ import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
+import { FoundingKind, foundingAsked } from '../FoundingAsked';
 import { majority } from '@civ-clone/core-religion/followers';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 
@@ -66,8 +67,7 @@ const states = new WeakMap<Game, ReligionState>();
 export const stateOf = (game: Game): ReligionState | null =>
   states.get(game) ?? null;
 
-/** What a player founds: a pantheon or a religion. */
-export type FoundingKind = 'pantheon' | 'religion';
+export type { FoundingKind } from '../FoundingAsked';
 
 /** Why a player can't found a pantheon or a religion now. */
 export type FoundingRefusal =
@@ -83,10 +83,6 @@ export class ReligionState {
   private _purchases = new WeakMap<City, FaithPurchase>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
-  // The players asked, the first time each could, whether to found a pantheon and a religion: once each, as a question
-  //  they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Not saved: after a load, a
-  //  player who can still found is asked once more.
-  private _asked = new WeakMap<Player, Set<FoundingKind>>();
 
   constructor(game: Game, turn: () => number) {
     this._game = game;
@@ -94,17 +90,18 @@ export class ReligionState {
     this._turn = turn;
   }
 
-  /** Whether `player` has been asked whether to found `kind`, and answered. */
+  /**
+   * Whether `player` has been asked whether to found `kind`, and answered: once each, the first time they could, as a
+   *  question they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Saved
+   *  (`FoundingAsked`).
+   */
   asked(player: Player, kind: FoundingKind): boolean {
-    return this._asked.get(player)?.has(kind) ?? false;
+    return this._game.extension(foundingAsked).has(player, kind);
   }
 
   /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
   answered(player: Player, kind: FoundingKind): void {
-    const asked = this._asked.get(player) ?? new Set<FoundingKind>();
-
-    asked.add(kind);
-    this._asked.set(player, asked);
+    this._game.extension(foundingAsked).add(player, kind);
   }
 
   founded(): FoundedReligionRegistry {

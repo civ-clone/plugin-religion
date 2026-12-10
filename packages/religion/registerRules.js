@@ -39,6 +39,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = exports.STRATEGY_PRIORITY = void 0;
 const Action_1 = require("@civ-clone/core-unit/Rules/Action");
 const numbers_1 = require("./numbers");
+const FoundingAsked_1 = __importDefault(require("./FoundingAsked"));
 const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const BuildMissionary_1 = __importDefault(require("./Strategies/BuildMissionary"));
@@ -142,7 +143,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GreatProphet_1.default, Missionary_1.default, MissionarySpreads_1.default, Shrine_1.default);
+    game.classes.register(FoundingAsked_1.default, GreatProphet_1.default, Missionary_1.default, MissionarySpreads_1.default, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // Every city produces faith, and one following a religion more.

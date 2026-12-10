@@ -15,10 +15,10 @@ import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
+import { FoundingKind } from '../FoundingAsked';
 /** The religion state of `game`, once its rules are registered. */
 export declare const stateOf: (game: Game) => ReligionState | null;
-/** What a player founds: a pantheon or a religion. */
-export type FoundingKind = 'pantheon' | 'religion';
+export type { FoundingKind } from '../FoundingAsked';
 /** Why a player can't found a pantheon or a religion now. */
 export type FoundingRefusal =
   | 'barbarian'
@@ -32,9 +32,12 @@ export declare class ReligionState {
   private _purchases;
   private _pantheonOffers;
   private _turn;
-  private _asked;
   constructor(game: Game, turn: () => number);
-  /** Whether `player` has been asked whether to found `kind`, and answered. */
+  /**
+   * Whether `player` has been asked whether to found `kind`, and answered: once each, the first time they could, as a
+   *  question they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Saved
+   *  (`FoundingAsked`).
+   */
   asked(player: Player, kind: FoundingKind): boolean;
   /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
   answered(player: Player, kind: FoundingKind): void;

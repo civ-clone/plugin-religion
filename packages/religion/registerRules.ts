@@ -24,6 +24,7 @@ import {
   TEMPLE_FAITH,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
+import FoundingAsked from './FoundingAsked';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import BuildMissionary from './Strategies/BuildMissionary';
@@ -196,7 +197,13 @@ export const register = (game: Game): void => {
       ),
     ];
 
-  game.classes.register(GreatProphet, Missionary, MissionarySpreads, Shrine);
+  game.classes.register(
+    FoundingAsked,
+    GreatProphet,
+    Missionary,
+    MissionarySpreads,
+    Shrine
+  );
   game.availableCityBuildItems.register(Missionary, Shrine);
 
   game.rules.register(
