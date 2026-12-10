@@ -19,22 +19,29 @@ import Unit from '@civ-clone/core-unit/Unit';
  *  done.
  */
 export declare class UseMissionary extends Strategy {
-    private _cities;
-    private _landMasses;
-    private _pathFinders;
-    private _routes;
-    private _spreads;
-    private _state;
-    private _steps;
-    private _turn;
-    constructor(ruleRegistry: RuleRegistry, cities: CityRegistry, landMasses: LandMassRegistry, pathFinders: PathFinderRegistry, turn: Turn, state: ReligionState);
-    handles(action: PlayerAction): boolean;
-    private spread;
-    attempt(action: PlayerAction<Unit>): boolean;
-    private step;
-    private findStep;
-    private along;
-    private towards;
-    private moveTo;
+  private _cities;
+  private _landMasses;
+  private _pathFinders;
+  private _routes;
+  private _spreads;
+  private _state;
+  private _steps;
+  private _turn;
+  constructor(
+    ruleRegistry: RuleRegistry,
+    cities: CityRegistry,
+    landMasses: LandMassRegistry,
+    pathFinders: PathFinderRegistry,
+    turn: Turn,
+    state: ReligionState
+  );
+  handles(action: PlayerAction): boolean;
+  private spread;
+  attempt(action: PlayerAction<Unit>): boolean;
+  private step;
+  private findStep;
+  private along;
+  private towards;
+  private moveTo;
 }
 export default UseMissionary;

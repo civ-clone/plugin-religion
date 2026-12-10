@@ -9,12 +9,19 @@ import Unit from '@civ-clone/core-unit/Unit';
  *  unit is used up) is the rules package's, as `Spread` rules.
  */
 export declare class SpreadReligion extends Action {
-    private _city;
-    private _religion;
-    constructor(from: Tile, to: Tile, unit: Unit, city: City, religion: FoundedReligion, ruleRegistry?: RuleRegistry);
-    city(): City;
-    forUnit(unit: Unit): SpreadReligion;
-    perform(): void;
-    religion(): FoundedReligion;
+  private _city;
+  private _religion;
+  constructor(
+    from: Tile,
+    to: Tile,
+    unit: Unit,
+    city: City,
+    religion: FoundedReligion,
+    ruleRegistry?: RuleRegistry
+  );
+  city(): City;
+  forUnit(unit: Unit): SpreadReligion;
+  perform(): void;
+  religion(): FoundedReligion;
 }
 export default SpreadReligion;

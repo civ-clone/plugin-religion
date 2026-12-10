@@ -8,9 +8,9 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
  *  state, not among the player's actions, which would make every one of them to find it.
  */
 export declare class FoundReligionNow extends Strategy {
-    private _state;
-    constructor(ruleRegistry: RuleRegistry, state: ReligionState);
-    handles(action: PlayerAction): boolean;
-    attempt(action: PlayerAction): boolean;
+  private _state;
+  constructor(ruleRegistry: RuleRegistry, state: ReligionState);
+  handles(action: PlayerAction): boolean;
+  attempt(action: PlayerAction): boolean;
 }
 export default FoundReligionNow;

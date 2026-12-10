@@ -4,23 +4,23 @@ import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
 /** A city's religion, as a client shows it: each religion named by its class. */
 export type CityReligion = {
-    /** What most of its citizens follow, if any religion. */
-    follows: string | null;
-    /** The religion it is the holy city of, if any. */
-    holyCityOf: string | null;
-    /** The beliefs the religion it follows holds, each named by its class. */
-    beliefs: string[];
-    /** How many of its citizens follow each religion, most first. */
-    followers: {
-        religion: string;
-        count: number;
-    }[];
+  /** What most of its citizens follow, if any religion. */
+  follows: string | null;
+  /** The religion it is the holy city of, if any. */
+  holyCityOf: string | null;
+  /** The beliefs the religion it follows holds, each named by its class. */
+  beliefs: string[];
+  /** How many of its citizens follow each religion, most first. */
+  followers: {
+    religion: string;
+    count: number;
+  }[];
 };
 /** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
  *  back with the city's id to buy it. */
 export type CityFaithPurchase = {
-    item: string;
-    cost: number;
+  item: string;
+  cost: number;
 };
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 export declare const cityReligion: (city: City, game?: Game) => CityReligion;
@@ -28,5 +28,8 @@ export declare const cityReligion: (city: City, game?: Game) => CityReligion;
  *  faith, as `faithPurchase`, or null; and each player's pantheon, as `pantheon`, the belief it holds by its class's
  *  name, or null. */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
-export declare const register: (game?: Game, additionalDataRegistry?: AdditionalDataRegistry) => void;
+export declare const register: (
+  game?: Game,
+  additionalDataRegistry?: AdditionalDataRegistry
+) => void;
 export default register;

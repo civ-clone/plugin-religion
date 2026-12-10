@@ -9,16 +9,20 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
  *  `item` and `cost`.
  */
 export declare class BuyWithFaith extends PlayerAction<City> {
-    static readonly transient: string[];
-    private _buy;
-    private _purchase;
-    constructor(player: Player, purchase: FaithPurchase, buy: (player: Player, purchase: FaithPurchase) => boolean);
-    /** Buys it: whether it was bought. */
-    buy(): boolean;
-    city(): City;
-    cost(): number;
-    item(): typeof import("@civ-clone/core-unit/Unit").Unit;
-    perform(): void;
-    purchase(): FaithPurchase;
+  static readonly transient: string[];
+  private _buy;
+  private _purchase;
+  constructor(
+    player: Player,
+    purchase: FaithPurchase,
+    buy: (player: Player, purchase: FaithPurchase) => boolean
+  );
+  /** Buys it: whether it was bought. */
+  buy(): boolean;
+  city(): City;
+  cost(): number;
+  item(): typeof import('@civ-clone/core-unit/Unit').Unit;
+  perform(): void;
+  purchase(): FaithPurchase;
 }
 export default BuyWithFaith;

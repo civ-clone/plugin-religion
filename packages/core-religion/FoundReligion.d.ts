@@ -14,18 +14,26 @@ import { ReligionType } from './Religion';
  *  too, for the page to show.
  */
 export declare class FoundReligion extends PlayerAction<FoundingOffer> {
-    static readonly transient: string[];
-    private _found;
-    constructor(player: Player, offer: FoundingOffer, found: (player: Player, religion: ReligionType, belief: BeliefType | null) => boolean);
-    beliefs(): BeliefType[];
-    /**
-     * Founds the religion with `belief`, if it's offered, or with none where none are: whether it was founded. Where
-     *  beliefs are offered, one must be chosen.
-     */
-    choose(belief: BeliefType | null): boolean;
-    cost(): number;
-    /** Founds it with no belief, where none is offered. */
-    perform(): void;
-    religion(): ReligionType;
+  static readonly transient: string[];
+  private _found;
+  constructor(
+    player: Player,
+    offer: FoundingOffer,
+    found: (
+      player: Player,
+      religion: ReligionType,
+      belief: BeliefType | null
+    ) => boolean
+  );
+  beliefs(): BeliefType[];
+  /**
+   * Founds the religion with `belief`, if it's offered, or with none where none are: whether it was founded. Where
+   *  beliefs are offered, one must be chosen.
+   */
+  choose(belief: BeliefType | null): boolean;
+  cost(): number;
+  /** Founds it with no belief, where none is offered. */
+  perform(): void;
+  religion(): ReligionType;
 }
 export default FoundReligion;

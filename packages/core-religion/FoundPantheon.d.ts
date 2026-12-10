@@ -10,12 +10,16 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
  *  `FoundReligion`'s does. The beliefs and the cost are its keys too, for the page to show.
  */
 export declare class FoundPantheon extends PlayerAction<PantheonOffer> {
-    static readonly transient: string[];
-    private _found;
-    constructor(player: Player, offer: PantheonOffer, found: (player: Player, belief: BeliefType) => boolean);
-    beliefs(): BeliefType[];
-    /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
-    choose(belief: BeliefType): boolean;
-    cost(): number;
+  static readonly transient: string[];
+  private _found;
+  constructor(
+    player: Player,
+    offer: PantheonOffer,
+    found: (player: Player, belief: BeliefType) => boolean
+  );
+  beliefs(): BeliefType[];
+  /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
+  choose(belief: BeliefType): boolean;
+  cost(): number;
 }
 export default FoundPantheon;
