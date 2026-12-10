@@ -241,6 +241,11 @@ const checks = [
     [['religion'], true, true],
   ],
   [
+    'the game names its UI package, for the page to start',
+    ticked.uiPackages,
+    ['@civ-clone/ui-religion'],
+  ],
+  [
     'whose imports of the renderer are of what it exports, as peers',
     /^PASS packages/m.test(packagesCheck) ||
       packagesCheck.trim().split('\n').slice(-12).join('\n'),

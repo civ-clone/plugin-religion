@@ -1,3 +1,4 @@
+import FoundingOffer from './FoundingOffer';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import { ReligionType } from './Religion';
@@ -6,42 +7,38 @@ import { ReligionType } from './Religion';
  * A standing offer to found a religion, which the player takes when they choose (`perform`). What founding costs and
  *  does is the rules package's, handed in as `found`.
  *
- * It has no value: the renderer's worker matches what a page sends to the player's actions by the id of each one's
- *  value, and a new offer is made each time the actions are asked for. What it offers is in its keys instead, for the
- *  page to show: the religion, and what founding it costs.
+ * Its value is the offer (`FoundingOffer`), whose id stays the same for as long as the religion and the cost do: the
+ *  renderer's worker matches what a page sends to the player's actions by the id of each one's value, and a page keeps
+ *  an action it was sent until one with another value replaces it. The religion and the cost are its keys too, for the
+ *  page to show.
  */
-export class FoundReligion extends PlayerAction<undefined> {
+export class FoundReligion extends PlayerAction<FoundingOffer> {
   static readonly transient = ['_found'];
 
-  private _cost: number;
   private _found: (player: Player, religion: ReligionType) => void;
-  private _religion: ReligionType;
 
   constructor(
     player: Player,
-    religion: ReligionType,
-    cost: number,
+    offer: FoundingOffer,
     found: (player: Player, religion: ReligionType) => void
   ) {
-    super(player, undefined);
+    super(player, offer);
 
-    this._cost = cost;
     this._found = found;
-    this._religion = religion;
 
     this.addKey('religion', 'cost');
   }
 
   cost(): number {
-    return this._cost;
+    return this.value().cost();
   }
 
   perform(): void {
-    this._found(this.player(), this._religion);
+    this._found(this.player(), this.value().religion());
   }
 
   religion(): ReligionType {
-    return this._religion;
+    return this.value().religion();
   }
 }
 

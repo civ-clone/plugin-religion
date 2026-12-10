@@ -5,11 +5,13 @@ import { ReligionType } from '@civ-clone/core-religion/Religion';
 import City from '@civ-clone/core-city/City';
 import { CityPressureRegistry } from '@civ-clone/core-religion/CityPressure';
 import { FaithStore } from '@civ-clone/base-yield-faith/FaithStore';
+import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
 export declare class ReligionState {
   private _game;
+  private _offers;
   private _turn;
   constructor(game: Game, turn: () => number);
   founded(): FoundedReligionRegistry;
@@ -27,6 +29,11 @@ export declare class ReligionState {
   refresh(city: City): void;
   /** What founding the next religion costs. */
   foundingCost(): number;
+  /**
+   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
+   *  stay the same: a client tells an offer that has changed by its id.
+   */
+  offer(player: Player): FoundingOffer | null;
   /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
   offerFor(player: Player): ReligionType | null;
   /**

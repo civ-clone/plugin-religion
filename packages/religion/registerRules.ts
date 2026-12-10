@@ -108,11 +108,8 @@ export const register = (game: Game): void => {
         (player: Player): boolean => state.offerFor(player) !== null
       ),
       new Effect((player: Player): PlayerAction[] => [
-        new FoundReligion(
-          player,
-          state.offerFor(player)!,
-          state.foundingCost(),
-          (founder, religion) => state.found(founder, religion)
+        new FoundReligion(player, state.offer(player)!, (founder, religion) =>
+          state.found(founder, religion)
         ),
       ])
     ),

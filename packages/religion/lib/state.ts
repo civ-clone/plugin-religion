@@ -20,6 +20,7 @@ import {
   faithStores,
 } from '@civ-clone/base-yield-faith/FaithStore';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
+import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
@@ -30,6 +31,7 @@ import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
 export class ReligionState {
   private _game: Game;
+  private _offers = new WeakMap<Player, FoundingOffer>();
   private _turn: () => number;
 
   constructor(game: Game, turn: () => number) {
@@ -85,6 +87,37 @@ export class ReligionState {
   /** What founding the next religion costs. */
   foundingCost(): number {
     return FIRST_FOUNDING_COST + NEXT_FOUNDING_COST * this.founded().length;
+  }
+
+  /**
+   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
+   *  stay the same: a client tells an offer that has changed by its id.
+   */
+  offer(player: Player): FoundingOffer | null {
+    const religion = this.offerFor(player);
+
+    if (religion === null) {
+      this._offers.delete(player);
+
+      return null;
+    }
+
+    const cost = this.foundingCost(),
+      known = this._offers.get(player);
+
+    if (
+      known !== undefined &&
+      known.religion() === religion &&
+      known.cost() === cost
+    ) {
+      return known;
+    }
+
+    const offer = new FoundingOffer(religion, cost);
+
+    this._offers.set(player, offer);
+
+    return offer;
   }
 
   /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */

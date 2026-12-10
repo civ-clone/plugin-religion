@@ -42,6 +42,7 @@ const FoundedReligion_1 = __importStar(require("@civ-clone/core-religion/Founded
 const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
 const FaithStore_1 = require("@civ-clone/base-yield-faith/FaithStore");
 const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
+const FoundingOffer_1 = __importDefault(require("@civ-clone/core-religion/FoundingOffer"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const followers_1 = require("@civ-clone/core-religion/followers");
@@ -49,6 +50,7 @@ const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
 class ReligionState {
     constructor(game, turn) {
+        this._offers = new WeakMap();
         this._game = game;
         this._turn = turn;
     }
@@ -87,6 +89,26 @@ class ReligionState {
     /** What founding the next religion costs. */
     foundingCost() {
         return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
+    }
+    /**
+     * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
+     *  stay the same: a client tells an offer that has changed by its id.
+     */
+    offer(player) {
+        const religion = this.offerFor(player);
+        if (religion === null) {
+            this._offers.delete(player);
+            return null;
+        }
+        const cost = this.foundingCost(), known = this._offers.get(player);
+        if (known !== undefined &&
+            known.religion() === religion &&
+            known.cost() === cost) {
+            return known;
+        }
+        const offer = new FoundingOffer_1.default(religion, cost);
+        this._offers.set(player, offer);
+        return offer;
     }
     /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
     offerFor(player) {

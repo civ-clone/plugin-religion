@@ -434,6 +434,12 @@ new Game(
       saved: Object.keys(written.registries).filter((name) =>
         /^(core-religion|base-yield-faith|religion):/.test(name)
       ),
+      uiPackages: (() => {
+        // The first hand-over, as the page reads it: the hierarchy is a reference into its objects.
+        const data = sent.find(({ channel }) => channel === 'gameData')?.data;
+
+        return data?.objects?.[data.hierarchy?.['#ref']]?.uiPackages ?? null;
+      })(),
       workerErrors: workerErrors(),
       aiFailures,
     });
