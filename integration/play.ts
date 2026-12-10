@@ -76,6 +76,9 @@ const counted = {
   unconverted: [] as string[],
 };
 
+// How often each Great Prophet spread its religion.
+const prophetSpreads = new Map<unknown, number>();
+
 // The computer players' units that couldn't act, or turns that ran out of actions, by the unit's class: the set's AI
 //  logs them and carries on, so they would otherwise go unseen.
 const aiFailures: string[] = [];
@@ -201,6 +204,10 @@ const count = async (): Promise<void> => {
 
     if (this.unit().constructor.name === 'GreatProphet') {
       counted.prophetSpreads++;
+      prophetSpreads.set(
+        this.unit(),
+        (prophetSpreads.get(this.unit()) ?? 0) + 1
+      );
     }
 
     const unit = this.unit(),
@@ -226,6 +233,9 @@ const count = async (): Promise<void> => {
   };
 };
 
+// The turn each Great Prophet was born on.
+const prophetBirths = new Map<any, number>();
+
 // Each Great Prophet born, as the birth rule makes it.
 const buildProphet = GreatProphet.build;
 
@@ -235,14 +245,60 @@ GreatProphet.build = function (
 ) {
   counted.prophetsBorn++;
 
-  return buildProphet.apply(this, args);
+  const prophet = buildProphet.apply(this, args);
+
+  prophetBirths.set(prophet, turns);
+
+  return prophet;
 };
+
+// Each city's Shrine as a city on Auto ranks what it can build: whether it can build one, and whether the ranking has
+//  it. Only one large enough, of a player with a pantheon and no Shrine yet, can and should.
+const shrineRanking = (): {
+  offered: boolean;
+  ranked: boolean;
+  wanted: boolean;
+}[] =>
+  defaultGame.cities
+    .entries()
+    .filter((city) => !city.destroyed())
+    .map((city) => {
+      const cityBuild = defaultGame.cityBuilds.getByCity(city),
+        offered = cityBuild
+          .available()
+          .some((buildItem) => buildItem.item() === Shrine),
+        ranked = rankBuildItems(cityBuild, defaultGame.rules).some(
+          ({ buildItem }) => buildItem.item() === Shrine
+        ),
+        wanted =
+          registry('core-religion:pantheons').some(
+            (pantheon) => pantheon.player() === city.player()
+          ) &&
+          defaultGame.cityGrowth.getByCity(city).size() >= SHRINE_FROM_SIZE &&
+          !defaultGame.cityImprovements
+            .getByCity(city)
+            .some((improvement) => improvement instanceof Shrine);
+
+      return { offered, ranked, wanted };
+    });
+
+// The rankings every 10 turns, while cities still want Shrines: how many wanted one, and how many were ranked other
+//  than they should be.
+const shrineSamples = { wanted: 0, mismatched: 0 };
 
 // How many turns each player started holding a city, by id: one born late may not have gathered faith yet.
 const seated = new Map<string, number>();
 
 engine.on('turn:start', (): void => {
   turns++;
+
+  if (turns % 10 === 0) {
+    shrineRanking().forEach(({ offered, ranked, wanted }) => {
+      shrineSamples.wanted += wanted ? 1 : 0;
+      shrineSamples.mismatched +=
+        ranked !== wanted || (wanted && !offered) ? 1 : 0;
+    });
+  }
 
   new Set(
     defaultGame.cities
@@ -397,28 +453,7 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .map((shrine) => String(shrine.city().player().id())),
     // Each city's Shrine as a city on Auto ranks what it can build: whether it can build one, and whether the ranking
     //  has it. Only one large enough, of a player with a pantheon and no Shrine yet, can and should.
-    shrineRanking: defaultGame.cities
-      .entries()
-      .filter((city) => !city.destroyed())
-      .map((city) => {
-        const cityBuild = defaultGame.cityBuilds.getByCity(city),
-          offered = cityBuild
-            .available()
-            .some((buildItem) => buildItem.item() === Shrine),
-          ranked = rankBuildItems(cityBuild, defaultGame.rules).some(
-            ({ buildItem }) => buildItem.item() === Shrine
-          ),
-          wanted =
-            registry('core-religion:pantheons').some(
-              (pantheon) => pantheon.player() === city.player()
-            ) &&
-            defaultGame.cityGrowth.getByCity(city).size() >= SHRINE_FROM_SIZE &&
-            !defaultGame.cityImprovements
-              .getByCity(city)
-              .some((improvement) => improvement instanceof Shrine);
-
-        return { offered, ranked, wanted };
-      }),
+    shrineRanking: shrineRanking(),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),
@@ -555,6 +590,13 @@ new Game(
       religion: religion(),
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted,
+      // Each Great Prophet's birth turn and how often it spread.
+      prophets: [...prophetBirths].map(([prophet, born]) => ({
+        born,
+        spreads: prophetSpreads.get(prophet) ?? 0,
+      })),
+      shrineSamples,
+      turnsPlayed: turns,
       seats: SEATS.length,
       players: defaultGame.players
         .entries()

@@ -150,6 +150,9 @@ const otherSets = plain.offeredFor
     }),
   ]);
 
+// Turns a Great Prophet born has had to reach a city and spread its religion.
+const SETTLED_TURNS = 25;
+
 // The report without what isn't saved: the purchases made in this process, which a save doesn't count.
 // What the game itself keeps: not what this run counted of it.
 const unsaved = ({ bought, seated, ...saved }) => saved;
@@ -175,15 +178,16 @@ const checks = [
     true,
   ],
   [
-    'a city on Auto ranks a Shrine where it is wanted, and offers none where it is built or has no pantheon',
+    'a city on Auto ranks a Shrine where it is wanted, during the game and at its end, and offers none where it is built or has no pantheon',
     [
-      religion.shrineRanking.some(({ wanted }) => wanted),
+      ticked.shrineSamples.wanted > 0,
+      ticked.shrineSamples.mismatched,
       religion.shrineRanking.filter(
         ({ offered, ranked, wanted }) =>
           ranked !== wanted || (wanted && !offered)
       ).length,
     ],
-    [true, 0],
+    [true, 0, 0],
   ],
   [
     'Missionaries are bought with faith, and only by players who founded a religion',
@@ -277,9 +281,15 @@ const checks = [
     0,
   ],
   [
-    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it.
-    'a Great Prophet born spreads its religion',
-    ticked.counted.prophetsBorn === 0 || ticked.counted.prophetSpreads > 0,
+    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor
+    //  that one born near the end has spread yet: only one with time to reach a city.
+    `Great Prophets born ${SETTLED_TURNS} turns or more before the end spread their religion: one of them, at least`,
+    ((settled) =>
+      settled.length === 0 || settled.some(({ spreads }) => spreads > 0))(
+      ticked.prophets.filter(
+        ({ born }) => ticked.turnsPlayed - born >= SETTLED_TURNS
+      )
+    ),
     true,
   ],
   [
