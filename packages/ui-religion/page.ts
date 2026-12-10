@@ -11,6 +11,7 @@ import ReligionMarks from './ReligionMarks';
 import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
 import cityReligionSection from './CityReligion';
 import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
+import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
 import faith from './art/faith.png';
 import greatProphet from './art/greatprophet.png';
 import missionary from './art/missionary.png';
@@ -66,7 +67,8 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
  *  - Faith has its icon, a candle, and the Missionary and the Great Prophet their sprites, in the square pixel-art
- *    pack. Other packs show Faith's initial, and draw the units as markers.
+ *    pack. Other packs show Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in
+ *    code, as the map's own yields are (`drawFaith.ts`).
  * Everything is registered through `scope`, so it goes when the game is left.
  */
 export default (scope: GameScope): void => {
@@ -74,6 +76,8 @@ export default (scope: GameScope): void => {
     icon: 'city/faith',
     order: 66,
     row: true,
+    // On the 3D map, a candle drawn in its tokens' style, on the land and in every screen.
+    drawn: { version: FAITH_DRAWING_VERSION, draw: drawFaith },
   });
   scope.register(citySections, 'religion', cityReligionSection);
   scope.register(mapLayers, 'religion', {
