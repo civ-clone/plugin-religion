@@ -1,4 +1,5 @@
 import City from '@civ-clone/core-city/City';
+import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Faith from '@civ-clone/base-yield-faith/Faith';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
@@ -10,7 +11,7 @@ import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 export type ReportedReligion = {
   /** The religion, by its class's name. */
   religion: string;
-  /** Its founder's civilization, by its class's name: null for one the player hasn't seen a city of. */
+  /** Its founder's civilization, by its class's name: null for one the player hasn't met. */
   founder: string | null;
   /** Whether the player founded it. */
   own: boolean;
@@ -21,7 +22,7 @@ export type ReportedReligion = {
   /** How many cities in the world follow it, and how many of them are the player's. */
   cities: number;
   ownCities: number;
-  /** Its holy city's name, where the player has seen it: their own, or one on a square they have seen. */
+  /** Its holy city's name, for the player's own religion only. */
   holyCity: string | null;
 };
 
@@ -40,12 +41,21 @@ export type ReligionReport = {
   /** Why they can't found a religion now, or null when they can, and what it costs. */
   foundingRefusal: FoundingRefusal | null;
   foundingCost: number;
-  /** How many religions the world can have. */
+  /** How many religions the world can have, and how many are left to found. */
   religionsAllowed: number;
+  religionsLeft: number;
   /** Every religion founded, in the order they were. */
   religions: ReportedReligion[];
   /** How many of their cities follow no religion. */
   citiesWithoutReligion: number;
+};
+
+// Whether having seen a city a player holds or founded is meeting them: as the rule set says, which only the renderer
+//  knows (Civ2's says not, #1067). Set by the renderer's half of the add-on.
+let seenCityMeets: () => boolean = () => true;
+
+export const setSeenCityMeets = (check: () => boolean): void => {
+  seenCityMeets = check;
 };
 
 // The civilization of `player`, by its class's name, as the page names one.
@@ -62,8 +72,8 @@ const civilizationOf = (player: Player): string => {
 
 /**
  * `player`'s Religion report. Another player is named only once `player` has met them, as the renderer names no
- *  civilization the player hasn't (#59): any dealings between them, or a city of theirs, held or founded, the player
- *  has seen. Nor is another's holy city named unless its square has been seen.
+ *  civilization the player hasn't (#59): any dealings between them, or, under rules where it counts, a city of theirs,
+ *  held or founded, the player has seen. Another's holy city isn't sent.
  */
 export const religionReport = (
   player: Player,
@@ -90,14 +100,23 @@ export const religionReport = (
       game.interactions
         .getByPlayers(player, other)
         .some((interaction) => !(interaction instanceof RelationRecord)) ||
-      game.cities
+      // A city they founded counts, though it's gone, as a defeated player holds none.
+      (seenCityMeets() &&
+        game.cities
+          .entries()
+          .some(
+            (city) =>
+              (city.player() === other || city.originalPlayer() === other) &&
+              seen(city)
+          )),
+    // What each city follows, as recorded, which the city screen shows too.
+    majorities = new Map(
+      game
+        .extension(cityMajorities)
         .entries()
-        .some(
-          (city) =>
-            (city.player() === other || city.originalPlayer() === other) &&
-            seen(city)
-        ),
-    following = (city: City) => state.majority(city);
+        .map((majority) => [majority.city(), majority.religion()])
+    ),
+    following = (city: City) => majorities.get(city) ?? null;
 
   return {
     faith: state.store(player).value(),
@@ -121,6 +140,7 @@ export const religionReport = (
     foundingRefusal: state.foundingRefusal(player),
     foundingCost: state.foundingCost(),
     religionsAllowed: state.religionsAllowed(),
+    religionsLeft: state.religionsLeft(),
     religions: state
       .founded()
       .entries()
@@ -142,7 +162,7 @@ export const religionReport = (
           cities: followers.length,
           ownCities: followers.filter((city) => city.player() === player)
             .length,
-          holyCity: seen(holy) ? holy.name() : null,
+          holyCity: founded.founder() === player ? holy.name() : null,
         };
       }),
     citiesWithoutReligion: ownCities.filter((city) => following(city) === null)

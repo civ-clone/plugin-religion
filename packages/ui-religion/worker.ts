@@ -16,6 +16,8 @@ import Notification from '@civ-clone/ui-protocol/Notification';
 import Player from '@civ-clone/core-player/Player';
 import { ActionContext } from '@civ-clone/ui-worker-client/Client/actions/ActionContext';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
+import { currentWorkerRules } from '@civ-clone/ui-worker-client/workerRules';
+import { setSeenCityMeets } from '@civ-clone/religion/lib/report';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 
 // A founding the page asked for and this refused, told to that player, rather than nothing happening: a belief the
@@ -23,6 +25,10 @@ import { instance as engine } from '@civ-clone/core-engine/Engine';
 //  One for an offer that has gone since the page was sent it is refused by the renderer before it gets here, as any
 //  player action is that no longer stands.
 const NOT_FOUNDED = 'religion:not-founded';
+
+// The Religion report names a founder the player has met as the renderer counts meeting: under Civ2's rules, seeing a
+//  city of theirs isn't meeting them (#1067).
+setSeenCityMeets(() => currentWorkerRules()?.seenCityMeets ?? true);
 
 const refuse = (
   ctx: { patches: { player(): void }; player(): Player },

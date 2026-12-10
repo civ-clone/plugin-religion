@@ -445,6 +445,22 @@ export class ReligionState {
     );
   }
 
+  /** How many more religions the world can have: no more than it has left to found. */
+  religionsLeft(): number {
+    const founded = this.founded();
+
+    return Math.max(
+      0,
+      Math.min(
+        this.religionsAllowed() - founded.length,
+        this._game
+          .extension(religions)
+          .entries()
+          .filter((religion) => founded.byReligion(religion) === null).length
+      )
+    );
+  }
+
   /**
    * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
    *  world has all the religions it can have, or they haven't the faith. The barbarians found none.

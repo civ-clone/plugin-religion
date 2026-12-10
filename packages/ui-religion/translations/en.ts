@@ -182,19 +182,20 @@ i18next.addResources('en', 'default', {
   'ReligionReport.religion.barbarian': 'The barbarians found no religion.',
   'ReligionReport.founded': 'You founded {{religion}} on turn {{turn}}.',
   'ReligionReport.founded-holy':
-    'You founded {{religion}} on turn {{turn}}, in its holy city, {{city}}.',
+    'You founded {{religion}} on turn {{turn}}, in its holy city, {{- name, cityName}}.',
   'ReligionReport.following_one':
-    '{{count}} city in the world follows it, {{own}} of them yours.',
+    '{{count, number}} city in the world follows it ({{own, number}} of yours).',
   'ReligionReport.following_other':
-    '{{count}} cities in the world follow it, {{own}} of them yours.',
-  'ReligionReport.without_one': '{{count}} of your cities follows no religion.',
+    '{{count, number}} cities in the world follow it, {{own, number}} of them yours.',
+  'ReligionReport.without_one':
+    '{{count, number}} of your cities follows no religion.',
   'ReligionReport.without_other':
-    '{{count}} of your cities follow no religion.',
+    '{{count, number}} of your cities follow no religion.',
   'ReligionReport.world.title': 'The world’s religions',
   'ReligionReport.world.count_one':
-    '{{count}} religion founded, of the {{allowed}} the world can have: {{left}} left.',
+    '{{count, number}} religion founded, of the {{allowed, number}} the world can have: {{left, number}} left.',
   'ReligionReport.world.count_other':
-    '{{count}} religions founded, of the {{allowed}} the world can have: {{left}} left.',
+    '{{count, number}} religions founded, of the {{allowed, number}} the world can have: {{left, number}} left.',
   'ReligionReport.world.religion': 'Religion',
   'ReligionReport.world.founder': 'Founded by',
   'ReligionReport.world.beliefs': 'Belief',

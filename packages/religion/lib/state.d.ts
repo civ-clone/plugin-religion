@@ -106,6 +106,8 @@ export declare class ReligionState {
   offer(player: Player): FoundingOffer | null;
   /** How many religions the game can have: half its players holding a city, and one more. */
   religionsAllowed(): number;
+  /** How many more religions the world can have: no more than it has left to found. */
+  religionsLeft(): number;
   /**
    * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
    *  world has all the religions it can have, or they haven't the faith. The barbarians found none.

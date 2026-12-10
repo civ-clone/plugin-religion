@@ -9,7 +9,9 @@ import { escape } from '@civ-clone/ui-widgets/lib/html';
 import { religionName } from './FoundReligionAction';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
-import watchPlayer from '@civ-clone/ui-reports/components/lib/watchPlayer';
+import watchPlayer, {
+  cityIds,
+} from '@civ-clone/ui-reports/components/lib/watchPlayer';
 
 // Text set as text, so a name with an angle bracket or an ampersand is safe.
 const asText = { interpolation: { escapeValue: false } };
@@ -46,14 +48,34 @@ const religionRow = (religion: ReportedReligion): string =>
     religion.beliefs.map((name) => beliefName(name)).join(', ')
   )}</td><td>${religion.cities}</td></tr>`;
 
-/** The window's body: the player's faith, pantheon and religion, then the world's religions. */
-export const reportBody = (report: ReportData | null | undefined): string => {
+/**
+ * What each of the player's cities follows, by the religion's class's name, or null: as the city screen shows it, sent
+ *  with each city as a religion spreads, so it's current between the report's own updates.
+ */
+export type OwnCityFollows = (string | null)[];
+
+/**
+ * The window's body: the player's faith, pantheon and religion, then the world's religions. Their own cities are
+ *  counted from `follows` where it's given, as it's kept current within the turn; the rest from the report.
+ */
+export const reportBody = (
+  report: ReportData | null | undefined,
+  follows: OwnCityFollows | null = null
+): string => {
   if (report === null || report === undefined) {
     return `<p>${escape(t('ReligionReport.none'))}</p>`;
   }
 
   const own = report.religions.find((religion) => religion.own) ?? null,
-    left = Math.max(0, report.religionsAllowed - report.religions.length);
+    left = report.religionsLeft,
+    ownFollowing =
+      own === null || follows === null
+        ? own?.ownCities ?? 0
+        : follows.filter((religion) => religion === own.religion).length,
+    without =
+      follows === null
+        ? report.citiesWithoutReligion
+        : follows.filter((religion) => religion === null).length;
 
   return [
     `<p class="religion-report-faith">${escape(
@@ -79,7 +101,7 @@ export const reportBody = (report: ReportData | null | undefined): string => {
               {
                 religion: religionName(own.religion),
                 turn: own.turn,
-                city: own.holyCity ?? '',
+                name: own.holyCity ?? '',
                 ...asText,
               }
             )
@@ -89,15 +111,15 @@ export const reportBody = (report: ReportData | null | undefined): string => {
             .join('')}</dl>`,
           `<p>${escape(
             t('ReligionReport.following', {
-              count: own.cities,
-              own: own.ownCities,
+              count: Math.max(0, own.cities - own.ownCities) + ownFollowing,
+              own: ownFollowing,
               ...asText,
             })
           )}</p>`,
         ].join(''),
     `<p>${escape(
       t('ReligionReport.without', {
-        count: report.citiesWithoutReligion,
+        count: without,
         ...asText,
       })
     )}</p>`,
@@ -105,7 +127,7 @@ export const reportBody = (report: ReportData | null | undefined): string => {
     `<p>${escape(
       t('ReligionReport.world.count', {
         count: report.religions.length,
-        allowed: report.religionsAllowed,
+        allowed: Math.max(report.religionsAllowed, report.religions.length),
         left,
         ...asText,
       })
@@ -129,10 +151,19 @@ export const reportBody = (report: ReportData | null | undefined): string => {
 const reportOf = (player: Player): ReportData | null =>
   (player as { religionReport?: ReportData | null }).religionReport ?? null;
 
+// What each of the player's cities follows, as sent with it.
+const followsOf = (player: Player): OwnCityFollows =>
+  player.cities.map(
+    (city) =>
+      (city as { religion?: { follows: string | null } | null }).religion
+        ?.follows ?? null
+  );
+
 /**
  * The Religion report, from the reports in the Game menu: the player's faith and what it gathers a turn, their
  *  pantheon and religion and the beliefs each holds, or why they can't found one yet, and the religions the world has
- *  and can have. Kept current while it's open, as the other reports are.
+ *  and can have. Kept current while it's open, as the other reports are: what their own cities follow as each is sent,
+ *  the rest each time the player is sent in full (each turn, and on founding or buying with faith).
  */
 export class ReligionReport extends Window {
   #player: Player;
@@ -147,15 +178,12 @@ export class ReligionReport extends Window {
 
     this.update();
 
-    this.#unwatch = watchPlayer(
-      player,
-      () => [],
-      (player) => {
-        this.#player = player;
+    // Its cities as well as the player: a religion spreading to one is sent with the city.
+    this.#unwatch = watchPlayer(player, cityIds, (player) => {
+      this.#player = player;
 
-        this.update();
-      }
-    );
+      this.update();
+    });
   }
 
   override close() {
@@ -165,7 +193,14 @@ export class ReligionReport extends Window {
   }
 
   override update() {
-    super.update(s(`<div>${reportBody(reportOf(this.#player))}</div>`));
+    super.update(
+      s(
+        `<div>${reportBody(
+          reportOf(this.#player),
+          followsOf(this.#player)
+        )}</div>`
+      )
+    );
   }
 }
 

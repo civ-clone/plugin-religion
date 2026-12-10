@@ -804,7 +804,7 @@ const page = async (): Promise<void> => {
             own: religionReportSent.religions.filter(
               (religion: any) => religion.own
             ).length,
-            others: religionReportSent.religions.length,
+            religions: religionReportSent.religions.length,
           },
     asked: ['PantheonOffered', 'ReligionOffered'].map((name) =>
       asked.includes(name)

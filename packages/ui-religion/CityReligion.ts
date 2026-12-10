@@ -112,7 +112,9 @@ export const cityReligionSection: CitySection = {
       list.append(item);
     });
 
-    section.append(list);
+    if (list.childElementCount > 0) {
+      section.append(list);
+    }
 
     // A button to buy what the city can with faith, which asks first, as it spends the faith: not in a rival's city.
     const purchase = purchaseOf(city);

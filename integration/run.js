@@ -428,7 +428,7 @@ const checks = [
       pantheonRefusal: 'founded',
       foundingRefusal: 'founded',
       own: 1,
-      others: 2,
+      religions: 2,
     },
   ],
   [

@@ -3,10 +3,18 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.religionReport = void 0;
+exports.religionReport = exports.setSeenCityMeets = void 0;
+const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const RelationRecord_1 = __importDefault(require("@civ-clone/core-diplomacy/Records/RelationRecord"));
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
+// Whether having seen a city a player holds or founded is meeting them: as the rule set says, which only the renderer
+//  knows (Civ2's says not, #1067). Set by the renderer's half of the add-on.
+let seenCityMeets = () => true;
+const setSeenCityMeets = (check) => {
+    seenCityMeets = check;
+};
+exports.setSeenCityMeets = setSeenCityMeets;
 // The civilization of `player`, by its class's name, as the page names one.
 const civilizationOf = (player) => {
     var _a, _b;
@@ -15,8 +23,8 @@ const civilizationOf = (player) => {
 };
 /**
  * `player`'s Religion report. Another player is named only once `player` has met them, as the renderer names no
- *  civilization the player hasn't (#59): any dealings between them, or a city of theirs, held or founded, the player
- *  has seen. Nor is another's holy city named unless its square has been seen.
+ *  civilization the player hasn't (#59): any dealings between them, or, under rules where it counts, a city of theirs,
+ *  held or founded, the player has seen. Another's holy city isn't sent.
  */
 const religionReport = (player, state, game) => {
     const ownCities = state.cities(player), playerWorld = (() => {
@@ -36,10 +44,17 @@ const religionReport = (player, state, game) => {
         game.interactions
             .getByPlayers(player, other)
             .some((interaction) => !(interaction instanceof RelationRecord_1.default)) ||
-        game.cities
-            .entries()
-            .some((city) => (city.player() === other || city.originalPlayer() === other) &&
-            seen(city)), following = (city) => state.majority(city);
+        // A city they founded counts, though it's gone, as a defeated player holds none.
+        (seenCityMeets() &&
+            game.cities
+                .entries()
+                .some((city) => (city.player() === other || city.originalPlayer() === other) &&
+                seen(city))), 
+    // What each city follows, as recorded, which the city screen shows too.
+    majorities = new Map(game
+        .extension(CityMajority_1.cityMajorities)
+        .entries()
+        .map((majority) => [majority.city(), majority.religion()])), following = (city) => { var _a; return (_a = majorities.get(city)) !== null && _a !== void 0 ? _a : null; };
     return {
         faith: state.store(player).value(),
         faithPerTurn: ownCities.reduce((total, city) => total +
@@ -57,6 +72,7 @@ const religionReport = (player, state, game) => {
         foundingRefusal: state.foundingRefusal(player),
         foundingCost: state.foundingCost(),
         religionsAllowed: state.religionsAllowed(),
+        religionsLeft: state.religionsLeft(),
         religions: state
             .founded()
             .entries()
@@ -76,7 +92,7 @@ const religionReport = (player, state, game) => {
                 cities: followers.length,
                 ownCities: followers.filter((city) => city.player() === player)
                     .length,
-                holyCity: seen(holy) ? holy.name() : null,
+                holyCity: founded.founder() === player ? holy.name() : null,
             };
         }),
         citiesWithoutReligion: ownCities.filter((city) => following(city) === null)
