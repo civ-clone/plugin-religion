@@ -14,31 +14,27 @@ import Unit from '@civ-clone/core-unit/Unit';
  *
  * It keeps to the city it chose, and the path it found, until it gets there, the city follows its religion or is gone,
  *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
- *  bend round a bay. Each step is found once for each square it stands on in a turn, as asking whether this handles a
- *  unit, then acting on it, would find it twice.
+ *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
+ *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
+ *  done.
  */
 export declare class UseMissionary extends Strategy {
-  private _cities;
-  private _landMasses;
-  private _pathFinders;
-  private _routes;
-  private _state;
-  private _steps;
-  private _turn;
-  constructor(
-    ruleRegistry: RuleRegistry,
-    cities: CityRegistry,
-    landMasses: LandMassRegistry,
-    pathFinders: PathFinderRegistry,
-    turn: Turn,
-    state: ReligionState
-  );
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction<Unit>): boolean;
-  private step;
-  private findStep;
-  private along;
-  private towards;
-  private moveTo;
+    private _cities;
+    private _landMasses;
+    private _pathFinders;
+    private _routes;
+    private _spreads;
+    private _state;
+    private _steps;
+    private _turn;
+    constructor(ruleRegistry: RuleRegistry, cities: CityRegistry, landMasses: LandMassRegistry, pathFinders: PathFinderRegistry, turn: Turn, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    private spread;
+    attempt(action: PlayerAction<Unit>): boolean;
+    private step;
+    private findStep;
+    private along;
+    private towards;
+    private moveTo;
 }
 export default UseMissionary;

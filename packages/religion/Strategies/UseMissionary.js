@@ -29,13 +29,16 @@ const spreadFor = (unit) => {
  *
  * It keeps to the city it chose, and the path it found, until it gets there, the city follows its religion or is gone,
  *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
- *  bend round a bay. Each step is found once for each square it stands on in a turn, as asking whether this handles a
- *  unit, then acting on it, would find it twice.
+ *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
+ *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
+ *  done.
  */
 class UseMissionary extends Strategy_1.default {
     constructor(ruleRegistry, cities, landMasses, pathFinders, turn, state) {
         super(ruleRegistry);
         this._routes = new WeakMap();
+        // The spread found where the unit stands, with the moves it had: `handles` finds it, and `attempt` uses it.
+        this._spreads = new WeakMap();
         this._steps = new WeakMap();
         this._cities = cities;
         this._landMasses = landMasses;
@@ -48,10 +51,23 @@ class UseMissionary extends Strategy_1.default {
             return false;
         }
         const unit = action.value();
-        return spreadFor(unit) !== null || this.step(unit) !== null;
+        return this.spread(unit) !== null || this.step(unit) !== null;
+    }
+    // A spread from where it stands, found once for each square and the moves it has there.
+    spread(unit) {
+        const turn = this._turn.value(), moves = unit.moves().value(), known = this._spreads.get(unit);
+        if (known !== undefined &&
+            known.turn === turn &&
+            known.tile === unit.tile() &&
+            known.moves === moves) {
+            return known.spread;
+        }
+        const spread = spreadFor(unit);
+        this._spreads.set(unit, { moves, spread, tile: unit.tile(), turn });
+        return spread;
     }
     attempt(action) {
-        const unit = action.value(), spread = spreadFor(unit);
+        const unit = action.value(), spread = this.spread(unit);
         if (spread !== null) {
             this._routes.delete(unit);
             unit.action(spread);
@@ -61,11 +77,22 @@ class UseMissionary extends Strategy_1.default {
         if (step === null) {
             return false;
         }
-        const known = this._steps.get(unit);
+        const known = this._steps.get(unit), from = unit.tile(), moves = unit.moves().value();
         if (known !== undefined) {
             known.taken++;
         }
         unit.action(step);
+        // A move that took it nowhere and cost nothing didn't happen: its route is dropped, and it's left to the set's
+        //  strategies this turn on this square, rather than being asked to make the same move again.
+        if (!unit.destroyed() &&
+            unit.tile() === from &&
+            unit.moves().value() >= moves) {
+            this._routes.delete(unit);
+            if (known !== undefined) {
+                known.move = null;
+            }
+            return false;
+        }
         return true;
     }
     // The move towards the city it is going to, or null.
@@ -86,6 +113,7 @@ class UseMissionary extends Strategy_1.default {
             return null;
         }
         const route = this._routes.get(unit);
+        let tried = null;
         if (route !== undefined &&
             !route.city.destroyed() &&
             this._state.majority(route.city) !== religion) {
@@ -93,9 +121,13 @@ class UseMissionary extends Strategy_1.default {
             if (move !== null) {
                 return move;
             }
+            // Its city has no path now: not searched again below.
+            tried = route.city;
         }
         this._routes.delete(unit);
-        const targets = (0, targets_1.missionaryTargets)(unit.tile(), religion, this._cities, this._landMasses, this._state).slice(0, PATHS_TRIED);
+        const targets = (0, targets_1.missionaryTargets)(unit.tile(), religion, this._cities, this._landMasses, this._state)
+            .filter((city) => city !== tried)
+            .slice(0, PATHS_TRIED);
         for (const city of targets) {
             const move = this.towards(unit, city);
             if (move !== null) {

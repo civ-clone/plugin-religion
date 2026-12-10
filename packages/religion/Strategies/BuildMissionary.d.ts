@@ -14,20 +14,13 @@ export declare const MISSIONARIES_AT_ONCE = 2;
  *  first, and what the city can build, which asks the rules, last.
  */
 export declare class BuildMissionary extends Strategy {
-  private _cities;
-  private _cityBuilds;
-  private _landMasses;
-  private _state;
-  private _units;
-  constructor(
-    ruleRegistry: RuleRegistry,
-    cities: CityRegistry,
-    landMasses: LandMassRegistry,
-    cityBuilds: CityBuildRegistry,
-    units: UnitRegistry,
-    state: ReligionState
-  );
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction<CityBuild>): boolean;
+    private _cities;
+    private _cityBuilds;
+    private _landMasses;
+    private _state;
+    private _units;
+    constructor(ruleRegistry: RuleRegistry, cities: CityRegistry, landMasses: LandMassRegistry, cityBuilds: CityBuildRegistry, units: UnitRegistry, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction<CityBuild>): boolean;
 }
 export default BuildMissionary;

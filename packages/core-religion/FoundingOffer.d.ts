@@ -9,14 +9,14 @@ import { ReligionType } from './Religion';
  *  from the game's state when the player's actions are next asked for.
  */
 export declare class FoundingOffer extends DataObject {
-  private _beliefs;
-  private _cost;
-  private _religion;
-  constructor(religion: ReligionType, cost: number, beliefs?: BeliefType[]);
-  beliefs(): BeliefType[];
-  /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
-  named(name: string): BeliefType | null;
-  cost(): number;
-  religion(): ReligionType;
+    private _beliefs;
+    private _cost;
+    private _religion;
+    constructor(religion: ReligionType, cost: number, beliefs?: BeliefType[]);
+    beliefs(): BeliefType[];
+    /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
+    named(name: string): BeliefType | null;
+    cost(): number;
+    religion(): ReligionType;
 }
 export default FoundingOffer;

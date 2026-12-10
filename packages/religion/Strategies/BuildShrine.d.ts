@@ -15,18 +15,12 @@ export { SHRINE_FROM_SIZE };
  *  rules, last.
  */
 export declare class BuildShrine extends Strategy {
-  private _cityGrowths;
-  private _cityImprovements;
-  private _state;
-  private _units;
-  constructor(
-    ruleRegistry: RuleRegistry,
-    cityGrowths: CityGrowthRegistry,
-    cityImprovements: CityImprovementRegistry,
-    units: UnitRegistry,
-    state: ReligionState
-  );
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction<CityBuild>): boolean;
+    private _cityGrowths;
+    private _cityImprovements;
+    private _state;
+    private _units;
+    constructor(ruleRegistry: RuleRegistry, cityGrowths: CityGrowthRegistry, cityImprovements: CityImprovementRegistry, units: UnitRegistry, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction<CityBuild>): boolean;
 }
 export default BuildShrine;

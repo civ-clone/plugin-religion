@@ -12,21 +12,14 @@ import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
  *  player isn't asked about, so this looks for it before each turn, in the religion's own state, as founding does.
  */
 export declare class BuyMissionary extends Strategy {
-  #private;
-  private _cities;
-  private _cityBuilds;
-  private _landMasses;
-  private _state;
-  private _units;
-  constructor(
-    ruleRegistry: RuleRegistry,
-    cities: CityRegistry,
-    landMasses: LandMassRegistry,
-    cityBuilds: CityBuildRegistry,
-    units: UnitRegistry,
-    state: ReligionState
-  );
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction): boolean;
+    #private;
+    private _cities;
+    private _cityBuilds;
+    private _landMasses;
+    private _state;
+    private _units;
+    constructor(ruleRegistry: RuleRegistry, cities: CityRegistry, landMasses: LandMassRegistry, cityBuilds: CityBuildRegistry, units: UnitRegistry, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction): boolean;
 }
 export default BuyMissionary;

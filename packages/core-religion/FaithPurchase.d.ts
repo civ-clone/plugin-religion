@@ -6,12 +6,12 @@ import Unit from '@civ-clone/core-unit/Unit';
  *  The rules package keeps one for as long as the item and the cost stay the same. Never saved.
  */
 export declare class FaithPurchase extends DataObject {
-  private _city;
-  private _cost;
-  private _item;
-  constructor(city: City, item: typeof Unit, cost: number);
-  city(): City;
-  cost(): number;
-  item(): typeof Unit;
+    private _city;
+    private _cost;
+    private _item;
+    constructor(city: City, item: typeof Unit, cost: number);
+    city(): City;
+    cost(): number;
+    item(): typeof Unit;
 }
 export default FaithPurchase;

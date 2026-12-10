@@ -7,32 +7,27 @@ import FoundedReligion from './FoundedReligion';
  *  package decides what adds to it: a holy city, its neighbours, a missionary.
  */
 export declare class CityPressure extends DataObject {
-  static readonly transient: string[];
-  private _city;
-  private _cityPressureRegistry;
-  private _religion;
-  private _value;
-  constructor(
-    city: City,
-    religion: FoundedReligion,
-    registry: CityPressureRegistry,
-    value?: number
-  );
-  add(value: number): void;
-  city(): City;
-  registry(): CityPressureRegistry;
-  religion(): FoundedReligion;
-  value(): number;
+    static readonly transient: string[];
+    private _city;
+    private _cityPressureRegistry;
+    private _religion;
+    private _value;
+    constructor(city: City, religion: FoundedReligion, registry: CityPressureRegistry, value?: number);
+    add(value: number): void;
+    city(): City;
+    registry(): CityPressureRegistry;
+    religion(): FoundedReligion;
+    value(): number;
 }
 export declare class CityPressureRegistry extends EntityRegistry<CityPressure> {
-  constructor();
-  /** Every religion's pressure on `city`, strongest first: none for a city no religion has reached. */
-  forCity(city: City): CityPressure[];
-  /** Adds `value` to `religion`'s pressure on `city`, made the first time it has any. */
-  add(city: City, religion: FoundedReligion, value: number): CityPressure;
-  /** Forgets every religion's pressure on `city`: for a city that is no more. */
-  forget(city: City): void;
+    constructor();
+    /** Every religion's pressure on `city`, strongest first: none for a city no religion has reached. */
+    forCity(city: City): CityPressure[];
+    /** Adds `value` to `religion`'s pressure on `city`, made the first time it has any. */
+    add(city: City, religion: FoundedReligion, value: number): CityPressure;
+    /** Forgets every religion's pressure on `city`: for a city that is no more. */
+    forget(city: City): void;
 }
 /** Each religion's pressure on each city, saved with the game. */
-export declare const cityPressures: import('@civ-clone/core-game/Extension').Extension<CityPressureRegistry>;
+export declare const cityPressures: import("@civ-clone/core-game/Extension").Extension<CityPressureRegistry>;
 export default CityPressure;
