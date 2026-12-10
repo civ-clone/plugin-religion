@@ -1,0 +1,100 @@
+/// <reference path="./images.d.ts" />
+import Action from '@civ-clone/ui-hud/components/Actions/Action';
+import ActionWindow from '@civ-clone/ui-component-window/ActionWindow';
+import { PlayerAction } from '@civ-clone/ui-protocol/types';
+import Transport from '@civ-clone/ui-client/Transport';
+import { escape } from '@civ-clone/ui-widgets/lib/html';
+import missionary from './art/missionary.png';
+import { s } from '@dom111/element';
+import { t } from 'i18next';
+
+// What the page sends to found one: the action's name, the id of the offer it was shown, which the worker matches to
+//  the offer standing now, and the belief chosen, by its class's name, which the worker takes only if that offer holds
+//  it.
+declare global {
+  interface TransportPlayerActionMap {
+    FoundPantheon: { id: string; chosen: string };
+  }
+}
+
+// What the worker sends of a `FoundPantheon`: its beliefs, as classes are sent, and what founding one costs.
+type FoundPantheonOffer = PlayerAction & {
+  beliefs?: { _: string }[];
+  cost?: number;
+};
+
+/** A belief's name, as the add-on's translations have it. */
+export const beliefName = (belief: string): string =>
+  t(`Belief.name.${belief}`, { defaultValue: belief });
+
+/**
+ * A button beside End Turn while the player can found a pantheon: it shows the beliefs they may choose from, what
+ *  each does, and what founding costs, and sends the one chosen.
+ */
+export class FoundPantheonAction extends Action {
+  #action: FoundPantheonOffer;
+
+  constructor(action: PlayerAction, transport: Transport) {
+    super(action, transport);
+
+    this.#action = action;
+  }
+
+  override activate(): void {
+    const beliefs = (this.#action.beliefs ?? []).map(({ _ }) => _),
+      // Each belief, and what it does.
+      body = s(
+        `<div><p>${escape(
+          t('Actions.FoundPantheon.body', { cost: this.#action.cost ?? 0 })
+        )}</p><dl class="pantheon-beliefs">${beliefs
+          .map(
+            (belief) =>
+              `<dt>${escape(beliefName(belief))}</dt><dd>${escape(
+                t(`Belief.text.${belief}`, { defaultValue: '' })
+              )}</dd>`
+          )
+          .join('')}</dl></div>`
+      );
+
+    new ActionWindow(t('Actions.FoundPantheon.title'), body, {
+      actions: {
+        ...Object.fromEntries(
+          beliefs.map((belief, index) => [
+            index === 0 ? 'primary' : belief,
+            {
+              label: beliefName(belief),
+              variant: 'secondary' as const,
+              action: (window) => {
+                this.transport().send('action', {
+                  name: 'FoundPantheon',
+                  id: this.#action.value?.id ?? '',
+                  chosen: belief,
+                });
+
+                window.close();
+                this.complete();
+              },
+            },
+          ])
+        ),
+        cancel: {
+          label: t('Generic.cancel'),
+          cancel: true,
+          action: (window) => window.close(),
+        },
+      },
+    });
+  }
+
+  override build(): void {
+    const title = t('Actions.FoundPantheon.title');
+
+    this.append(
+      s(
+        `<button class="btn-bare found-pantheon small" title="${title}" aria-label="${title}"><img src="${missionary}" alt=""></button>`
+      )
+    );
+  }
+}
+
+export default FoundPantheonAction;

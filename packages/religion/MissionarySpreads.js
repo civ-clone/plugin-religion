@@ -4,7 +4,7 @@ exports.missionarySpreads = exports.MissionarySpreadsRegistry = exports.Missiona
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 const EntityRegistry_1 = require("@civ-clone/core-registry/EntityRegistry");
 const Extension_1 = require("@civ-clone/core-game/Extension");
-/** How many times a missionary has spread its religion: it is used up after `MISSIONARY_SPREADS`. */
+/** How many times a missionary has spread its religion: it is used up after as many as its player may (`ReligionState#missionarySpreads`). */
 class MissionarySpreads extends DataObject_1.DataObject {
     constructor(unit, registry, used = 0) {
         super();

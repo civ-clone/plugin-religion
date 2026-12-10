@@ -165,17 +165,29 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
+    'computer players found pantheons, each on a belief no other holds, and the barbarians none',
+    [
+      religion.pantheons.length > 0,
+      new Set(religion.pantheons.map(({ belief }) => belief)).size ===
+        religion.pantheons.length,
+      religion.barbarianPantheons,
+    ],
+    [true, true, 0],
+  ],
+  [
     "a city destroyed keeps no religion's records",
     religion.destroyedCityRecords,
     0,
   ],
   // Faith gathered, held or spent: a store made and never added to has none.
   [
-    'every player with a store gathers faith: each has some, or has spent it founding',
+    'every player with a store gathers faith: each has some, or has spent it founding a religion or a pantheon',
     Object.entries(religion.faith)
       .filter(
         ([id, faith]) =>
-          faith === 0 && !religion.founded.some(({ founder }) => founder === id)
+          faith === 0 &&
+          !religion.founded.some(({ founder }) => founder === id) &&
+          !religion.pantheons.some(({ player }) => player === id)
       )
       .map(([id]) => id),
     [],
@@ -238,6 +250,7 @@ const checks = [
         'core-religion:founded',
         'core-religion:pressure',
         'core-religion:majorities',
+        ...(religion.pantheons.length > 0 ? ['core-religion:pantheons'] : []),
         // Only while a Missionary has one spread left: an empty registry isn't saved.
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']

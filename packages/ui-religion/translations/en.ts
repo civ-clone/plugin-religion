@@ -23,6 +23,22 @@ i18next.addResources('en', 'default', {
   'City.religion.holyCity': 'The holy city of {{religion}}',
   'City.religion.followers_one': '{{religion}}: {{count}} citizen',
   'City.religion.followers_other': '{{religion}}: {{count}} citizens',
+  'Actions.FoundPantheon.title': 'Found a pantheon',
+  'Actions.FoundPantheon.body':
+    'Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost}} faith. Choose the belief it holds:',
+  'Belief.name.HearthSpirits': 'Hearth Spirits',
+  'Belief.text.HearthSpirits':
+    'Each of your cities gathers 1 more faith a turn.',
+  'Belief.name.WanderingTeachers': 'Wandering Teachers',
+  'Belief.text.WanderingTeachers':
+    'Each of your Missionaries can spread its religion once more.',
+  'Belief.name.SacredFlame': 'Sacred Flame',
+  'Belief.text.SacredFlame':
+    'Your cities press their religion half as hard again on the cities near them.',
+  'Belief.name.SteadfastHearts': 'Steadfast Hearts',
+  'Belief.text.SteadfastHearts':
+    "Other players' religions press a quarter less hard on your cities.",
+  'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
   'Actions.FoundReligion.body':
     'Spend {{cost}} faith to found {{religion}}? Your first city becomes its holy city.',
@@ -30,6 +46,9 @@ i18next.addResources('en', 'default', {
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
     'Every city produces faith, and one following a religion more. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
+  'Civilopedia.name.Pantheon': 'Pantheon',
+  'Civilopedia.text.Pantheon':
+    "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
     'Each player may found one religion, and a game has room for half its players and one. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard. A Missionary spreads its religion to a city it stands in or beside, twice.',

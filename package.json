@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
+    "@civ-clone/base-pantheon-beliefs": "link:./packages/base-pantheon-beliefs",
     "@civ-clone/base-player": "^0.1.2",
     "@civ-clone/base-player-action-active-unit": "^0.1.1",
     "@civ-clone/base-religion-world": "link:./packages/base-religion-world",

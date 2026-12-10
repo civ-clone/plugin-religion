@@ -7,12 +7,14 @@ exports.register = exports.getAdditionalData = exports.cityReligion = void 0;
 const AdditionalDataRegistry_1 = require("@civ-clone/core-data-object/AdditionalDataRegistry");
 const AdditionalData_1 = __importDefault(require("@civ-clone/core-data-object/AdditionalData"));
 const City_1 = __importDefault(require("@civ-clone/core-city/City"));
+const Player_1 = __importDefault(require("@civ-clone/core-player/Player"));
 const numbers_1 = require("./numbers");
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const FoundedReligion_1 = require("@civ-clone/core-religion/FoundedReligion");
+const Pantheon_1 = require("@civ-clone/core-religion/Pantheon");
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 const cityReligion = (city, game = defaultGame_1.defaultGame) => {
@@ -30,9 +32,14 @@ const cityReligion = (city, game = defaultGame_1.defaultGame) => {
     };
 };
 exports.cityReligion = cityReligion;
-/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens. */
+/** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; and each player's
+ *  pantheon, as `pantheon`, the belief it holds by its class's name, or null. */
 const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     new AdditionalData_1.default(City_1.default, 'religion', (city) => (0, exports.cityReligion)(city, game)),
+    new AdditionalData_1.default(Player_1.default, 'pantheon', (player) => {
+        const belief = game.extension(Pantheon_1.pantheons).beliefOf(player);
+        return belief === null ? null : (0, DataObject_1.typeNameOf)(belief);
+    }),
 ];
 exports.getAdditionalData = getAdditionalData;
 const register = (game = defaultGame_1.defaultGame, additionalDataRegistry = AdditionalDataRegistry_1.instance) => additionalDataRegistry.register(...(0, exports.getAdditionalData)(game));

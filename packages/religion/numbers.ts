@@ -47,3 +47,29 @@ export const MISSIONARY_SPREADS = 2;
 
 /** What a Missionary costs, in shields, as Settlers do: Civilization V buys it with faith (200), which this does not yet. */
 export const MISSIONARY_COST = 30;
+
+/**
+ * What founding a pantheon costs, the first in a game and how much more each one after: Civilization V's
+ *  (RELIGION_MIN_FAITH_FIRST_PANTHEON 10, RELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON 5). A pantheon isn't needed to found a
+ *  religion here, as it is in Civilization V: founding is as it was before pantheons.
+ */
+export const FIRST_PANTHEON_COST = 10;
+export const NEXT_PANTHEON_COST = 5;
+
+/** Whether a belief one player's pantheon holds is no longer offered to any other, as in Civilization V. */
+export const PANTHEON_BELIEFS_EXCLUSIVE = true;
+
+// What each pantheon belief does: this plugin's own beliefs, so its own numbers, each working only on what the plugin
+//  owns (faith, pressure, Missionaries), so that it does the same under any rules.
+
+/** Hearth Spirits: the faith each of the player's cities gathers besides. */
+export const HEARTH_SPIRITS_FAITH = 1;
+
+/** Wandering Teachers: how many more times each of the player's Missionaries can spread its religion. */
+export const WANDERING_TEACHERS_SPREADS = 1;
+
+/** Sacred Flame: how much harder, in percent, the player's cities press their religion on the cities near them. */
+export const SACRED_FLAME_PERCENT = 50;
+
+/** Steadfast Hearts: how much less hard, in percent, other players' religions press on the player's cities. */
+export const STEADFAST_HEARTS_PERCENT = 25;

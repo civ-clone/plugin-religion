@@ -32,6 +32,7 @@
     "@civ-clone/ui-map": "*",
     "@civ-clone/ui-platform": "*",
     "@civ-clone/ui-protocol": "*",
+    "@civ-clone/ui-widgets": "*",
     "@civ-clone/ui-worker-client": "*",
     "@dom111/element": "*",
     "i18next": "*"
