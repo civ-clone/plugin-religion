@@ -3,6 +3,7 @@ import {
   FIRST_FOUNDING_COST,
   FIRST_PANTHEON_COST,
   FOUNDING_PRESSURE,
+  MISSIONARY_FAITH_COST,
   MISSIONARY_SPREADS,
   NEXT_FOUNDING_COST,
   NEXT_PANTHEON_COST,
@@ -41,7 +42,10 @@ import {
   faithStores,
 } from '@civ-clone/base-yield-faith/FaithStore';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
+import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
+import Missionary from '../Missionary';
+import Unit from '@civ-clone/core-unit/Unit';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
@@ -50,14 +54,23 @@ import { majority } from '@civ-clone/core-religion/followers';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
+// The religion state of each game, by the game, for what reads it outside the rules: the data the client is sent.
+const states = new WeakMap<Game, ReligionState>();
+
+/** The religion state of `game`, once its rules are registered. */
+export const stateOf = (game: Game): ReligionState | null =>
+  states.get(game) ?? null;
+
 export class ReligionState {
   private _game: Game;
   private _offers = new WeakMap<Player, FoundingOffer>();
+  private _purchases = new WeakMap<City, FaithPurchase>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
 
   constructor(game: Game, turn: () => number) {
     this._game = game;
+    states.set(game, this);
     this._turn = turn;
   }
 
@@ -225,6 +238,70 @@ export class ReligionState {
   /** Whether `religion` holds `belief`. */
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean {
     return this.heldBeliefs().holds(religion, belief);
+  }
+
+  /**
+   * What `city` is offered to buy with its player's faith, if anything, as the same `FaithPurchase` for as long as its
+   *  item and cost stay the same: a Missionary, in a city following the religion its player founded, while they have
+   *  the faith.
+   */
+  purchase(city: City): FaithPurchase | null {
+    const player = city.player(),
+      religion = this.founded().byFounder(player);
+
+    if (
+      religion === null ||
+      city.destroyed() ||
+      this.majority(city) !== religion ||
+      this.store(player).value() < MISSIONARY_FAITH_COST
+    ) {
+      this._purchases.delete(city);
+
+      return null;
+    }
+
+    const known = this._purchases.get(city);
+
+    if (
+      known !== undefined &&
+      known.item() === Missionary &&
+      known.cost() === MISSIONARY_FAITH_COST
+    ) {
+      return known;
+    }
+
+    const purchase = new FaithPurchase(city, Missionary, MISSIONARY_FAITH_COST);
+
+    this._purchases.set(city, purchase);
+
+    return purchase;
+  }
+
+  /** The cities of `player`'s that can buy something with faith now. */
+  purchases(player: Player): FaithPurchase[] {
+    return this.cities(player)
+      .map((city) => this.purchase(city))
+      .filter((purchase): purchase is FaithPurchase => purchase !== null);
+  }
+
+  /**
+   * Buys `purchase` for `player`, if it's still the city's offer and the city is still theirs: spends the faith, and the
+   *  item is made in the city, as if built there. The unit made, or null.
+   */
+  buy(player: Player, purchase: FaithPurchase): Unit | null {
+    const city = purchase.city();
+
+    if (
+      city.player() !== player ||
+      this.purchase(city) !== purchase ||
+      !this.store(player).spend(purchase.cost())
+    ) {
+      return null;
+    }
+
+    this._purchases.delete(city);
+
+    return purchase.item().build(city, this._game.rules) as Unit;
   }
 
   /** What founding the next religion costs. */

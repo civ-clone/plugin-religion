@@ -1,4 +1,6 @@
 import Faith from '@civ-clone/base-yield-faith/Faith';
+import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
+import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import Missionary from '@civ-clone/religion/Missionary';
@@ -8,12 +10,38 @@ import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 
 // Religion's worker part, loaded in a game that has it:
-//  - a player who founds a religion or a pantheon from the page founds it, and the page is sent what changed;
+//  - a player who founds a religion or a pantheon, or buys with faith, from the page does, and the page is sent what
+//    changed;
 //  - Faith, Pantheon and Religion are concepts in the Civilopedia, linked to each other, and Faith and Religion to the
 //    Missionary;
 //  - another player's city shows its religion, as last seen, as the player's own cities do.
 contribute('@civ-clone/ui-religion', {
   actionHandlers: [
+    [
+      BuyWithFaith,
+      async (ctx, action, playerAction: BuyWithFaith): Promise<boolean> => {
+        // Only the offer the page was shown: the same item, at the same cost.
+        if (
+          action.item !== typeNameOf(playerAction.item()) ||
+          action.cost !== playerAction.cost() ||
+          !playerAction.buy()
+        ) {
+          console.warn(
+            `not bought with faith in ${String(action.id)}: ${String(
+              action.item
+            )} for ${String(action.cost)}`
+          );
+
+          return false;
+        }
+
+        // The player's faith, and the city, whose offer has changed: the unit itself is sent as any unit made is.
+        ctx.patches.player();
+        ctx.patches.city(playerAction.city());
+
+        return false;
+      },
+    ],
     [
       FoundReligion,
       async (ctx, action, playerAction: FoundReligion): Promise<boolean> => {

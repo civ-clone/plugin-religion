@@ -1,4 +1,5 @@
 import { CitySection } from '@civ-clone/ui-city/components/lib/citySections';
+import ConfirmationWindow from '@civ-clone/ui-component-window/ConfirmationWindow';
 import { beliefName } from './FoundPantheonAction';
 import { t } from 'i18next';
 
@@ -17,6 +18,29 @@ const religionName = (religion: string): string =>
 // The text is set as text, so i18next mustn't escape what it puts in it.
 const asText = { interpolation: { escapeValue: false } };
 
+// What the city can buy with faith, as `@civ-clone/religion` sends it with each of the player's cities
+//  (`faithPurchase`): the item by its class's name, and the cost.
+type CityFaithPurchase = { item: string; cost: number };
+
+// What the page sends to buy it: the action's name, the city's id, and the item and cost it was shown, which the
+//  worker matches to the city's offer standing now. An offer that has changed since isn't taken.
+declare global {
+  interface TransportPlayerActionMap {
+    BuyWithFaith: { id: string; item: string; cost: number };
+  }
+}
+
+const purchaseOf = (city: object): CityFaithPurchase | null => {
+  const purchase = (city as { faithPurchase?: unknown }).faithPurchase;
+
+  return typeof purchase === 'object' &&
+    purchase !== null &&
+    typeof (purchase as CityFaithPurchase).item === 'string' &&
+    typeof (purchase as CityFaithPurchase).cost === 'number'
+    ? (purchase as CityFaithPurchase)
+    : null;
+};
+
 const religionOf = (city: object): CityReligion | null => {
   const religion = (city as { religion?: unknown }).religion;
 
@@ -27,13 +51,14 @@ const religionOf = (city: object): CityReligion | null => {
 
 /**
  * The city screen's Religion section: what the city follows and the belief that religion holds, whether it is a holy
- *  city, and how many of its citizens follow each religion. A city no religion has reached has none.
+ *  city, how many of its citizens follow each religion, and a button to buy a Missionary with faith where it can. A city no
+ *  religion has reached has none.
  */
 export const cityReligionSection: CitySection = {
   column: 'yields',
   order: 70,
   title: () => t('City.religion.title'),
-  render: (city) => {
+  render: (city, context) => {
     const religion = religionOf(city);
 
     if (
@@ -92,6 +117,38 @@ export const cityReligionSection: CitySection = {
     });
 
     section.append(list);
+
+    // A button to buy what the city can with faith, which asks first, as it spends the faith: not in a rival's city.
+    const purchase = purchaseOf(city);
+
+    if (purchase !== null && !context.readOnly) {
+      const buy = document.createElement('button'),
+        item = t(`${purchase.item}.name`, { defaultValue: purchase.item });
+
+      buy.type = 'button';
+      buy.className = 'btn-secondary city-religion-buy';
+      buy.textContent = t('City.religion.buy', {
+        item,
+        cost: purchase.cost,
+        ...asText,
+      });
+      buy.addEventListener(
+        'click',
+        () =>
+          new ConfirmationWindow(
+            t('City.religion.buyTitle'),
+            t('City.religion.buyBody', { item, cost: purchase.cost }),
+            () =>
+              context.transport.send('action', {
+                name: 'BuyWithFaith',
+                id: city.id,
+                item: purchase.item,
+                cost: purchase.cost,
+              })
+          )
+      );
+      section.append(buy);
+    }
 
     return section;
   },

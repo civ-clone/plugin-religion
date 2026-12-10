@@ -42,6 +42,8 @@ const numbers_1 = require("./numbers");
 const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const BuildMissionary_1 = __importDefault(require("./Strategies/BuildMissionary"));
+const BuyMissionary_1 = __importDefault(require("./Strategies/BuyMissionary"));
+const BuyWithFaith_1 = __importDefault(require("@civ-clone/core-religion/BuyWithFaith"));
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
 const Destroyed_1 = __importDefault(require("@civ-clone/core-city/Rules/Destroyed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
@@ -122,6 +124,7 @@ const register = (game) => {
         new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
         new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
+        new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
     game.classes.register(Missionary_1.default, MissionarySpreads_1.default);
@@ -139,6 +142,11 @@ const register = (game) => {
     new Action_2.default('religion:player/action/found-pantheon', new Criterion_1.default((player) => state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
         new FoundPantheon_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null),
     ])), 
+    // Buying with faith: a Missionary, offered in each city following the religion the player founded, while they have
+    //  the faith.
+    new Action_2.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null), new Effect_1.default((player) => state
+        .purchases(player)
+        .map((purchase) => new BuyWithFaith_1.default(player, purchase, (buyer, bought) => state.buy(buyer, bought) !== null)))), 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
     new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
         new FoundReligion_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null),

@@ -14,6 +14,7 @@ import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
+import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
 import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
@@ -87,6 +88,8 @@ export default (scope: GameScope): void => {
     component: (action, { transport }) =>
       new FoundReligionAction(action, transport),
   });
+  // Bought from the city screen's Religion section, not from a panel.
+  scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(pluginArt, 'religion', {
     packs: ['civ1-pixelart'],

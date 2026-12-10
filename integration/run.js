@@ -150,6 +150,9 @@ const otherSets = plain.offeredFor
     }),
   ]);
 
+// The report without what isn't saved: the purchases made in this process, which a save doesn't count.
+const unsaved = ({ bought, ...saved }) => saved;
+
 const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
   ['unticked, a game has nothing of it', plain.present, NOTHING],
@@ -164,6 +167,16 @@ const checks = [
     [true, true],
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
+  [
+    'computer players who founded a religion buy Missionaries with faith, and only they',
+    [
+      religion.bought.length > 0,
+      religion.bought.every((player) =>
+        religion.founded.some(({ founder }) => founder === player)
+      ),
+    ],
+    [true, true],
+  ],
   [
     'each religion founded holds a belief, and no two the same',
     [
@@ -297,8 +310,8 @@ const checks = [
   ['a save made with it loads with it', loaded.failure, null],
   [
     'with its religions, faith, pressure and Missionaries as they were',
-    loaded.atLoad,
-    religion,
+    unsaved(loaded.atLoad),
+    unsaved(religion),
   ],
   [
     // A player born later (in a civil war, or a barbarian) has a store of their own.

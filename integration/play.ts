@@ -16,6 +16,24 @@ import SimpleAIClient from '@civ-clone/simple-ai-client/SimpleAIClient';
 import pluginSets from 'web-renderer/src/js/pluginSets';
 import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
+import { ReligionState } from '@civ-clone/religion/lib/state';
+
+// Each purchase with faith that went through, by its player: the page's and the computer players' alike.
+const bought: string[] = [],
+  buy = ReligionState.prototype.buy;
+
+ReligionState.prototype.buy = function (
+  this: ReligionState,
+  ...args: Parameters<ReligionState['buy']>
+): ReturnType<ReligionState['buy']> {
+  const unit = buy.apply(this, args);
+
+  if (unit !== null) {
+    bought.push(String(args[0].id()));
+  }
+
+  return unit;
+};
 
 const [scenario, file] = process.argv.slice(2) as [string, string],
   TURNS = Number(process.env.RELIGION_TURNS ?? 120),
@@ -326,6 +344,7 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       religion: typeNameOf(held.religion().religion()),
       belief: typeNameOf(held.belief()),
     })),
+    bought,
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),

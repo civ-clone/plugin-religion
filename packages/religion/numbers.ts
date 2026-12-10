@@ -45,8 +45,14 @@ export const HOLY_CITY_MULTIPLIER = 5;
 export const MISSIONARY_PRESSURE = 1000;
 export const MISSIONARY_SPREADS = 2;
 
-/** What a Missionary costs, in shields, as Settlers do: Civilization V buys it with faith (200), which this does not yet. */
+/** What a Missionary costs, in shields, as Settlers do. */
 export const MISSIONARY_COST = 30;
+
+/**
+ * What a Missionary costs bought with faith, in a city following its player's religion: Civilization V's is 200, but
+ *  faith comes slower here, a few a turn, where founding costs 200, so less.
+ */
+export const MISSIONARY_FAITH_COST = 60;
 
 /**
  * What founding a pantheon costs, the first in a game and how much more each one after: Civilization V's
