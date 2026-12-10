@@ -1,0 +1,252 @@
+import {
+  Action as UnitActionRule,
+  hasMovesLeft,
+} from '@civ-clone/core-unit/Rules/Action';
+import {
+  CITY_FAITH,
+  FOLLOWING_CITY_FAITH,
+  HOLY_CITY_MULTIPLIER,
+  MISSIONARY_COST,
+  MISSIONARY_PRESSURE,
+  MISSIONARY_SPREADS,
+  NEIGHBOUR_DISTANCE,
+  NEIGHBOUR_PRESSURE,
+} from './numbers';
+import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
+import BuildMissionary from './Strategies/BuildMissionary';
+import BuildRule from '@civ-clone/core-city-build/Rules/Build';
+import City from '@civ-clone/core-city/City';
+import CityYield from '@civ-clone/core-city/Rules/Yield';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import Faith from '@civ-clone/base-yield-faith/Faith';
+import FoundReligion from '@civ-clone/core-religion/FoundReligion';
+import FoundReligionNow from './Strategies/FoundReligionNow';
+import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import Game from '@civ-clone/core-game/Game';
+import IgnoresZoneOfControl from '@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl';
+import Missionary from './Missionary';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
+import Player from '@civ-clone/core-player/Player';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
+import Priority from '@civ-clone/core-rule/Priority';
+import PriorityRule from '@civ-clone/core-strategy/Rules/Priority';
+import ReligionState from './lib/state';
+import Spread from '@civ-clone/core-religion/Rules/Spread';
+import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
+import Strategy from '@civ-clone/core-strategy/Strategy';
+import Tile from '@civ-clone/core-world/Tile';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import Unit from '@civ-clone/core-unit/Unit';
+import UseMissionary from './Strategies/UseMissionary';
+import Yield from '@civ-clone/core-yield/Yield';
+import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
+import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
+import { unitYield } from '@civ-clone/core-unit/Rules/Yield';
+
+/** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
+export const STRATEGY_PRIORITY = 100;
+
+/** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
+export const register = (game: Game): void => {
+  const state = new ReligionState(game, () => game.turn.value()),
+    cityAt = (tile: Tile): City | null => game.cities.getByTile(tile),
+    // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
+    spreadableAt = (unit: Unit, tile: Tile): FoundedReligion | null => {
+      const city = cityAt(tile),
+        religion = state.founded().byFounder(unit.player());
+
+      return city === null ||
+        religion === null ||
+        state.majority(city) === religion
+        ? null
+        : religion;
+    },
+    strategies: Strategy[] = [
+      new FoundReligionNow(game.rules, state),
+      new BuildMissionary(
+        game.rules,
+        game.cities,
+        game.landMasses,
+        game.cityBuilds,
+        game.units,
+        state
+      ),
+      new UseMissionary(
+        game.rules,
+        game.cities,
+        game.landMasses,
+        game.pathFinders,
+        game.turn,
+        state
+      ),
+    ];
+
+  game.classes.register(Missionary, MissionarySpreads);
+  game.availableCityBuildItems.register(Missionary);
+
+  game.rules.register(
+    // Every city produces faith, and one following a religion more.
+    new CityYield(
+      'religion:city/yield/faith',
+      new Effect((): Yield => new Faith(CITY_FAITH, 'religion'))
+    ),
+    new CityYield(
+      'religion:city/yield/following-faith',
+      new Criterion((city: City): boolean => state.majority(city) !== null),
+      new Effect(
+        (): Yield => new Faith(FOLLOWING_CITY_FAITH, 'religion:following')
+      )
+    ),
+
+    // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
+    new PlayerActionRule(
+      'religion:player/action/found-religion',
+      new Criterion(
+        (player: Player): boolean => state.offerFor(player) !== null
+      ),
+      new Effect((player: Player): PlayerAction[] => [
+        new FoundReligion(
+          player,
+          state.offerFor(player)!,
+          state.foundingCost(),
+          (founder, religion) => state.found(founder, religion)
+        ),
+      ])
+    ),
+
+    // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
+    //  city harder, and on itself as well.
+    new TurnStart(
+      'religion:player/turn-start/pressure',
+      new Effect((player: Player): void => {
+        const sources = game.cities
+          .entries()
+          .filter((city) => !city.destroyed())
+          .map((city): [City, FoundedReligion | null] => [
+            city,
+            state.majority(city),
+          ])
+          .filter(
+            (source): source is [City, FoundedReligion] => source[1] !== null
+          );
+
+        state.cities(player).forEach((city) => {
+          // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
+          sources
+            .filter(
+              ([source, religion]) =>
+                (source !== city || religion.holyCity() === city) &&
+                source.tile().distanceFrom(city.tile()) <= NEIGHBOUR_DISTANCE
+            )
+            .forEach(([source, religion]) =>
+              state
+                .pressures()
+                .add(
+                  city,
+                  religion,
+                  NEIGHBOUR_PRESSURE *
+                    (religion.holyCity() === source ? HOLY_CITY_MULTIPLIER : 1)
+                )
+            );
+
+          // Against what it last followed: a city that grew or shrank since may have changed already.
+          state.refresh(city);
+        });
+      })
+    ),
+
+    // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
+    ...buildCost(Missionary, MISSIONARY_COST, 'religion:city/build-cost'),
+    ...unitYield(Missionary, 0, 1, 2, 1),
+    // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
+    //  charge one, and passes enemy units as they do.
+    ...unitTraits(
+      'religion:unit/trait',
+      Missionary,
+      NonCombatant,
+      IgnoresZoneOfControl
+    ),
+    new BuildRule(
+      'religion:city/build/missionary-needs-a-religion',
+      Missionary,
+      new Criterion(
+        (city: City, BuildItem: unknown): boolean => BuildItem === Missionary
+      ),
+      new Effect(
+        (city: City) =>
+          new Criterion(
+            (): boolean => state.founded().byFounder(city.player()) !== null
+          )
+      )
+    ),
+    // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't
+    //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
+    //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
+    new UnitActionRule(
+      'religion:unit/action/spread-religion',
+      hasMovesLeft,
+      new Criterion(
+        (unit: Unit, to: Tile, from: Tile): boolean =>
+          to === from || to.isNeighbourOf(from)
+      ),
+      new Criterion((unit: Unit): boolean => unit instanceof Missionary),
+      new Criterion(
+        (unit: Unit, to: Tile): boolean => spreadableAt(unit, to) !== null
+      ),
+      new Effect(
+        (unit: Unit, to: Tile, from: Tile): SpreadReligion =>
+          new SpreadReligion(
+            from,
+            to,
+            unit,
+            cityAt(to)!,
+            spreadableAt(unit, to)!,
+            game.rules
+          )
+      )
+    ),
+    new Spread(
+      'religion:unit/spread/missionary',
+      new Criterion((unit: Unit): boolean => unit instanceof Missionary),
+      new Effect((unit: Unit, city: City, religion: FoundedReligion): void => {
+        state.pressures().add(city, religion, MISSIONARY_PRESSURE);
+        state.refresh(city);
+
+        const spreads = game.extension(missionarySpreads),
+          used = spreads.forUnit(unit);
+
+        // A spread is the Missionary's turn.
+        unit.moves().set(0);
+
+        if (used.use() >= MISSIONARY_SPREADS) {
+          spreads.unregister(used);
+          unit.destroy();
+        }
+      })
+    ),
+
+    // The add-on's strategies come first, for the actions they handle: they are registered after the set's, which
+    //  would otherwise take every city's choice and every unit's turn before them.
+    ...strategies.map(
+      (strategy) =>
+        new PriorityRule(
+          `religion:strategy/priority/${strategy.constructor.name}`,
+          new Criterion(
+            (action: PlayerAction, candidate: Strategy): boolean =>
+              candidate === strategy
+          ),
+          new Effect((): Priority => new Priority(STRATEGY_PRIORITY))
+        )
+    )
+  );
+
+  game.strategies.register(...strategies);
+};
+
+// The plugin loader imports each package for this side effect.
+register(defaultGame);
+
+export default register;

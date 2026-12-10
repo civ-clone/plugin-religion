@@ -1,0 +1,145 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.register = exports.STRATEGY_PRIORITY = void 0;
+const Action_1 = require("@civ-clone/core-unit/Rules/Action");
+const numbers_1 = require("./numbers");
+const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
+const BuildMissionary_1 = __importDefault(require("./Strategies/BuildMissionary"));
+const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
+const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
+const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
+const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
+const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
+const FoundReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundReligion"));
+const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNow"));
+const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
+const Missionary_1 = __importDefault(require("./Missionary"));
+const NonCombatant_1 = __importDefault(require("@civ-clone/base-unit-trait-non-combatant/NonCombatant"));
+const Action_2 = __importDefault(require("@civ-clone/core-player/Rules/Action"));
+const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
+const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
+const state_1 = __importDefault(require("./lib/state"));
+const Spread_1 = __importDefault(require("@civ-clone/core-religion/Rules/Spread"));
+const SpreadReligion_1 = __importDefault(require("@civ-clone/core-religion/SpreadReligion"));
+const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
+const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
+const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
+const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
+const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
+const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
+/** Where the add-on's strategies come among a computer player's: before the set's, for the actions they handle. */
+exports.STRATEGY_PRIORITY = 100;
+/** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
+const register = (game) => {
+    const state = new state_1.default(game, () => game.turn.value()), cityAt = (tile) => game.cities.getByTile(tile), 
+    // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
+    spreadableAt = (unit, tile) => {
+        const city = cityAt(tile), religion = state.founded().byFounder(unit.player());
+        return city === null ||
+            religion === null ||
+            state.majority(city) === religion
+            ? null
+            : religion;
+    }, strategies = [
+        new FoundReligionNow_1.default(game.rules, state),
+        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
+        new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
+    ];
+    game.classes.register(Missionary_1.default, MissionarySpreads_1.default);
+    game.availableCityBuildItems.register(Missionary_1.default);
+    game.rules.register(
+    // Every city produces faith, and one following a religion more.
+    new Yield_1.default('religion:city/yield/faith', new Effect_1.default(() => new Faith_1.default(numbers_1.CITY_FAITH, 'religion'))), new Yield_1.default('religion:city/yield/following-faith', new Criterion_1.default((city) => state.majority(city) !== null), new Effect_1.default(() => new Faith_1.default(numbers_1.FOLLOWING_CITY_FAITH, 'religion:following'))), 
+    // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
+    new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
+        new FoundReligion_1.default(player, state.offerFor(player), state.foundingCost(), (founder, religion) => state.found(founder, religion)),
+    ])), 
+    // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
+    //  city harder, and on itself as well.
+    new TurnStart_1.default('religion:player/turn-start/pressure', new Effect_1.default((player) => {
+        const sources = game.cities
+            .entries()
+            .filter((city) => !city.destroyed())
+            .map((city) => [
+            city,
+            state.majority(city),
+        ])
+            .filter((source) => source[1] !== null);
+        state.cities(player).forEach((city) => {
+            // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
+            sources
+                .filter(([source, religion]) => (source !== city || religion.holyCity() === city) &&
+                source.tile().distanceFrom(city.tile()) <= numbers_1.NEIGHBOUR_DISTANCE)
+                .forEach(([source, religion]) => state
+                .pressures()
+                .add(city, religion, numbers_1.NEIGHBOUR_PRESSURE *
+                (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1)));
+            // Against what it last followed: a city that grew or shrank since may have changed already.
+            state.refresh(city);
+        });
+    })), 
+    // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
+    ...(0, BuildCost_1.buildCost)(Missionary_1.default, numbers_1.MISSIONARY_COST, 'religion:city/build-cost'), ...(0, Yield_2.unitYield)(Missionary_1.default, 0, 1, 2, 1), 
+    // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
+    //  charge one, and passes enemy units as they do.
+    ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
+    // From the city's tile or one beside it, as Civilization V's spreads from the city's lands: a Missionary can't
+    //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
+    //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
+    new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, to, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {
+        state.pressures().add(city, religion, numbers_1.MISSIONARY_PRESSURE);
+        state.refresh(city);
+        const spreads = game.extension(MissionarySpreads_1.missionarySpreads), used = spreads.forUnit(unit);
+        // A spread is the Missionary's turn.
+        unit.moves().set(0);
+        if (used.use() >= numbers_1.MISSIONARY_SPREADS) {
+            spreads.unregister(used);
+            unit.destroy();
+        }
+    })), 
+    // The add-on's strategies come first, for the actions they handle: they are registered after the set's, which
+    //  would otherwise take every city's choice and every unit's turn before them.
+    ...strategies.map((strategy) => new Priority_2.default(`religion:strategy/priority/${strategy.constructor.name}`, new Criterion_1.default((action, candidate) => candidate === strategy), new Effect_1.default(() => new Priority_1.default(exports.STRATEGY_PRIORITY)))));
+    game.strategies.register(...strategies);
+};
+exports.register = register;
+// The plugin loader imports each package for this side effect.
+(0, exports.register)(defaultGame_1.defaultGame);
+exports.default = exports.register;
+//# sourceMappingURL=registerRules.js.map

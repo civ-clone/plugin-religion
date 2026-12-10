@@ -1,0 +1,42 @@
+"use strict";
+// The numbers of the tickable religion: a Civilization V-shaped reading of the core (civ-clone/web-renderer#1825).
+//  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
+//  it, it says so. Which of these stay is for play to show.
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+/**
+ * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
+ *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
+ */
+exports.CITY_FAITH = 3;
+/** The faith a city following any religion produces besides: the first benefit, standing in for beliefs. */
+exports.FOLLOWING_CITY_FAITH = 1;
+/**
+ * What founding the first religion costs, and how much more each one after: Civilization V's Great Prophet's
+ *  (RELIGION_MIN_FAITH_FIRST_PROPHET 200, RELIGION_FAITH_DELTA_NEXT_PROPHET 100), spent at once to found, as no
+ *  Prophet is born here.
+ */
+exports.FIRST_FOUNDING_COST = 200;
+exports.NEXT_FOUNDING_COST = 100;
+/**
+ * How many religions a game can have: half the players, and one more, as Civilization V's world sizes come to (2 for a
+ *  duel to 7 for a huge world).
+ */
+const maxReligions = (players) => Math.floor(players / 2) + 1;
+exports.maxReligions = maxReligions;
+/** The pressure of no religion, for each citizen (RELIGION_ATHEISM_PRESSURE_PER_POP). */
+exports.PRESSURE_PER_CITIZEN = 1000;
+/** A new religion's pressure on its holy city (RELIGION_INITIAL_FOUNDING_CITY_PRESSURE), beyond all there before. */
+exports.FOUNDING_PRESSURE = 5000;
+/** What a city following a religion presses on each city near it a turn (the standard speed's 60)... */
+exports.NEIGHBOUR_PRESSURE = 60;
+/** ...how near (RELIGION_ADJACENT_CITY_DISTANCE)... */
+exports.NEIGHBOUR_DISTANCE = 10;
+/** ...and how many times as hard a religion's holy city presses (RELIGION_PER_TURN_FOUNDING_CITY_PRESSURE). */
+exports.HOLY_CITY_MULTIPLIER = 5;
+/** What a Missionary's spreading presses on a city (its ReligiousStrength), and how many times it can (ReligionSpreads). */
+exports.MISSIONARY_PRESSURE = 1000;
+exports.MISSIONARY_SPREADS = 2;
+/** What a Missionary costs, in shields, as Settlers do: Civilization V buys it with faith (200), which this does not yet. */
+exports.MISSIONARY_COST = 30;
+//# sourceMappingURL=numbers.js.map

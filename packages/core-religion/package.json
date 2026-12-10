@@ -1,0 +1,23 @@
+{
+  "name": "@civ-clone/core-religion",
+  "version": "0.1.0",
+  "description": "Religion's shared concepts for civ-clone: religions, who founded them, their pressure on cities and who follows them, and the actions that found and spread them. No numbers: a rules package brings those.",
+  "repository": "git@github.com:civ-clone/plugin-religion.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "peerDependencies": {
+    "@civ-clone/core-city": "^0.1.27",
+    "@civ-clone/core-data-object": "^0.1.20",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-registry": "^0.1.6",
+    "@civ-clone/core-rule": "^0.1.11",
+    "@civ-clone/core-unit": "^0.1.33",
+    "@civ-clone/core-world": "^0.1.26"
+  }
+}

@@ -1,0 +1,334 @@
+#!/usr/bin/env node
+// Plays Religion in a checkout of civ-clone/web-renderer, as a player who installs it would (#1825):
+//
+//   node integration/run.js <web-renderer checkout>
+//
+// It copies each of `packages/*` into the checkout's `node_modules/@civ-clone/`, regenerates the checkout's plugin list, so the add-on is found as any installed one is, and plays each scenario of
+// `play.ts` as a process of its own. The checkout must be installed (`pnpm install`); nothing of it is committed.
+
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const webRenderer = path.resolve(process.argv[2] ?? '');
+
+if (!fs.existsSync(path.join(webRenderer, 'buildPluginList.js'))) {
+  process.stderr.write(
+    'usage: node integration/run.js <web-renderer checkout>\n'
+  );
+  process.exit(2);
+}
+
+const here = path.resolve(__dirname, '..'),
+  PACKAGES = fs
+    .readdirSync(path.join(here, 'packages'))
+    .filter((name) =>
+      fs.existsSync(path.join(here, 'packages', name, 'package.json'))
+    ),
+  installedIn = (name) =>
+    path.join(webRenderer, 'node_modules', '@civ-clone', name),
+  installed = installedIn('religion');
+
+// Real directories, not links: their imports must resolve from the checkout's `node_modules`, so the game has one
+//  copy of each engine and UI package.
+// Each run's copy is the packages as they are now: a file an earlier run copied that they no longer have (a compiled
+//  `page.js` since dropped) is taken out, file by file, or the build would take it.
+const filesIn = (directory) =>
+  fs.existsSync(directory)
+    ? fs
+        .readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+          path.relative(directory, path.join(entry.parentPath, entry.name))
+        )
+    : [];
+
+PACKAGES.forEach((name) => {
+  // A link (an installed release, or a linked checkout) would be written through, into whatever it points at.
+  if (
+    fs.existsSync(installedIn(name)) &&
+    fs.lstatSync(installedIn(name)).isSymbolicLink()
+  ) {
+    process.stderr.write(
+      `${installedIn(
+        name
+      )} is a link: install the checkout's packages over it by hand, or use another checkout.\n`
+    );
+    process.exit(2);
+  }
+
+  const source = path.join(here, 'packages', name),
+    target = installedIn(name),
+    copied = (file) => !file.split(path.sep).includes('tests'),
+    wanted = new Set(filesIn(source).filter(copied));
+
+  filesIn(target)
+    .filter((file) => !wanted.has(file))
+    .forEach((file) => fs.unlinkSync(path.join(target, file)));
+
+  wanted.forEach((file) => {
+    fs.mkdirSync(path.dirname(path.join(target, file)), { recursive: true });
+    fs.copyFileSync(path.join(source, file), path.join(target, file));
+  });
+});
+
+['buildPluginList.js', 'buildTranslationList.js'].forEach((script) =>
+  execFileSync(process.execPath, [script], {
+    cwd: webRenderer,
+    stdio: 'ignore',
+  })
+);
+
+// A UI package imports only what web-renderer's packages export, each as a peer (its own suite, which checks every
+//  installed outside UI package), and the packages' ranges match the checkout's.
+const packagesCheck = (() => {
+  try {
+    return execFileSync('npm', ['run', '--silent', 'test:packages'], {
+      cwd: webRenderer,
+      encoding: 'utf8',
+    });
+  } catch (error) {
+    return (error.stdout || '') + (error.stderr || '');
+  }
+})();
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'religion-')),
+  bundle = path.join(directory, 'play.js');
+
+// Beside the installed package, so that the driver's imports resolve from the checkout, as the plugin's do: one copy
+//  of each module.
+const driver = path.join(installed, '.integration', 'play.ts');
+
+fs.mkdirSync(path.dirname(driver), { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'play.ts'), driver);
+
+require(path.join(webRenderer, 'node_modules', 'esbuild')).buildSync({
+  entryPoints: [driver],
+  bundle: true,
+  keepNames: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node18',
+  outfile: bundle,
+  logLevel: 'error',
+  alias: { 'web-renderer': webRenderer },
+});
+
+const play = (scenario, file, env = {}) => {
+  const output = execFileSync(process.execPath, [bundle, scenario, file], {
+    cwd: webRenderer,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...env },
+  });
+
+  return JSON.parse(output.trim().split('\n').slice(-1)[0]);
+};
+
+const plainFile = path.join(directory, 'plain.json'),
+  tickedFile = path.join(directory, 'ticked.json'),
+  plain = play('plain', plainFile),
+  ticked = play('ticked', tickedFile),
+  loaded = play('load', tickedFile),
+  loadedPlain = play('load', plainFile),
+  missing = play('load-missing', tickedFile),
+  missingPlain = play('load-missing', plainFile);
+
+const NOTHING = { missionary: false, rules: 0 },
+  { religion } = ticked,
+  founders = religion.founded.map(({ founder }) => founder);
+
+// Every other set the add-on is offered for, played with it ticked: "addable to any rules". Its classes meeting
+//  another set's of the same name would throw as they registered.
+const otherSets = plain.offeredFor
+  .filter((set) => set !== ticked.set)
+  .map((set) => [
+    set,
+    play('ticked', path.join(directory, `${set}.json`), {
+      RELIGION_SET: set,
+    }),
+  ]);
+
+const checks = [
+  ['the add-on is offered', plain.offered.includes('religion'), true],
+  ['unticked, a game has nothing of it', plain.present, NOTHING],
+  [
+    'and saves nothing of it',
+    [plain.addOns, plain.inManifest, plain.saved],
+    [null, null, []],
+  ],
+  [
+    'ticked, its unit and rules are in the game',
+    [ticked.present.missionary, ticked.present.rules > 0],
+    [true, true],
+  ],
+  // Faith gathered, held or spent: a store made and never added to has none.
+  [
+    'every player with a store gathers faith: each has some, or has spent it founding',
+    Object.entries(religion.faith)
+      .filter(
+        ([id, faith]) =>
+          faith === 0 && !religion.founded.some(({ founder }) => founder === id)
+      )
+      .map(([id]) => id),
+    [],
+  ],
+  [
+    'computer players found religions, each one, each a different religion, in a city of their own',
+    [
+      ticked.counted.foreignHolyCities,
+      religion.founded.length > 0,
+      new Set(founders).size === founders.length,
+      new Set(religion.founded.map(({ religion }) => religion)).size ===
+        religion.founded.length,
+    ],
+    [0, true, true, true],
+  ],
+  [
+    'no more religions than half the players and one',
+    // Counted as each was founded, so by the seats, unless a player had fallen by then.
+    religion.founded.length <= Math.floor(ticked.seats / 2) + 1,
+    true,
+  ],
+  // Not that it keeps it: a holy city can be won over later, as in Civilization V.
+  [
+    'each holy city follows its religion as it is founded',
+    ticked.counted.unconverted,
+    [],
+  ],
+  [
+    'religions spread from city to city: more cities follow one than were founded in',
+    Object.values(ticked.majorities).filter((name) => name !== null).length >
+      religion.founded.length,
+    true,
+  ],
+  [
+    'computer players build Missionaries and spread with them, each spread its own religion, at its strength, and one a page could ask for',
+    [
+      ticked.counted.spreads > 0,
+      ticked.counted.misspread,
+      ticked.counted.unaskable,
+    ],
+    [true, 0, 0],
+  ],
+  [
+    'a Missionary spreads twice at most, and is used up by its second',
+    ticked.counted.overspent,
+    0,
+  ],
+  [
+    'cities are won over by their neighbours, and each change of religion is told to the rules',
+    [ticked.counted.byNeighbours > 0, ticked.counted.majorityChanges > 0],
+    [true, true],
+  ],
+  [
+    'its save names the add-on and holds its state',
+    [
+      ticked.addOns,
+      ticked.inManifest !== null,
+      [
+        'base-yield-faith:stores',
+        'core-religion:founded',
+        'core-religion:pressure',
+        'core-religion:majorities',
+        // Only while a Missionary has one spread left: an empty registry isn't saved.
+        ...(religion.spreadsUsed.length > 0
+          ? ['religion:missionary-spreads']
+          : []),
+      ].every((name) => ticked.saved.includes(name)),
+    ],
+    [['religion'], true, true],
+  ],
+  [
+    'whose imports of the renderer are of what it exports, as peers',
+    /^PASS packages/m.test(packagesCheck) ||
+      packagesCheck.trim().split('\n').slice(-12).join('\n'),
+    true,
+  ],
+  [
+    'no worker errors',
+    [plain.workerErrors, ticked.workerErrors, loaded.workerErrors],
+    [[], [], []],
+  ],
+  [
+    "no Missionary fails to act or uses up a computer player's turn",
+    [...ticked.aiFailures, ...loaded.aiFailures].filter((failure) =>
+      failure.endsWith(' Missionary')
+    ),
+    [],
+  ],
+  ['a save made with it loads with it', loaded.failure, null],
+  [
+    'with its religions, faith, pressure and Missionaries as they were',
+    loaded.atLoad,
+    religion,
+  ],
+  [
+    // A player born later (in a civil war, or a barbarian) has a store of their own.
+    'and plays on for five turns: the same religions, one store a player, and each change of religion told from what the city followed',
+    [
+      loaded.playedOn,
+      loaded.later.founded.slice(0, religion.founded.length),
+      Object.keys(religion.faith).every((id) => id in loaded.later.faith),
+      Object.values(loaded.later.stores).every((count) => count === 1),
+      loaded.retold,
+    ],
+    [true, religion.founded, true, true, 0],
+  ],
+  [
+    'it is offered for other sets too, and they are played',
+    otherSets.length > 0,
+    true,
+  ],
+  ...otherSets.map(([set, report]) => [
+    `on ${set} too, religions are founded and spread, with no worker errors`,
+    [
+      report.present.missionary,
+      report.religion.founded.length > 0,
+      // A city won over outside a holy city, by neighbours or a Missionary, at some point: which of them, and whether
+      //  it still follows at the end, is the game's luck in one this long.
+      report.counted.byNeighbours + report.counted.spreads > 0,
+      report.counted.misspread,
+      report.workerErrors,
+    ],
+    [true, true, true, 0, []],
+  ]),
+  [
+    'a save made with it is refused without it',
+    typeof missing.failure === 'string',
+    true,
+  ],
+  [
+    'a save made without it is unaffected, with it installed or not',
+    [loadedPlain.failure, loadedPlain.present, missingPlain.failure],
+    [null, NOTHING, null],
+  ],
+];
+
+let failed = 0;
+
+checks.forEach(([label, actual, expected]) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+
+  failed += ok ? 0 : 1;
+
+  process.stdout.write(
+    `${ok ? '  ok  ' : '  FAIL'} ${label}${
+      ok
+        ? ''
+        : `: ${JSON.stringify(actual)} (expected ${JSON.stringify(expected)})`
+    }\n`
+  );
+});
+
+process.stdout.write(
+  `\n${failed === 0 ? 'PASS' : 'FAIL'} religion in web-renderer (${
+    checks.length - failed
+  }/${checks.length}; ${religion.founded
+    .map(({ religion }) => religion)
+    .join(', ')}; ${ticked.counted.spreads} spreads; ${
+    Object.values(ticked.majorities).filter((name) => name !== null).length
+  } of ${Object.keys(ticked.majorities).length} cities following)\n`
+);
+process.exit(failed === 0 ? 0 : 1);

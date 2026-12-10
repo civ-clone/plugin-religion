@@ -1,0 +1,58 @@
+# plugin-religion
+
+Religion for [civ-clone](https://civ.one), as a plugin in a repository of its own (civ-clone/web-renderer#1825). It
+follows the pattern of civ-clone/plugin-skeleton.
+
+As an add-on ticked in New Game's Rules section, for any set, it adds:
+
+- **Faith,** a yield every city produces, gathered into each player's store;
+- **founding:** a player with enough faith founds one of the world's religions, which converts their first city, its
+  holy city;
+- **spreading:** each turn, every city following a religion presses it on the cities near it, and a holy city presses
+  harder. A city follows the religion its citizens mostly follow;
+- **the Missionary,** a unit its player can build once they have founded a religion. It spreads that religion to a
+  city it stands in or beside, twice;
+- **a first benefit:** a city following any religion produces more faith;
+- **strategies** with which computer players found, build Missionaries and use them;
+- **saved state:** faith, religions, pressure and Missionaries' spreads, each in a `defineExtension` registry, saved and
+  loaded with the game.
+
+Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in
+[`packages/religion/numbers.ts`](packages/religion/numbers.ts), which says where each comes from and where it
+simplifies. Beliefs, pantheons, Great Prophets, Inquisitors, faith purchases and religious buildings are still to come.
+
+## Packages
+
+| Package                                                          | What it is                                                                                  |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [`@civ-clone/core-religion`](packages/core-religion)             | Religions, founded religions, pressure on cities and who follows what: no rules of its own. |
+| [`@civ-clone/base-religion-world`](packages/base-religion-world) | The world's religions, from Buddhism to Zoroastrianism.                                     |
+| [`@civ-clone/base-yield-faith`](packages/base-yield-faith)       | Faith, and each player's store of it.                                                       |
+| [`@civ-clone/religion`](packages/religion)                       | The add-on: the rules above, the Missionary and the strategies.                             |
+
+The engine packages it builds on are peer dependencies, so a game has one copy of each.
+
+## Building and testing
+
+```bash
+pnpm install --config.minimum-release-age=0
+npm run build
+npm test
+```
+
+`npm test` runs the packages' own tests. The proof is played in a checkout of civ-clone/web-renderer, installed with
+`pnpm install`:
+
+```bash
+node integration/run.js ../web-renderer
+```
+
+It installs the packages there as any installed plugin is found, and plays four-player games of 120 turns:
+
+- unticked, a game has nothing of it;
+- ticked, on each set, computer players found different religions, which spread from city to city and by
+  Missionaries;
+- a save made with it loads with its religions, faith, pressure and Missionaries as they were, and plays on;
+- such a save is refused without it, and a save made without it is unaffected.
+
+Nothing in the checkout is committed.
