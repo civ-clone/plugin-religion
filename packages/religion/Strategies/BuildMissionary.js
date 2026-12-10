@@ -1,0 +1,51 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.BuildMissionary = void 0;
+const CityBuild_1 = __importDefault(require("@civ-clone/core-city-build/CityBuild"));
+const Missionary_1 = __importDefault(require("../Missionary"));
+// How many Missionaries a computer player keeps, built and building.
+const MISSIONARIES_AT_ONCE = 2;
+const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
+/**
+ * A computer player who has founded a religion keeps two Missionaries: a city with a unit in it builds one when the
+ *  player has fewer, counting those being built. The cheap checks come first, and what the city can build, which asks the rules,
+ *  last.
+ */
+class BuildMissionary extends Strategy_1.default {
+    constructor(ruleRegistry, cities, cityBuilds, units, state) {
+        super(ruleRegistry);
+        this._cities = cities;
+        this._cityBuilds = cityBuilds;
+        this._state = state;
+        this._units = units;
+    }
+    handles(action) {
+        if (!(action.value() instanceof CityBuild_1.default)) {
+            return false;
+        }
+        const player = action.player(), cityBuild = action.value();
+        return (this._state.founded().byFounder(player) !== null &&
+            this._units.getByTile(cityBuild.city().tile()).length > 0 &&
+            this._units
+                .getByPlayer(player)
+                .filter((unit) => unit instanceof Missionary_1.default && !unit.destroyed()).length +
+                this._cities
+                    .getByPlayer(player)
+                    .filter((city) => { var _a; return ((_a = this._cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) === Missionary_1.default; }).length <
+                MISSIONARIES_AT_ONCE &&
+            cityBuild.available().some((item) => item.item() === Missionary_1.default));
+    }
+    attempt(action) {
+        if (!this.handles(action)) {
+            return false;
+        }
+        action.value().build(Missionary_1.default);
+        return true;
+    }
+}
+exports.BuildMissionary = BuildMissionary;
+exports.default = BuildMissionary;
+//# sourceMappingURL=BuildMissionary.js.map

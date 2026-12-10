@@ -1,0 +1,375 @@
+// One game, as a worker plays it, for `run.js`: a set with Religion installed, through the worker's own receivers as
+//  the page drives them. Each scenario is a process of its own, as each game is a worker: plugins can't be unloaded.
+//
+//   plain <file>         the add-on installed and not ticked: play, save
+//   ticked <file>        ticked: play, save
+//   load <file>          load <file>, play on, report
+//   load-missing <file>  load <file> in a worker that doesn't have the add-on
+//
+// RELIGION_SET names the set (the default's otherwise), RELIGION_TURNS how long to play.
+import { readFileSync, writeFileSync } from 'fs';
+import Game from '@civ-clone/ui-worker-client/Game';
+import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import { instance as engine } from '@civ-clone/core-engine/Engine';
+import { extensionNamed } from '@civ-clone/core-game/Extension';
+import pluginSets from 'web-renderer/src/js/pluginSets';
+import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
+import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
+
+const [scenario, file] = process.argv.slice(2) as [string, string],
+  TURNS = Number(process.env.RELIGION_TURNS ?? 120),
+  SET = process.env.RELIGION_SET ?? pluginSets.default;
+
+let turns = 0;
+
+// What happened, counted once the add-on is in the game: importing it any sooner would put its rules in a game that
+//  doesn't have it.
+const counted = {
+  spreads: 0,
+  majorityChanges: 0,
+  // Spreads that didn't add exactly the Missionary's pressure for its own player's religion to the city it stood in.
+  misspread: 0,
+  // Religions whose holy city didn't follow them as they were founded.
+  unconverted: [] as string[],
+};
+
+const count = async (): Promise<void> => {
+  const { SpreadReligion } = await import(
+      '@civ-clone/core-religion/SpreadReligion'
+    ),
+    { MISSIONARY_PRESSURE, PRESSURE_PER_CITIZEN } = await import(
+      '@civ-clone/religion/numbers'
+    ),
+    { majority } = await import('@civ-clone/core-religion/followers'),
+    { default: MajorityChanged } = await import(
+      '@civ-clone/core-religion/Rules/MajorityChanged'
+    ),
+    { default: Effect } = await import('@civ-clone/core-rule/Effect'),
+    { default: Founded } = await import(
+      '@civ-clone/core-religion/Rules/Founded'
+    ),
+    perform = SpreadReligion.prototype.perform;
+
+  defaultGame.rules.register(
+    new Founded(
+      'religion-integration:religion/founded/converted',
+      new Effect((founded: any): void => {
+        const holyCity = founded.holyCity();
+
+        if (
+          majority(
+            registry('core-religion:pressure').filter(
+              (pressure) => pressure.city() === holyCity
+            ),
+            defaultGame.cityGrowth.getByCity(holyCity).size(),
+            PRESSURE_PER_CITIZEN
+          ) !== founded
+        ) {
+          counted.unconverted.push(typeNameOf(founded.religion()));
+        }
+      })
+    ),
+    new MajorityChanged(
+      'religion-integration:city/majority-changed/count',
+      new Effect((): void => {
+        counted.majorityChanges++;
+      })
+    )
+  );
+
+  SpreadReligion.prototype.perform = function (
+    this: typeof SpreadReligion.prototype
+  ) {
+    const city = this.city(),
+      religion = this.religion(),
+      before = pressureOn(city, religion);
+
+    perform.call(this);
+
+    counted.spreads++;
+
+    if (
+      religion.founder() !== this.unit().player() ||
+      pressureOn(city, religion) - before !== MISSIONARY_PRESSURE
+    ) {
+      counted.misspread++;
+    }
+  };
+};
+
+engine.on('turn:start', (): void => {
+  turns++;
+});
+
+const registry = (name: string): any[] => {
+  const handle = extensionNamed(name);
+
+  return handle === null
+    ? []
+    : (defaultGame.extension(handle) as any).entries();
+};
+
+const pressureOn = (city: any, religion: any): number =>
+  registry('core-religion:pressure')
+    .filter(
+      (pressure) => pressure.city() === city && pressure.religion() === religion
+    )
+    .reduce((sum, pressure) => sum + pressure.value(), 0);
+
+const receivers = new Map<string, (data: any, meta?: any) => void>(),
+  sent: { channel: string; data: any }[] = [],
+  replies: { channel: string; data: any; id: number }[] = [],
+  transport: any = {
+    receive: (channel: string, handler: (data: any) => void) => {
+      receivers.set(channel, handler);
+
+      return () => {};
+    },
+    receiveOnce: () => () => {},
+    reply: (channel: string, data: any, id: number) => {
+      replies.push({ channel, data, id });
+    },
+    request: () => new Promise(() => {}),
+    send: (channel: string, data: any) => {
+      sent.push({ channel, data });
+    },
+  },
+  until = async (done: () => boolean, tries = 60000): Promise<boolean> => {
+    for (let i = 0; i < tries; i++) {
+      if (done()) {
+        return true;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+
+    return false;
+  },
+  ask = async (channel: string, data: unknown): Promise<any> => {
+    const id = 1000 + replies.length + sent.length;
+
+    receivers.get(channel)!(data, { id });
+
+    let answered: { data: any } | undefined, refused: any;
+
+    await until(() => {
+      answered = replies.find((candidate) => candidate.id === id);
+      refused = sent.find(
+        (candidate) =>
+          candidate.channel === 'requestFailed' && candidate.data?.id === id
+      );
+
+      return answered !== undefined || refused !== undefined;
+    });
+
+    if (answered === undefined) {
+      throw new Error(refused?.data?.message ?? `${channel} wasn't answered`);
+    }
+
+    return answered.data;
+  },
+  saved = (): any => {
+    receivers.get('save')!({ name: 'religion' });
+
+    const message = [...sent]
+      .reverse()
+      .find(({ channel }) => channel === 'saveGame');
+
+    return message ? JSON.parse(message.data.data) : null;
+  },
+  loadFinished = (): boolean =>
+    sent.some(
+      ({ channel, data }) =>
+        channel === 'loadFailed' ||
+        (channel === 'notification' &&
+          typeof data === 'string' &&
+          data.startsWith('loaded'))
+    ),
+  loadFailure = (): string | null =>
+    sent.find(({ channel }) => channel === 'loadFailed')?.data?.message ?? null,
+  // What of the plugin is in this game.
+  present = () => ({
+    missionary: defaultGame.availableCityBuildItems
+      .entries()
+      .some((Item) => typeNameOf(Item) === 'Missionary'),
+    rules: defaultGame.rules
+      .entries()
+      .filter((rule) => /^(religion|base-yield-faith):/.test(rule.id() ?? ''))
+      .length,
+  }),
+  // The game's religion, as plain data: what a load must bring back as it was.
+  religion = () => ({
+    faith: Object.fromEntries(
+      registry('base-yield-faith:stores').map((store) => [
+        String(store.player().id()),
+        store.value(),
+      ])
+    ),
+    founded: registry('core-religion:founded').map((founded) => ({
+      religion: typeNameOf(founded.religion()),
+      founder: String(founded.founder().id()),
+      holyCity: String(founded.holyCity().id()),
+      turn: founded.turn(),
+    })),
+    pressures: registry('core-religion:pressure')
+      .map(
+        (pressure) =>
+          `${pressure.city().id()} ${typeNameOf(
+            pressure.religion().religion()
+          )} ${pressure.value()}`
+      )
+      .sort(),
+    missionaries: defaultGame.units
+      .entries()
+      .filter(
+        (unit) =>
+          typeNameOf(unit.constructor as never) === 'Missionary' &&
+          !unit.destroyed()
+      )
+      .map((unit) => String(unit.id()))
+      .sort(),
+    spreadsUsed: registry('religion:missionary-spreads').map((spreads) =>
+      spreads.used()
+    ),
+  }),
+  // Each city's religion, by the add-on's own reckoning, once it's in the game.
+  majorities = async (): Promise<{ [city: string]: string | null }> => {
+    const { majority } = await import('@civ-clone/core-religion/followers'),
+      { PRESSURE_PER_CITIZEN } = await import('@civ-clone/religion/numbers'),
+      pressures = registry('core-religion:pressure');
+
+    return Object.fromEntries(
+      defaultGame.cities.entries().map((city) => {
+        const followed = majority(
+          pressures.filter((pressure) => pressure.city() === city),
+          defaultGame.cityGrowth.getByCity(city).size(),
+          PRESSURE_PER_CITIZEN
+        );
+
+        return [
+          String(city.id()),
+          followed === null ? null : typeNameOf(followed.religion()),
+        ];
+      })
+    );
+  },
+  report = (what: object): void => {
+    process.stdout.write(`\n${JSON.stringify(what)}\n`);
+    process.exit(0);
+  },
+  workerErrors = () =>
+    sent
+      .filter(({ channel }) => channel === 'workerError')
+      .map(({ data }) => data);
+
+console.error = () => {};
+console.warn = () => {};
+
+const withoutReligion = {
+  ...pluginSets,
+  addOns: pluginSets.addOns.filter(({ id }) => id !== 'religion'),
+};
+
+new Game(
+  transport,
+  pluginsFrom(
+    (scenario === 'load-missing' ? withoutReligion : pluginSets) as never
+  )
+);
+
+(async (): Promise<void> => {
+  receivers.get('setOption')!({ name: 'automateLocalPlayer', value: true });
+
+  if (scenario === 'plain' || scenario === 'ticked') {
+    const offered = await ask('pluginSets', []);
+
+    if (scenario === 'ticked') {
+      await ask('choosePluginSet', { id: SET, addOns: ['religion'] });
+      await count();
+    }
+
+    Object.entries({
+      width: 40,
+      // Even, as a staggered isometric world (the Civ2 sets') must be to wrap north to south.
+      height: 26,
+      difficulty: 'Chieftain',
+      seats: [
+        { kind: 'human' },
+        { kind: 'computer' },
+        { kind: 'computer' },
+        { kind: 'computer' },
+      ],
+    }).forEach(([option, value]) =>
+      receivers.get('setOption')!({ name: option, value })
+    );
+
+    receivers.get('start')!(null);
+
+    if (!(await until(() => turns >= TURNS))) {
+      throw new Error(
+        `the game never reached turn ${TURNS}: ${JSON.stringify(
+          workerErrors()
+        )}`
+      );
+    }
+
+    const written = saved();
+
+    writeFileSync(file, JSON.stringify(written));
+
+    report({
+      offered: (offered.addOns ?? []).map(({ id }: { id: string }) => id),
+      offeredFor:
+        pluginSets.addOns.find(({ id }) => id === 'religion')?.sets ?? [],
+      set: SET,
+      present: present(),
+      religion: religion(),
+      majorities: scenario === 'ticked' ? await majorities() : {},
+      counted,
+      players: defaultGame.players
+        .entries()
+        .filter((player) => defaultGame.cities.getByPlayer(player).length > 0)
+        .length,
+      addOns: written.addOns ?? null,
+      inManifest: written.engine.plugins['@civ-clone/religion'] ?? null,
+      saved: Object.keys(written.registries).filter((name) =>
+        /^(core-religion|base-yield-faith|religion):/.test(name)
+      ),
+      workerErrors: workerErrors(),
+    });
+
+    return;
+  }
+
+  const read = JSON.parse(readFileSync(file, 'utf8'));
+
+  receivers.get('load')!({ data: JSON.stringify(read) });
+
+  await until(loadFinished);
+
+  const failure = loadFailure();
+
+  if (failure !== null) {
+    report({ failure, present: present() });
+
+    return;
+  }
+
+  const atLoad = religion(),
+    turnsAtLoad = turns;
+
+  await until(() => turns >= turnsAtLoad + 5);
+
+  report({
+    failure,
+    present: present(),
+    atLoad,
+    later: religion(),
+    workerErrors: workerErrors(),
+  });
+})().catch((error: Error) => {
+  process.stdout.write(
+    `\n${JSON.stringify({ error: error.message, stack: error.stack })}\n`
+  );
+  process.exit(1);
+});

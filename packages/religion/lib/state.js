@@ -1,0 +1,114 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ReligionState = void 0;
+const numbers_1 = require("../numbers");
+const FoundedReligion_1 = __importStar(require("@civ-clone/core-religion/FoundedReligion"));
+const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
+const FaithStore_1 = require("@civ-clone/base-yield-faith/FaithStore");
+const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
+const followers_1 = require("@civ-clone/core-religion/followers");
+const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
+/** What the add-on reads of a game's religion, faith and cities: one per game. */
+class ReligionState {
+    constructor(game, turn) {
+        this._game = game;
+        this._turn = turn;
+    }
+    founded() {
+        return this._game.extension(FoundedReligion_1.foundedReligions);
+    }
+    pressures() {
+        return this._game.extension(CityPressure_1.cityPressures);
+    }
+    store(player) {
+        return this._game.extension(FaithStore_1.faithStores).forPlayer(player);
+    }
+    size(city) {
+        return this._game.cityGrowth.getByCity(city).size();
+    }
+    /** The religion `city` follows, if any. */
+    majority(city) {
+        return (0, followers_1.majority)(this.pressures().forCity(city), this.size(city), numbers_1.PRESSURE_PER_CITIZEN);
+    }
+    /** What founding the next religion costs. */
+    foundingCost() {
+        return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
+    }
+    /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
+    offerFor(player) {
+        var _a;
+        const founded = this.founded(), players = this._game.players
+            .entries()
+            .filter((candidate) => this._game.cities.getByPlayer(candidate).length > 0).length;
+        if (founded.byFounder(player) !== null ||
+            this._game.cities.getByPlayer(player).length === 0 ||
+            founded.length >= (0, numbers_1.maxReligions)(players) ||
+            this.store(player).value() < this.foundingCost()) {
+            return null;
+        }
+        return ((_a = this._game
+            .extension(ReligionRegistry_1.religions)
+            .entries()
+            .find((religion) => founded.byReligion(religion) === null)) !== null && _a !== void 0 ? _a : null);
+    }
+    /** Founds `religion` for `player`, in their first city, if they still can: spends the faith, and converts the city. */
+    found(player, religion) {
+        if (this.offerFor(player) !== religion) {
+            return null;
+        }
+        const [holyCity] = this._game.cities.getByPlayer(player), founded = this.founded();
+        if (!this.store(player).spend(this.foundingCost())) {
+            return null;
+        }
+        const foundedReligion = new FoundedReligion_1.default(religion, player, holyCity, this._turn(), founded);
+        founded.register(foundedReligion);
+        // As in Civilization V, the holy city converts entirely: its new religion outweighs no religion and every other
+        //  there together, and by FOUNDING_PRESSURE more.
+        this.pressures().add(holyCity, foundedReligion, numbers_1.FOUNDING_PRESSURE +
+            this.size(holyCity) * numbers_1.PRESSURE_PER_CITIZEN +
+            this.pressures()
+                .forCity(holyCity)
+                .reduce((sum, pressure) => sum + pressure.value(), 0));
+        this._game.rules.process(Founded_1.default, foundedReligion);
+        return foundedReligion;
+    }
+}
+exports.ReligionState = ReligionState;
+exports.default = ReligionState;
+//# sourceMappingURL=state.js.map
