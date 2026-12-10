@@ -77,11 +77,6 @@ i18next.addResources('en', 'default', {
   'Belief.text.SteadfastHearts':
     "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Faith.pantheon': 'Pantheon: {{belief}}',
-  // A founding the player chose and couldn't make: what they were offered changed first, or they can't pay for it now.
-  'Religion.not-founded.pantheon':
-    'Your pantheon wasn’t founded: what you were offered has changed. Choose again from what you’re offered now.',
-  'Religion.not-founded.religion':
-    'Your religion wasn’t founded: what you were offered has changed. Choose again from what you’re offered now.',
   'Actions.FoundReligion.title': 'Found a religion',
   'Actions.FoundReligion.body':
     'Spend {{cost}} faith to found {{religion}}? Your first city becomes its holy city.',
@@ -141,4 +136,14 @@ i18next.addResources('en', 'default', {
   'Religion.name.Taoism': 'Taoism',
   'Religion.name.Tengriism': 'Tengriism',
   'Religion.name.Zoroastrianism': 'Zoroastrianism',
+});
+
+// A founding the player chose and couldn't make: it's no longer offered as it was, or they no longer have the faith.
+i18next.addResources('en', 'notification', {
+  'Religion.not-founded.pantheon.title': 'No pantheon founded',
+  'Religion.not-founded.pantheon.body':
+    'Our pantheon wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
+  'Religion.not-founded.religion.title': 'No religion founded',
+  'Religion.not-founded.religion.body':
+    'Our religion wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
 });
