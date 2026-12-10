@@ -6,6 +6,7 @@ export * from './FoundPantheon';
 export * from './FoundReligion';
 export * from './FoundedReligion';
 export * from './FoundingOffer';
+export * from './HeldBelief';
 export * from './Pantheon';
 export * from './PantheonOffer';
 export * from './Religion';

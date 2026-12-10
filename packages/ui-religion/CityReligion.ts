@@ -1,10 +1,13 @@
 import { CitySection } from '@civ-clone/ui-city/components/lib/citySections';
+import { beliefName } from './FoundPantheonAction';
 import { t } from 'i18next';
 
 // As `@civ-clone/religion` sends it with each of the player's cities (`religion`).
 type CityReligion = {
   follows: string | null;
   holyCityOf: string | null;
+  // Absent from a city last seen before religions held beliefs.
+  beliefs?: string[];
   followers: { religion: string; count: number }[];
 };
 
@@ -23,8 +26,8 @@ const religionOf = (city: object): CityReligion | null => {
 };
 
 /**
- * The city screen's Religion section: what the city follows, whether it is a holy city, and how many of its citizens
- *  follow each religion. A city no religion has reached has none.
+ * The city screen's Religion section: what the city follows and the belief that religion holds, whether it is a holy
+ *  city, and how many of its citizens follow each religion. A city no religion has reached has none.
  */
 export const cityReligionSection: CitySection = {
   column: 'yields',
@@ -54,6 +57,16 @@ export const cityReligionSection: CitySection = {
             ...asText,
           });
     section.append(follows);
+
+    (religion.beliefs ?? []).forEach((belief) => {
+      const held = document.createElement('p');
+
+      held.textContent = t('City.religion.belief', {
+        belief: beliefName(belief),
+        ...asText,
+      });
+      section.append(held);
+    });
 
     if (religion.holyCityOf !== null) {
       const holy = document.createElement('p');

@@ -29,6 +29,7 @@ simplifies. Beliefs, pantheons, Great Prophets, Inquisitors, faith purchases and
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | [`@civ-clone/core-religion`](packages/core-religion)                 | Religions, founded religions, pressure on cities and who follows what: no rules of its own.                                |
 | [`@civ-clone/base-pantheon-beliefs`](packages/base-pantheon-beliefs) | Pantheon beliefs of the plugin's own: Hearth Spirits, Wandering Teachers, Sacred Flame and Steadfast Hearts.               |
+| [`@civ-clone/base-religion-beliefs`](packages/base-religion-beliefs) | Religion beliefs of the plugin's own, one chosen when a religion is founded: Devotion, Fervour, Pilgrimage and Sanctuary.  |
 | [`@civ-clone/base-religion-world`](packages/base-religion-world)     | The world's religions, from Buddhism to Zoroastrianism.                                                                    |
 | [`@civ-clone/base-yield-faith`](packages/base-yield-faith)           | Faith, and each player's store of it.                                                                                      |
 | [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary and the strategies.                                                            |

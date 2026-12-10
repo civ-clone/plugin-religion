@@ -55,3 +55,11 @@ export declare const SACRED_FLAME_PERCENT = 50;
  *  them. A Missionary's spreading is as strong as ever.
  */
 export declare const STEADFAST_HEARTS_PERCENT = 25;
+/** Devotion: the faith each city following the religion gathers besides. */
+export declare const DEVOTION_FAITH = 1;
+/** Fervour: how much harder, in percent, cities following the religion press it on the cities near them. */
+export declare const FERVOUR_PERCENT = 25;
+/** Pilgrimage: the holy city gathers 1 more faith for each of these many cities following its religion, anywhere. */
+export declare const PILGRIMAGE_CITIES = 2;
+/** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
+export declare const SANCTUARY_PERCENT = 25;

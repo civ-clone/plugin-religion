@@ -25,4 +25,16 @@ export const pantheonBeliefs = defineExtension(
   }
 );
 
+/**
+ * The beliefs a religion can be founded with, held by one religion each: classes, which a save names
+ *  (`HeldBelief#belief`).
+ */
+export const religionBeliefs = defineExtension(
+  'core-religion:religion-beliefs',
+  {
+    create: () => new BeliefRegistry(),
+    disposition: 'classes',
+  }
+);
+
 export default BeliefRegistry;

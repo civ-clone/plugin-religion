@@ -8,6 +8,8 @@ export type CityReligion = {
   follows: string | null;
   /** The religion it is the holy city of, if any. */
   holyCityOf: string | null;
+  /** The beliefs the religion it follows holds, each named by its class. */
+  beliefs: string[];
   /** How many of its citizens follow each religion, most first. */
   followers: {
     religion: string;

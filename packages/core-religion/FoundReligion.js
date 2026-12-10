@@ -6,25 +6,41 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.FoundReligion = void 0;
 const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAction"));
 /**
- * A standing offer to found a religion, which the player takes when they choose (`perform`). What founding costs and
- *  does is the rules package's, handed in as `found`.
+ * A standing offer to found a religion, which the player takes when they choose (`choose`, with one of the offered
+ *  beliefs, or `perform` where none are). What founding costs and does is the rules package's, handed in as `found`.
  *
- * Its value is the offer (`FoundingOffer`), whose id stays the same for as long as the religion and the cost do: the
+ * Its value is the offer (`FoundingOffer`), whose id stays the same for as long as the religion, the cost and the beliefs
+ *  do: the
  *  renderer's worker matches what a page sends to the player's actions by the id of each one's value, and a page keeps
- *  an action it was sent until one with another value replaces it. The religion and the cost are its keys too, for the
- *  page to show.
+ *  an action it was sent until one with another value replaces it. The religion, the cost and the beliefs are its keys
+ *  too, for the page to show.
  */
 class FoundReligion extends PlayerAction_1.default {
     constructor(player, offer, found) {
         super(player, offer);
         this._found = found;
-        this.addKey('religion', 'cost');
+        this.addKey('beliefs', 'religion', 'cost');
+    }
+    beliefs() {
+        return this.value().beliefs();
+    }
+    /**
+     * Founds the religion with `belief`, if it's offered, or with none where none are: whether it was founded. Where
+     *  beliefs are offered, one must be chosen.
+     */
+    choose(belief) {
+        const offered = this.value().beliefs();
+        if (belief === null ? offered.length > 0 : !offered.includes(belief)) {
+            return false;
+        }
+        return this._found(this.player(), this.value().religion(), belief);
     }
     cost() {
         return this.value().cost();
     }
+    /** Founds it with no belief, where none is offered. */
     perform() {
-        this._found(this.player(), this.value().religion());
+        this.choose(null);
     }
     religion() {
         return this.value().religion();

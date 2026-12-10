@@ -4,6 +4,8 @@ import {
 } from '@civ-clone/core-unit/Rules/Action';
 import {
   CITY_FAITH,
+  DEVOTION_FAITH,
+  FERVOUR_PERCENT,
   FOLLOWING_CITY_FAITH,
   HEARTH_SPIRITS_FAITH,
   HOLY_CITY_MULTIPLIER,
@@ -11,7 +13,9 @@ import {
   MISSIONARY_PRESSURE,
   NEIGHBOUR_DISTANCE,
   NEIGHBOUR_PRESSURE,
+  PILGRIMAGE_CITIES,
   SACRED_FLAME_PERCENT,
+  SANCTUARY_PERCENT,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
@@ -29,6 +33,12 @@ import FoundPantheonNow from './Strategies/FoundPantheonNow';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import FoundReligionNow from './Strategies/FoundReligionNow';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import {
+  Devotion,
+  Fervour,
+  Pilgrimage,
+  Sanctuary,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
 import Game from '@civ-clone/core-game/Game';
 import {
   HearthSpirits,
@@ -77,11 +87,22 @@ export const register = (game: Game): void => {
         : religion;
     },
     // What `source`, following `religion`, presses on `city` a turn: harder from a holy city, and as the pantheons of
-    //  each side's players have it.
+    //  each side's players and the beliefs of each side's religions have it.
+    // The religion `city` is the holy city of, if that religion holds Pilgrimage.
+    holyPilgrimage = (city: City): FoundedReligion | null =>
+      state
+        .founded()
+        .entries()
+        .find(
+          (founded) =>
+            founded.holyCity() === city && state.holds(founded, Pilgrimage)
+        ) ?? null,
+    //  `follows` is what `city` followed at the start of the turn.
     pressureOn = (
       city: City,
       source: City,
-      religion: FoundedReligion
+      religion: FoundedReligion,
+      follows: FoundedReligion | null
     ): number =>
       Math.round(
         NEIGHBOUR_PRESSURE *
@@ -92,6 +113,10 @@ export const register = (game: Game): void => {
           (state.belief(city.player()) === SteadfastHearts &&
           religion.founder() !== city.player()
             ? 1 - STEADFAST_HEARTS_PERCENT / 100
+            : 1) *
+          (state.holds(religion, Fervour) ? 1 + FERVOUR_PERCENT / 100 : 1) *
+          (follows !== religion && state.holds(follows, Sanctuary)
+            ? 1 - SANCTUARY_PERCENT / 100
             : 1)
       ),
     strategies: Strategy[] = [
@@ -132,6 +157,37 @@ export const register = (game: Game): void => {
       )
     ),
 
+    // Devotion: each city following a religion that holds it gathers more.
+    new CityYield(
+      'religion:city/yield/devotion',
+      new Criterion((city: City): boolean =>
+        state.holds(state.majority(city), Devotion)
+      ),
+      new Effect((): Yield => new Faith(DEVOTION_FAITH, 'religion:devotion'))
+    ),
+
+    // Pilgrimage: a holy city whose religion holds it gathers more for the cities following it, wherever they are.
+    new CityYield(
+      'religion:city/yield/pilgrimage',
+      new Criterion((city: City): boolean => holyPilgrimage(city) !== null),
+      new Effect(
+        (city: City): Yield =>
+          new Faith(
+            Math.floor(
+              game
+                .extension(cityMajorities)
+                .entries()
+                .filter(
+                  (majority) =>
+                    majority.religion() === holyPilgrimage(city) &&
+                    !majority.city().destroyed()
+                ).length / PILGRIMAGE_CITIES
+            ),
+            'religion:pilgrimage'
+          )
+      )
+    ),
+
     // Hearth Spirits: each of the pantheon's player's cities gathers more.
     new CityYield(
       'religion:city/yield/hearth-spirits',
@@ -165,8 +221,11 @@ export const register = (game: Game): void => {
         (player: Player): boolean => state.offerFor(player) !== null
       ),
       new Effect((player: Player): PlayerAction[] => [
-        new FoundReligion(player, state.offer(player)!, (founder, religion) =>
-          state.found(founder, religion)
+        new FoundReligion(
+          player,
+          state.offer(player)!,
+          (founder, religion, belief) =>
+            state.found(founder, religion, belief) !== null
         ),
       ])
     ),
@@ -188,6 +247,8 @@ export const register = (game: Game): void => {
           );
 
         state.cities(player).forEach((city) => {
+          const follows = state.majority(city);
+
           // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
           sources
             .filter(
@@ -198,7 +259,11 @@ export const register = (game: Game): void => {
             .forEach(([source, religion]) =>
               state
                 .pressures()
-                .add(city, religion, pressureOn(city, source, religion))
+                .add(
+                  city,
+                  religion,
+                  pressureOn(city, source, religion, follows)
+                )
             );
 
           // Against what it last followed: a city that grew or shrank since may have changed already.

@@ -18,7 +18,14 @@ import Pantheon, {
 import { BeliefType } from '@civ-clone/core-religion/Belief';
 import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
 import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
-import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
+import {
+  pantheonBeliefs,
+  religionBeliefs,
+} from '@civ-clone/core-religion/BeliefRegistry';
+import HeldBelief, {
+  HeldBeliefRegistry,
+  heldBeliefs,
+} from '@civ-clone/core-religion/HeldBelief';
 import FoundedReligion, {
   FoundedReligionRegistry,
   foundedReligions,
@@ -201,6 +208,25 @@ export class ReligionState {
     return pantheon;
   }
 
+  heldBeliefs(): HeldBeliefRegistry {
+    return this._game.extension(heldBeliefs);
+  }
+
+  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+  religionBeliefsLeft(): BeliefType[] {
+    const held = this.heldBeliefs();
+
+    return this._game
+      .extension(religionBeliefs)
+      .entries()
+      .filter((belief) => !held.isHeld(belief));
+  }
+
+  /** Whether `religion` holds `belief`. */
+  holds(religion: FoundedReligion | null, belief: BeliefType): boolean {
+    return this.heldBeliefs().holds(religion, belief);
+  }
+
   /** What founding the next religion costs. */
   foundingCost(): number {
     return FIRST_FOUNDING_COST + NEXT_FOUNDING_COST * this.founded().length;
@@ -220,17 +246,20 @@ export class ReligionState {
     }
 
     const cost = this.foundingCost(),
+      beliefs = this.religionBeliefsLeft(),
       known = this._offers.get(player);
 
     if (
       known !== undefined &&
       known.religion() === religion &&
-      known.cost() === cost
+      known.cost() === cost &&
+      known.beliefs().length === beliefs.length &&
+      known.beliefs().every((belief, index) => belief === beliefs[index])
     ) {
       return known;
     }
 
-    const offer = new FoundingOffer(religion, cost);
+    const offer = new FoundingOffer(religion, cost, beliefs);
 
     this._offers.set(player, offer);
 
@@ -270,11 +299,20 @@ export class ReligionState {
   }
 
   /**
-   * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
-   *  holy city.
+   * Founds `religion` for `player` with `belief`, if they still can: spends the faith, and converts their oldest city
+   *  standing, its holy city. Where religion beliefs are left, `belief` must be one of them; where none are, none.
    */
-  found(player: Player, religion: ReligionType): FoundedReligion | null {
-    if (this.offerFor(player) !== religion) {
+  found(
+    player: Player,
+    religion: ReligionType,
+    belief: BeliefType | null
+  ): FoundedReligion | null {
+    const left = this.religionBeliefsLeft();
+
+    if (
+      this.offerFor(player) !== religion ||
+      (belief === null ? left.length > 0 : !left.includes(belief))
+    ) {
       return null;
     }
 
@@ -294,6 +332,14 @@ export class ReligionState {
     );
 
     founded.register(foundedReligion);
+
+    if (belief !== null) {
+      const held = this.heldBeliefs();
+
+      held.register(new HeldBelief(foundedReligion, belief, held));
+    }
+
+    this._offers.delete(player);
     // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there
     //  together, by FOUNDING_PRESSURE more, so most of its citizens follow it.
     const converting =

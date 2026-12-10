@@ -322,6 +322,10 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       holyCity: String(founded.holyCity().id()),
       turn: founded.turn(),
     })),
+    heldBeliefs: registry('core-religion:held-beliefs').map((held) => ({
+      religion: typeNameOf(held.religion().religion()),
+      belief: typeNameOf(held.belief()),
+    })),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),

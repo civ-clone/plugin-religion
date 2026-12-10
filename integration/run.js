@@ -165,6 +165,15 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
+    'each religion founded holds a belief, and no two the same',
+    [
+      religion.heldBeliefs.length === religion.founded.length,
+      new Set(religion.heldBeliefs.map(({ belief }) => belief)).size ===
+        religion.heldBeliefs.length,
+    ],
+    [true, true],
+  ],
+  [
     'computer players found pantheons, each on a belief no other holds, and the barbarians none',
     [
       religion.pantheons.length > 0,
@@ -251,6 +260,9 @@ const checks = [
         'core-religion:pressure',
         'core-religion:majorities',
         ...(religion.pantheons.length > 0 ? ['core-religion:pantheons'] : []),
+        ...(religion.heldBeliefs.length > 0
+          ? ['core-religion:held-beliefs']
+          : []),
         // Only while a Missionary has one spread left: an empty registry isn't saved.
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']
