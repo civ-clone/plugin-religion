@@ -57,7 +57,6 @@ const rows = [
   '................................',
 ];
 
-
 const width = 32,
   height = rows.length;
 

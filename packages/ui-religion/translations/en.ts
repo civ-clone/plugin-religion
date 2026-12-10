@@ -16,6 +16,12 @@ i18next.addResources('en', 'yield', {
 });
 
 i18next.addResources('en', 'default', {
+  'City.religion.title': 'Religion',
+  'City.religion.follows': 'Follows {{religion}}',
+  'City.religion.none': 'Follows no religion',
+  'City.religion.holyCity': 'The holy city of {{religion}}',
+  'City.religion.followers_one': '{{religion}}: {{count}} citizen',
+  'City.religion.followers_other': '{{religion}}: {{count}} citizens',
   'Actions.FoundReligion.title': 'Found a religion',
   'Actions.FoundReligion.body':
     'Spend {{cost}} faith to found {{religion}}? Your first city becomes its holy city.',

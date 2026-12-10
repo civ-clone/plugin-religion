@@ -6,6 +6,8 @@ import {
   yieldStatPill,
 } from '@civ-clone/ui-hud/components/PlayerDetails';
 import FoundReligionAction from './FoundReligionAction';
+import cityReligionSection from './CityReligion';
+import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
@@ -37,6 +39,7 @@ const faithPill: PlayerStat['pill'] = (context) => {
  * Religion's page part, started in a game that has it:
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
  *    their cities make a turn;
+ *  - the city screen has a Religion section, saying what the city follows and how many of its citizens follow each;
  *  - founding a religion is a button beside End Turn while the player can, as Revolution is;
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
@@ -45,6 +48,7 @@ const faithPill: PlayerStat['pill'] = (context) => {
  */
 export default (scope: GameScope): void => {
   scope.register(yieldKinds, 'Faith', { order: 66, row: true });
+  scope.register(citySections, 'religion', cityReligionSection);
   scope.register(playerStats, 'faith', {
     order: 46,
     pill: faithPill,
