@@ -22,6 +22,9 @@ i18next.addResources('en', 'yield', {
 });
 
 i18next.addResources('en', 'default', {
+  // What a building gathers in its city each turn, as the Shrine and a Temple do faith: said in the Civilopedia and the
+  //  build list, from the rules' own descriptions.
+  'Civilopedia.effect.city_yield': '+{{value, number}} {{yield}} a turn',
   'City.religion.title': 'Religion',
   'City.religion.follows': 'Follows {{religion}}',
   'City.religion.none': 'Follows no religion',
@@ -69,7 +72,7 @@ i18next.addResources('en', 'default', {
     'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
-    'Every city produces faith, and one following a religion more. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
+    'Every city produces faith, and one following a religion more, as does a city with a Shrine or a Temple. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon':
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",

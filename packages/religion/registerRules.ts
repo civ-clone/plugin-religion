@@ -18,6 +18,7 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
+  TEMPLE_FAITH,
   SHRINE_FROM_SIZE,
   SHRINE_PRIORITY,
   STEADFAST_HEARTS_PERCENT,
@@ -28,6 +29,7 @@ import BuildMissionary from './Strategies/BuildMissionary';
 import BuildShrine from './Strategies/BuildShrine';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import Shrine from './Shrine';
+import Temple from '@civ-clone/base-city-improvement-temple/Temple';
 import BuyMissionary from './Strategies/BuyMissionary';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
@@ -37,6 +39,7 @@ import City from '@civ-clone/core-city/City';
 import CityDestroyed from '@civ-clone/core-city/Rules/Destroyed';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import Description from '@civ-clone/core-rule/Description';
 import Effect from '@civ-clone/core-rule/Effect';
 import Faith from '@civ-clone/base-yield-faith/Faith';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
@@ -417,7 +420,29 @@ export const register = (game: Game): void => {
           .getByCity(city)
           .some((improvement): boolean => improvement instanceof Shrine)
       ),
-      new Effect((): Yield => new Faith(SHRINE_FAITH, 'religion:shrine'))
+      new Effect((): Yield => new Faith(SHRINE_FAITH, 'religion:shrine')),
+      new Description({
+        type: 'city_yield',
+        subject: Shrine,
+        yield: Faith,
+        value: SHRINE_FAITH,
+      })
+    ),
+    // The rule set's own Temple gathers faith too, besides what the rule set has it do.
+    new CityYield(
+      'religion:city/yield/temple',
+      new Criterion((city: City): boolean =>
+        game.cityImprovements
+          .getByCity(city)
+          .some((improvement): boolean => improvement instanceof Temple)
+      ),
+      new Effect((): Yield => new Faith(TEMPLE_FAITH, 'religion:temple')),
+      new Description({
+        type: 'city_yield',
+        subject: Temple,
+        yield: Faith,
+        value: TEMPLE_FAITH,
+      })
     ),
     new Captured(
       'religion:city/captured/shrine',
