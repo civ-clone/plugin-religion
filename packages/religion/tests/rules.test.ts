@@ -6,8 +6,8 @@ import {
 } from '../numbers';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
 import Captured from '@civ-clone/core-city/Rules/Captured';
-import City from '@civ-clone/core-city/City';
 import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
+import City from '@civ-clone/core-city/City';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Faith from '@civ-clone/base-yield-faith/Faith';
