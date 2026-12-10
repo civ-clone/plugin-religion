@@ -1,5 +1,5 @@
-'use strict';
-Object.defineProperty(exports, '__esModule', { value: true });
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
 exports.missionaryTargets = void 0;
 /**
  * The cities a Missionary standing on `tile` could walk to and spread `religion` in, nearest first: those standing on
@@ -7,19 +7,16 @@ exports.missionaryTargets = void 0;
  *  whole of the land first.
  */
 const missionaryTargets = (tile, religion, cities, landMasses, state) => {
-  const land = landMasses.getByTile(tile);
-  if (land === null) {
-    return [];
-  }
-  return cities
-    .entries()
-    .filter(
-      (city) =>
-        !city.destroyed() &&
+    const land = landMasses.getByTile(tile);
+    if (land === null) {
+        return [];
+    }
+    return cities
+        .entries()
+        .filter((city) => !city.destroyed() &&
         landMasses.getByTile(city.tile()) === land &&
-        state.majority(city) !== religion
-    )
-    .sort((a, b) => a.tile().distanceFrom(tile) - b.tile().distanceFrom(tile));
+        state.majority(city) !== religion)
+        .sort((a, b) => a.tile().distanceFrom(tile) - b.tile().distanceFrom(tile));
 };
 exports.missionaryTargets = missionaryTargets;
 exports.default = exports.missionaryTargets;

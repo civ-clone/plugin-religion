@@ -17,6 +17,7 @@ import pluginSets from 'web-renderer/src/js/pluginSets';
 import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { ReligionState } from '@civ-clone/religion/lib/state';
+import GreatProphet from '@civ-clone/religion/GreatProphet';
 
 // Each purchase with faith that went through, by its player: the page's and the computer players' alike.
 const bought: string[] = [],
@@ -51,6 +52,8 @@ const SEATS = [
 // What happened, counted once the add-on is in the game: importing it any sooner would put its rules in a game that
 //  doesn't have it.
 const counted = {
+  // Great Prophets born.
+  prophetsBorn: 0,
   spreads: 0,
   // Of them, a Great Prophet's.
   prophetSpreads: 0,
@@ -218,6 +221,18 @@ const count = async (): Promise<void> => {
       counted.misspread++;
     }
   };
+};
+
+// Each Great Prophet born, as the birth rule makes it.
+const buildProphet = GreatProphet.build;
+
+GreatProphet.build = function (
+  this: typeof GreatProphet,
+  ...args: Parameters<typeof GreatProphet.build>
+) {
+  counted.prophetsBorn++;
+
+  return buildProphet.apply(this, args);
 };
 
 engine.on('turn:start', (): void => {
@@ -400,8 +415,9 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .entries()
       .filter(
         (unit) =>
-          typeNameOf(unit.constructor as never) === 'Missionary' &&
-          !unit.destroyed()
+          ['Missionary', 'GreatProphet'].includes(
+            typeNameOf(unit.constructor as never)
+          ) && !unit.destroyed()
       )
       .map((unit) => String(unit.id()))
       .sort(),

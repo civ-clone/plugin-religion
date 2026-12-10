@@ -5,6 +5,7 @@ import { CityBuildRegistry } from '@civ-clone/core-city-build/CityBuildRegistry'
 import { CityRegistry } from '@civ-clone/core-city/CityRegistry';
 import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
 import { MISSIONARIES_AT_ONCE } from './BuildMissionary';
+import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import ReligionState from '../lib/state';
@@ -48,11 +49,13 @@ export class BuyMissionary extends Strategy {
 
     if (
       religion === null ||
-      this._units
-        .getByPlayer(player)
-        .filter(
-          (unit): boolean => unit instanceof Missionary && !unit.destroyed()
-        ).length +
+      this._units.getByPlayer(player).filter(
+        // A Great Prophet comes besides them.
+        (unit): boolean =>
+          unit instanceof Missionary &&
+          !(unit instanceof GreatProphet) &&
+          !unit.destroyed()
+      ).length +
         this._state
           .cities(player)
           .filter(

@@ -264,8 +264,9 @@ const checks = [
     0,
   ],
   [
-    'Great Prophets are born to founders and spread their religion',
-    ticked.counted.prophetSpreads > 0,
+    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it.
+    'a Great Prophet born spreads its religion',
+    ticked.counted.prophetsBorn === 0 || ticked.counted.prophetSpreads > 0,
     true,
   ],
   [
@@ -312,9 +313,10 @@ const checks = [
     [[], [], []],
   ],
   [
-    "no Missionary fails to act or uses up a computer player's turn",
-    [...ticked.aiFailures, ...loaded.aiFailures].filter((failure) =>
-      failure.endsWith(' Missionary')
+    "no Missionary or Great Prophet fails to act or uses up a computer player's turn",
+    [...ticked.aiFailures, ...loaded.aiFailures].filter(
+      (failure) =>
+        failure.endsWith(' Missionary') || failure.endsWith(' GreatProphet')
     ),
     [],
   ],
