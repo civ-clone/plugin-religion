@@ -153,6 +153,42 @@ describe('ReligionState', (): void => {
     });
   });
 
+  describe('buy, when it goes through', (): void => {
+    const build = Missionary.build,
+      built: City[] = [];
+
+    beforeEach((): void => {
+      built.length = 0;
+      // Only where it is made: making a unit needs a world.
+      Missionary.build = ((city: City) => {
+        built.push(city);
+
+        return { made: city };
+      }) as unknown as typeof Missionary.build;
+    });
+
+    afterEach((): void => {
+      // Its own stub gone, it builds as `Unit` does again.
+      delete (Missionary as { build?: unknown }).build;
+      expect(Missionary.build).to.equal(build);
+    });
+
+    it('should spend the cost, make the item in the city, and offer it afresh', (): void => {
+      const { city, player, state } = setUp(MISSIONARY_FAITH_COST * 2 + 1),
+        purchase = state.purchase(city)!,
+        made = state.buy(player, purchase);
+
+      expect(made).to.eql({ made: city });
+      expect(built.map((city) => city.id())).to.eql([city.id()]);
+      expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST + 1);
+
+      // Bought once: the same offer can't be bought again, but the city is offered another, with the faith left.
+      expect(state.buy(player, purchase)).to.equal(null);
+      expect(state.purchase(city)).to.not.equal(purchase);
+      expect(state.purchase(city)?.item()).to.equal(Missionary);
+    });
+  });
+
   describe('spreadsOf and pressureOf', (): void => {
     it('should give a Missionary its player’s spreads, with their pantheon’s, and a Great Prophet its own, each its own pressure', (): void => {
       const { player, state } = setUp(0),
