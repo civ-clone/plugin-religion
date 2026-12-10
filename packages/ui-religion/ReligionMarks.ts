@@ -94,7 +94,11 @@ export class ReligionMarks extends Map {
     return {
       x: offsetX + x,
       y: offsetY + y,
-      radius: Math.max(2, Math.min(largest, Math.floor(room) - 1)),
+      // Its stroke, a sixth of it each side, inside too.
+      radius: Math.max(
+        2,
+        Math.min(largest, Math.floor((room - 0.5) / (1 + 1 / 6)))
+      ),
     };
   }
 
