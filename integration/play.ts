@@ -226,6 +226,9 @@ const count = async (): Promise<void> => {
   };
 };
 
+// The turn each Great Prophet was born on.
+const prophetBirths: number[] = [];
+
 // Each Great Prophet born, as the birth rule makes it.
 const buildProphet = GreatProphet.build;
 
@@ -234,6 +237,7 @@ GreatProphet.build = function (
   ...args: Parameters<typeof GreatProphet.build>
 ) {
   counted.prophetsBorn++;
+  prophetBirths.push(turns);
 
   return buildProphet.apply(this, args);
 };
@@ -555,6 +559,8 @@ new Game(
       religion: religion(),
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted,
+      prophetBirths,
+      turnsPlayed: turns,
       seats: SEATS.length,
       players: defaultGame.players
         .entries()
