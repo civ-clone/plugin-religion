@@ -34,10 +34,13 @@ const chunk = (type, data) => {
   return Buffer.concat([length, body, sum]);
 };
 
-/** Writes `rows` to `file`, refusing a sprite that isn't `size` by `size` or a letter with no colour. */
-module.exports = (file, palette, rows, size) => {
-  if (rows.length !== size || rows.some((row) => row.length !== size)) {
-    throw new Error(`${file} must be ${size} by ${size}`);
+/**
+ * Writes `rows` to `file`, refusing a sprite that isn't `width` by `height` (`width` by `width` where `height` isn't
+ *  given) or a letter with no colour.
+ */
+module.exports = (file, palette, rows, width, height = width) => {
+  if (rows.length !== height || rows.some((row) => row.length !== width)) {
+    throw new Error(`${file} must be ${width} by ${height}`);
   }
 
   const raw = Buffer.concat(
@@ -59,8 +62,8 @@ module.exports = (file, palette, rows, size) => {
 
   const header = Buffer.alloc(13);
 
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
   header.writeUInt8(8, 8); // bit depth
   header.writeUInt8(6, 9); // RGBA
 
