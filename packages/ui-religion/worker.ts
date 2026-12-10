@@ -3,6 +3,8 @@ import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
+import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
+import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
 import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
@@ -12,6 +14,7 @@ import Shrine from '@civ-clone/religion/Shrine';
 import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
 import Notification from '@civ-clone/ui-protocol/Notification';
 import Player from '@civ-clone/core-player/Player';
+import { ActionContext } from '@civ-clone/ui-worker-client/Client/actions/ActionContext';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 
@@ -27,6 +30,71 @@ const refuse = (
 ): false => {
   ctx.patches.player();
   engine.emit(NOT_FOUNDED, ctx.player(), kind);
+
+  return false;
+};
+
+// Founding a religion from the page, from the standing offer or the question asked the first time, which may be
+//  answered not now (`decline`) instead.
+const foundReligion = async (
+  ctx: ActionContext,
+  action: { chosen?: unknown; decline?: unknown },
+  playerAction: FoundReligion | ReligionOffered
+): Promise<boolean> => {
+  if (action.decline === true && playerAction instanceof ReligionOffered) {
+    playerAction.decline();
+    ctx.patches.player();
+
+    return false;
+  }
+
+  // The belief chosen, by its class's name, where beliefs are offered: only one the offer holds.
+  const chosen =
+    typeof action.chosen === 'string'
+      ? playerAction.value().named(action.chosen)
+      : null;
+
+  if (
+    (typeof action.chosen === 'string' && chosen === null) ||
+    !playerAction.choose(chosen)
+  ) {
+    console.warn(`religion not founded with: ${String(action.chosen)}`);
+
+    return refuse(ctx, 'religion');
+  }
+
+  // The player's faith, and their cities' yields: the holy city's, now it follows a religion.
+  ctx.patches.player();
+  ctx.patches.cities();
+
+  return false;
+};
+
+// Founding a pantheon from the page, as a religion is.
+const foundPantheon = async (
+  ctx: ActionContext,
+  action: { chosen?: unknown; decline?: unknown },
+  playerAction: FoundPantheon | PantheonOffered
+): Promise<boolean> => {
+  if (action.decline === true && playerAction instanceof PantheonOffered) {
+    playerAction.decline();
+    ctx.patches.player();
+
+    return false;
+  }
+
+  // The belief chosen, by its class's name: only one the offer holds, so a page can't choose one it wasn't offered.
+  const belief = playerAction.value().named(String(action.chosen ?? ''));
+
+  if (belief === null || !playerAction.choose(belief)) {
+    console.warn(`pantheon not founded on: ${String(action.chosen)}`);
+
+    return refuse(ctx, 'pantheon');
+  }
+
+  // The player's faith and pantheon, and their cities' yields, which a belief may change.
+  ctx.patches.player();
+  ctx.patches.cities();
 
   return false;
 };
@@ -64,51 +132,10 @@ contribute('@civ-clone/ui-religion', {
         return false;
       },
     ],
-    [
-      FoundReligion,
-      async (ctx, action, playerAction: FoundReligion): Promise<boolean> => {
-        // The belief chosen, by its class's name, where beliefs are offered: only one the offer holds.
-        const chosen =
-          typeof action.chosen === 'string'
-            ? playerAction.value().named(action.chosen)
-            : null;
-
-        if (
-          (typeof action.chosen === 'string' && chosen === null) ||
-          !playerAction.choose(chosen)
-        ) {
-          console.warn(`religion not founded with: ${String(action.chosen)}`);
-
-          return refuse(ctx, 'religion');
-        }
-
-        // The player's faith, and their cities' yields: the holy city's, now it follows a religion.
-        ctx.patches.player();
-        ctx.patches.cities();
-
-        return false;
-      },
-    ],
-    [
-      FoundPantheon,
-      async (ctx, action, playerAction: FoundPantheon): Promise<boolean> => {
-        // The belief chosen, by its class's name: only one the offer holds, so a page can't choose one it wasn't
-        //  offered.
-        const belief = playerAction.value().named(String(action.chosen ?? ''));
-
-        if (belief === null || !playerAction.choose(belief)) {
-          console.warn(`pantheon not founded on: ${String(action.chosen)}`);
-
-          return refuse(ctx, 'pantheon');
-        }
-
-        // The player's faith and pantheon, and their cities' yields, which a belief may change.
-        ctx.patches.player();
-        ctx.patches.cities();
-
-        return false;
-      },
-    ],
+    [FoundReligion, foundReligion],
+    [ReligionOffered, foundReligion],
+    [FoundPantheon, foundPantheon],
+    [PantheonOffered, foundPantheon],
   ],
   notifications: [
     [

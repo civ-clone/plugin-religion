@@ -61,6 +61,9 @@ const FoundPantheon_1 = __importDefault(require("@civ-clone/core-religion/FoundP
 const FoundPantheonNow_1 = __importDefault(require("./Strategies/FoundPantheonNow"));
 const FoundReligion_1 = __importDefault(require("@civ-clone/core-religion/FoundReligion"));
 const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNow"));
+const AnswerFoundingQuestion_1 = __importDefault(require("./Strategies/AnswerFoundingQuestion"));
+const PantheonOffered_1 = __importDefault(require("@civ-clone/core-religion/PantheonOffered"));
+const ReligionOffered_1 = __importDefault(require("@civ-clone/core-religion/ReligionOffered"));
 const Beliefs_1 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const Beliefs_2 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
@@ -133,6 +136,7 @@ const register = (game) => {
             : 1)), strategies = [
         new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
+        new AnswerFoundingQuestion_1.default(game.rules, state),
         new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
         new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
@@ -149,8 +153,13 @@ const register = (game) => {
     new Yield_1.default('religion:city/yield/pilgrimage', new Criterion_1.default((city) => pilgrimageFaith(city) > 0), new Effect_1.default((city) => new Faith_1.default(pilgrimageFaith(city), 'religion:pilgrimage'))), 
     // Hearth Spirits: each of the pantheon's player's cities gathers more.
     new Yield_1.default('religion:city/yield/hearth-spirits', new Criterion_1.default((city) => state.belief(city.player()) === Beliefs_2.HearthSpirits), new Effect_1.default(() => new Faith_1.default(numbers_1.HEARTH_SPIRITS_FAITH, 'religion:hearth-spirits'))), 
-    // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet.
-    new Action_2.default('religion:player/action/found-pantheon', new Criterion_1.default((player) => state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
+    // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet. The first
+    //  time, it's a question they must answer before their turn ends; once they have, a standing offer.
+    new Action_2.default('religion:player/action/pantheon-offered', new Criterion_1.default((player) => !state.asked(player, 'pantheon') &&
+        state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
+        new PantheonOffered_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null, (asked) => state.answered(asked, 'pantheon')),
+    ])), new Action_2.default('religion:player/action/found-pantheon', new Criterion_1.default((player) => state.asked(player, 'pantheon') &&
+        state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
         new FoundPantheon_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null),
     ])), 
     // Buying with faith: a Missionary, offered in each city following the religion the player founded, while they have
@@ -158,8 +167,11 @@ const register = (game) => {
     new Action_2.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null), new Effect_1.default((player) => state
         .purchases(player)
         .map((purchase) => new BuyWithFaith_1.default(player, purchase, (buyer, bought) => state.buy(buyer, bought) !== null)))), 
-    // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
-    new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
+    // Founding: offered while the player has the faith, there's a religion left, and they've founded none. The first
+    //  time, it's a question they must answer before their turn ends; once they have, a standing offer.
+    new Action_2.default('religion:player/action/religion-offered', new Criterion_1.default((player) => !state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => [
+        new ReligionOffered_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null, (asked) => state.answered(asked, 'religion')),
+    ])), new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => [
         new FoundReligion_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null),
     ])), 
     // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:

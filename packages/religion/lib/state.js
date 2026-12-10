@@ -68,9 +68,25 @@ class ReligionState {
         this._offers = new WeakMap();
         this._purchases = new WeakMap();
         this._pantheonOffers = new WeakMap();
+        // The players asked, the first time each could, whether to found a pantheon and a religion: once each, as a question
+        //  they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Not saved: after a load, a
+        //  player who can still found is asked once more.
+        this._asked = new WeakMap();
         this._game = game;
         states.set(game, this);
         this._turn = turn;
+    }
+    /** Whether `player` has been asked whether to found `kind`, and answered. */
+    asked(player, kind) {
+        var _a, _b;
+        return (_b = (_a = this._asked.get(player)) === null || _a === void 0 ? void 0 : _a.has(kind)) !== null && _b !== void 0 ? _b : false;
+    }
+    /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
+    answered(player, kind) {
+        var _a;
+        const asked = (_a = this._asked.get(player)) !== null && _a !== void 0 ? _a : new Set();
+        asked.add(kind);
+        this._asked.set(player, asked);
     }
     founded() {
         return this._game.extension(FoundedReligion_1.foundedReligions);

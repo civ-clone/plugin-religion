@@ -66,8 +66,9 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *    their cities make a turn;
  *  - each city that follows a religion has a mark on the 2D map, in the religion's colour;
  *  - the city screen has a Religion section, saying what the city follows and how many of its citizens follow each;
- *  - founding a pantheon, and then a religion, is a button beside End Turn while the player can, as Revolution is: a
- *    pantheon's shows the beliefs to choose from;
+ *  - the first time the player can found a pantheon, or a religion, it's a question in the Next Turn queue, which they
+ *    must answer before the turn ends, as choosing research is: found it, or not now. After that it's a button beside
+ *    End Turn while they can, as Revolution is. Each shows the beliefs to choose from;
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
@@ -103,6 +104,22 @@ export default (scope: GameScope): void => {
   });
   registerPlayerAction(scope, 'FoundReligion', {
     panel: 'secondary',
+    component: (action, { transport }) =>
+      new FoundReligionAction(action, transport),
+  });
+  // The first time the player can found each, a question in the Next Turn queue they must answer before the turn ends,
+  //  after choosing research and before the cities' builds.
+  registerPlayerAction(scope, 'PantheonOffered', {
+    panel: 'primary',
+    priority: 75,
+    queue: 24,
+    component: (action, { transport }) =>
+      new FoundPantheonAction(action, transport),
+  });
+  registerPlayerAction(scope, 'ReligionOffered', {
+    panel: 'primary',
+    priority: 74,
+    queue: 25,
     component: (action, { transport }) =>
       new FoundReligionAction(action, transport),
   });

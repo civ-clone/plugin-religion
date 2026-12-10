@@ -15,6 +15,8 @@ import { t } from 'i18next';
 declare global {
   interface TransportPlayerActionMap {
     FoundPantheon: { id: string; chosen: string };
+    // The question asked the first time: answered the same way, or with `decline`, not now.
+    PantheonOffered: { id: string; chosen?: string; decline?: boolean };
   }
 }
 
@@ -33,7 +35,9 @@ export const beliefName = (belief: string): string =>
 
 /**
  * A button beside End Turn while the player can found a pantheon: it shows the beliefs they may choose from, what
- *  each does, and what founding costs, and sends the one chosen.
+ *  each does, and what founding costs, and sends the one chosen. The first time they can, it's a question they must
+ *  answer (`PantheonOffered`), in the Next Turn queue: its window also has Not now, which leaves it as a standing
+ *  offer.
  */
 export class FoundPantheonAction extends Action {
   #action: FoundPantheonOffer;
@@ -42,6 +46,11 @@ export class FoundPantheonAction extends Action {
     super(action, transport);
 
     this.#action = action;
+  }
+
+  // Whether this is the question asked the first time, rather than the standing offer.
+  #question(): boolean {
+    return this.#action._ === 'PantheonOffered';
   }
 
   override activate(): void {
@@ -70,7 +79,7 @@ export class FoundPantheonAction extends Action {
               variant: 'secondary' as const,
               action: (window) => {
                 this.transport().send('action', {
-                  name: 'FoundPantheon',
+                  name: this.#question() ? 'PantheonOffered' : 'FoundPantheon',
                   id: offerId(this.#action),
                   chosen: belief,
                 });
@@ -81,6 +90,24 @@ export class FoundPantheonAction extends Action {
             },
           ])
         ),
+        ...(this.#question()
+          ? {
+              later: {
+                label: t('Actions.PantheonOffered.later'),
+                variant: 'quiet' as const,
+                action: (window) => {
+                  this.transport().send('action', {
+                    name: 'PantheonOffered',
+                    id: offerId(this.#action),
+                    decline: true,
+                  });
+
+                  window.close();
+                  this.complete();
+                },
+              },
+            }
+          : {}),
         cancel: {
           label: t('Generic.cancel'),
           cancel: true,

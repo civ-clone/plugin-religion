@@ -106,6 +106,28 @@ for (const [method, what] of [
   };
 }
 
+// A turn ends at the first mandatory action no strategy answers: the question of founding a pantheon or a religion,
+//  left so, would end a computer player's turn before its units and cities had acted. Each such, by its class.
+const unanswered: string[] = [];
+
+{
+  const original = (SimpleAIClient.prototype as any).unhandledAction;
+
+  (SimpleAIClient.prototype as any).unhandledAction = function (
+    this: unknown,
+    action: any,
+    ...rest: unknown[]
+  ) {
+    const name = typeNameOf(action.constructor as never);
+
+    if (name === 'PantheonOffered' || name === 'ReligionOffered') {
+      unanswered.push(name);
+    }
+
+    return original?.call(this, action, ...rest);
+  };
+}
+
 const count = async (): Promise<void> => {
   const { SpreadReligion } = await import(
       '@civ-clone/core-religion/SpreadReligion'
@@ -326,6 +348,8 @@ const pressureOn = (city: any, religion: any): number =>
     .reduce((sum, pressure) => sum + pressure.value(), 0);
 
 const receivers = new Map<string, (data: any, meta?: any) => void>(),
+  // What listens for one answer: a person's choice from a list, which `page` answers with the first.
+  onceReceivers = new Map<string, (data: any) => void>(),
   sent: { channel: string; data: any }[] = [],
   replies: { channel: string; data: any; id: number }[] = [],
   transport: any = {
@@ -334,13 +358,26 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
 
       return () => {};
     },
-    receiveOnce: () => () => {},
+    receiveOnce: (channel: string, handler: (data: any) => void) => {
+      onceReceivers.set(channel, handler);
+
+      return () => {};
+    },
     reply: (channel: string, data: any, id: number) => {
       replies.push({ channel, data, id });
     },
     request: () => new Promise(() => {}),
     send: (channel: string, data: any) => {
       sent.push({ channel, data });
+
+      // A person asked to choose from a list (a hut's gift, say) chooses the first, as the page would be answered.
+      if (channel === 'chooseFromList' && scenario === 'page') {
+        setTimeout(() => {
+          const [choice] = data.choices();
+
+          onceReceivers.get('chooseFromList')?.(choice?.id());
+        }, 0);
+      }
     },
   },
   until = async (done: () => boolean, tries = 60000): Promise<boolean> => {
@@ -607,8 +644,9 @@ const lastSent = (name: string): any => {
 
 // The page's part (`page`): a game a few turns in, its first player a person's, who is offered a pantheon and a
 //  religion only after another player has founded, as an offer is made afresh each time one is: each offer goes to the
-//  page as it would, and the page founds from what it was sent, as `ui-religion` reads it. Then a choice the offer
-//  doesn't hold is refused, and the player told so.
+//  page as it would, and the page answers from what it was sent, as `ui-religion` reads it. Each is first a question
+//  they must answer: the pantheon's not now, and then founded from the standing offer; the religion founded from the
+//  question, after a choice it doesn't hold is refused and the player told so.
 const page = async (): Promise<void> => {
   const { offerId } = await import('@civ-clone/ui-religion/offerId');
 
@@ -688,13 +726,36 @@ const page = async (): Promise<void> => {
   // Anything the page sends is followed by the player's actions, as they are now.
   await act({ name: 'ReassignWorkers', id: 'nothing' });
 
+  // The first time, each is a question the person must answer before their turn ends.
+  const mandatory = (): string[] =>
+      person
+        .mandatoryActions()
+        .map((action) => typeNameOf(action.constructor as never)),
+    asked = mandatory(),
+    pantheonQuestion = lastSent('PantheonOffered'),
+    religionQuestion = lastSent('ReligionOffered'),
+    standingBefore = lastSent('FoundPantheon') !== null;
+
+  // Not now, for the pantheon: it's answered, and stands as an offer beside End Turn, which founds it.
+  await act({
+    name: 'PantheonOffered',
+    id: offerId(pantheonQuestion ?? {}),
+    decline: true,
+  });
+
   const pantheonAction = lastSent('FoundPantheon'),
-    religionAction = lastSent('FoundReligion');
+    afterDeclining = mandatory();
+
+  await act({
+    name: 'FoundPantheon',
+    id: offerId(pantheonAction ?? {}),
+    chosen: pantheonAction?.beliefs?.[0]?._,
+  });
 
   // A choice the offer doesn't hold: refused, and the person told.
   await act({
-    name: 'FoundReligion',
-    id: offerId(religionAction ?? {}),
+    name: 'ReligionOffered',
+    id: offerId(religionQuestion ?? {}),
     chosen: 'NoSuchBelief',
   });
 
@@ -704,24 +765,29 @@ const page = async (): Promise<void> => {
       JSON.stringify(data).includes('Religion.not-founded.religion')
   );
 
+  // The religion, from the question itself.
   await act({
-    name: 'FoundPantheon',
-    id: offerId(pantheonAction ?? {}),
-    chosen: pantheonAction?.beliefs?.[0]?._,
-  });
-  await act({
-    name: 'FoundReligion',
-    id: offerId(religionAction ?? {}),
-    chosen: religionAction?.beliefs?.[0]?._,
+    name: 'ReligionOffered',
+    id: offerId(religionQuestion ?? {}),
+    chosen: religionQuestion?.beliefs?.[0]?._,
   });
 
   report({
+    asked: ['PantheonOffered', 'ReligionOffered'].map((name) =>
+      asked.includes(name)
+    ),
     sent: {
+      pantheonQuestion: pantheonQuestion !== null,
+      religionQuestion: religionQuestion !== null,
+      standingBefore,
       pantheon: pantheonAction !== null,
-      religion: religionAction !== null,
     },
+    afterDeclining: afterDeclining.includes('PantheonOffered'),
     pantheonFounded: state.belief(person) !== null,
     religionFounded: state.founded().byFounder(person) !== null,
+    stillAsked: mandatory().filter((name) =>
+      ['PantheonOffered', 'ReligionOffered'].includes(name)
+    ),
     refusedNotice,
     workerErrors: workerErrors(),
   });
@@ -836,6 +902,7 @@ const page = async (): Promise<void> => {
       })(),
       workerErrors: workerErrors(),
       aiFailures,
+      unanswered,
     });
 
     return;
@@ -901,6 +968,7 @@ const page = async (): Promise<void> => {
     changedAfterLoad,
     workerErrors: workerErrors(),
     aiFailures,
+    unanswered,
   });
 })().catch((error: Error) => {
   process.stdout.write(

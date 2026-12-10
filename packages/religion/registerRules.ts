@@ -48,6 +48,9 @@ import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundPantheonNow from './Strategies/FoundPantheonNow';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import FoundReligionNow from './Strategies/FoundReligionNow';
+import AnswerFoundingQuestion from './Strategies/AnswerFoundingQuestion';
+import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
+import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import {
   Devotion,
@@ -159,6 +162,7 @@ export const register = (game: Game): void => {
     strategies: Strategy[] = [
       new FoundPantheonNow(game.rules, state),
       new FoundReligionNow(game.rules, state),
+      new AnswerFoundingQuestion(game.rules, state),
       new BuildMissionary(
         game.rules,
         game.cities,
@@ -239,11 +243,30 @@ export const register = (game: Game): void => {
       )
     ),
 
-    // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet.
+    // A pantheon: offered while the player has the faith and a belief is left to them, and they've none yet. The first
+    //  time, it's a question they must answer before their turn ends; once they have, a standing offer.
+    new PlayerActionRule(
+      'religion:player/action/pantheon-offered',
+      new Criterion(
+        (player: Player): boolean =>
+          !state.asked(player, 'pantheon') &&
+          state.pantheonBeliefsFor(player) !== null
+      ),
+      new Effect((player: Player): PlayerAction[] => [
+        new PantheonOffered(
+          player,
+          state.pantheonOffer(player)!,
+          (founder, belief) => state.foundPantheon(founder, belief) !== null,
+          (asked) => state.answered(asked, 'pantheon')
+        ),
+      ])
+    ),
     new PlayerActionRule(
       'religion:player/action/found-pantheon',
       new Criterion(
-        (player: Player): boolean => state.pantheonBeliefsFor(player) !== null
+        (player: Player): boolean =>
+          state.asked(player, 'pantheon') &&
+          state.pantheonBeliefsFor(player) !== null
       ),
       new Effect((player: Player): PlayerAction[] => [
         new FoundPantheon(
@@ -275,11 +298,29 @@ export const register = (game: Game): void => {
       )
     ),
 
-    // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
+    // Founding: offered while the player has the faith, there's a religion left, and they've founded none. The first
+    //  time, it's a question they must answer before their turn ends; once they have, a standing offer.
+    new PlayerActionRule(
+      'religion:player/action/religion-offered',
+      new Criterion(
+        (player: Player): boolean =>
+          !state.asked(player, 'religion') && state.offerFor(player) !== null
+      ),
+      new Effect((player: Player): PlayerAction[] => [
+        new ReligionOffered(
+          player,
+          state.offer(player)!,
+          (founder, religion, belief) =>
+            state.found(founder, religion, belief) !== null,
+          (asked) => state.answered(asked, 'religion')
+        ),
+      ])
+    ),
     new PlayerActionRule(
       'religion:player/action/found-religion',
       new Criterion(
-        (player: Player): boolean => state.offerFor(player) !== null
+        (player: Player): boolean =>
+          state.asked(player, 'religion') && state.offerFor(player) !== null
       ),
       new Effect((player: Player): PlayerAction[] => [
         new FoundReligion(

@@ -78,6 +78,12 @@ i18next.addResources('en', 'default', {
     "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
+  // The first time a player can found a pantheon or a religion, a question in the Next Turn queue, which must be
+  //  answered before the turn ends: founding it, or not now, after which it stays beside End Turn.
+  'Actions.PantheonOffered.title': 'Found a pantheon',
+  'Actions.PantheonOffered.later': 'Not now',
+  'Actions.ReligionOffered.title': 'Found a religion',
+  'Actions.ReligionOffered.later': 'Not now',
   'Actions.FoundReligion.body':
     'Spend {{cost}} faith to found {{religion}}? Your first city becomes its holy city.',
   'Actions.FoundReligion.confirm': 'Found it',

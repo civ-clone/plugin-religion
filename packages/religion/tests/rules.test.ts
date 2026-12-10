@@ -24,6 +24,19 @@ import Temple from '@civ-clone/base-city-improvement-temple/Temple';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import AnswerFoundingQuestion from '../Strategies/AnswerFoundingQuestion';
+import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
+import FoundReligion from '@civ-clone/core-religion/FoundReligion';
+import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
+import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
+import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
+import {
+  pantheonBeliefs,
+  religionBeliefs,
+} from '@civ-clone/core-religion/BeliefRegistry';
+import { religions } from '@civ-clone/core-religion/ReligionRegistry';
+import { Devotion } from '@civ-clone/base-religion-beliefs/Beliefs';
+import { FIRST_FOUNDING_COST, FIRST_PANTHEON_COST } from '../numbers';
 import { expect } from 'chai';
 import { keysChanged } from '@civ-clone/core-registry/keysChanged';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
@@ -350,6 +363,129 @@ describe('religion rules', (): void => {
       birth.process(stranger);
 
       expect(born.map((city) => city.id())).to.eql([]);
+    });
+  });
+
+  describe('founding, the first time', (): void => {
+    // A player with a city, a pantheon belief and a religion to found, and the faith for both.
+    const offered = () => {
+      const context = setUp(),
+        { add, game, player, state } = context;
+
+      add(cityOf(player));
+      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(religionBeliefs).register(Devotion);
+      game.extension(religions).register(TestReligion);
+      state.store(player).add(FIRST_PANTHEON_COST + FIRST_FOUNDING_COST);
+
+      const kinds = (): string[] =>
+        player.actions().map((action) => action.constructor.name);
+
+      return { ...context, kinds };
+    };
+
+    it('should be a question the player must answer, not a standing offer', (): void => {
+      const { kinds, player } = offered();
+
+      expect(kinds()).to.include.members([
+        'PantheonOffered',
+        'ReligionOffered',
+      ]);
+      expect(kinds()).not.to.include.members(['FoundPantheon']);
+      expect(kinds()).not.to.include.members(['FoundReligion']);
+      expect(
+        player
+          .actions()
+          .filter(
+            (action) =>
+              action instanceof PantheonOffered ||
+              action instanceof ReligionOffered
+          )
+          .every((action) => action instanceof MandatoryPlayerAction)
+      ).to.equal(true);
+    });
+
+    it('should stand as an offer, and not be asked again, once the player says not now', (): void => {
+      const { kinds, player } = offered();
+
+      player
+        .actions()
+        .filter(
+          (action): action is PantheonOffered | ReligionOffered =>
+            action instanceof PantheonOffered ||
+            action instanceof ReligionOffered
+        )
+        .forEach((action) => action.decline());
+
+      expect(kinds()).to.include.members(['FoundPantheon', 'FoundReligion']);
+      expect(kinds()).not.to.include.members(['PantheonOffered']);
+      expect(kinds()).not.to.include.members(['ReligionOffered']);
+    });
+
+    it('should found from the question, with a belief it offers, spending the faith', (): void => {
+      const { player, state } = offered(),
+        question = player
+          .actions()
+          .find(
+            (action): action is PantheonOffered =>
+              action instanceof PantheonOffered
+          )!;
+
+      expect(question.offer()).to.equal(question.value().id());
+      expect(question.choose(WanderingTeachers)).to.equal(true);
+      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.store(player).value()).to.equal(FIRST_FOUNDING_COST);
+      expect(
+        player.actions().some((action) => action instanceof PantheonOffered)
+      ).to.equal(false);
+    });
+
+    it('should be answered by a computer player, founding where it can', (): void => {
+      const { game, player, state } = offered(),
+        strategy = new AnswerFoundingQuestion(game.rules, state);
+
+      player
+        .actions()
+        .filter(
+          (action) =>
+            action instanceof PantheonOffered ||
+            action instanceof ReligionOffered
+        )
+        .forEach((action) => {
+          expect(strategy.handles(action)).to.equal(true);
+          expect(strategy.attempt(action)).to.equal(true);
+        });
+
+      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.founded().byFounder(player)).not.to.equal(null);
+      expect(
+        player
+          .actions()
+          .filter(
+            (action) =>
+              action instanceof PantheonOffered ||
+              action instanceof ReligionOffered ||
+              action instanceof FoundPantheon ||
+              action instanceof FoundReligion
+          )
+      ).to.eql([]);
+    });
+
+    it('should be answered not now by a computer player that cannot found', (): void => {
+      const { game, player, state } = offered(),
+        strategy = new AnswerFoundingQuestion(game.rules, state),
+        [question] = player
+          .actions()
+          .filter(
+            (action): action is PantheonOffered =>
+              action instanceof PantheonOffered
+          );
+
+      // The faith gone since it was asked.
+      state.store(player).spend(state.store(player).value());
+
+      expect(strategy.attempt(question!)).to.equal(true);
+      expect(state.asked(player, 'pantheon')).to.equal(true);
     });
   });
 });

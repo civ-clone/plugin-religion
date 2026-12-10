@@ -66,17 +66,37 @@ const states = new WeakMap<Game, ReligionState>();
 export const stateOf = (game: Game): ReligionState | null =>
   states.get(game) ?? null;
 
+/** What a player founds: a pantheon or a religion. */
+export type FoundingKind = 'pantheon' | 'religion';
+
 export class ReligionState {
   private _game: Game;
   private _offers = new WeakMap<Player, FoundingOffer>();
   private _purchases = new WeakMap<City, FaithPurchase>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
+  // The players asked, the first time each could, whether to found a pantheon and a religion: once each, as a question
+  //  they must answer (`PantheonOffered`, `ReligionOffered`), and a standing offer after. Not saved: after a load, a
+  //  player who can still found is asked once more.
+  private _asked = new WeakMap<Player, Set<FoundingKind>>();
 
   constructor(game: Game, turn: () => number) {
     this._game = game;
     states.set(game, this);
     this._turn = turn;
+  }
+
+  /** Whether `player` has been asked whether to found `kind`, and answered. */
+  asked(player: Player, kind: FoundingKind): boolean {
+    return this._asked.get(player)?.has(kind) ?? false;
+  }
+
+  /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
+  answered(player: Player, kind: FoundingKind): void {
+    const asked = this._asked.get(player) ?? new Set<FoundingKind>();
+
+    asked.add(kind);
+    this._asked.set(player, asked);
   }
 
   founded(): FoundedReligionRegistry {
