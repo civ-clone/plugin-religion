@@ -16,7 +16,8 @@ import SimpleAIClient from '@civ-clone/simple-ai-client/SimpleAIClient';
 import pluginSets from 'web-renderer/src/js/pluginSets';
 import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
-import { ReligionState } from '@civ-clone/religion/lib/state';
+import { ReligionState, stateOf } from '@civ-clone/religion/lib/state';
+import { missionaryTargets } from '@civ-clone/religion/lib/targets';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
 import { SHRINE_FROM_SIZE } from '@civ-clone/religion/numbers';
 import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
@@ -571,9 +572,25 @@ new Game(
 
     if (!(await until(() => turns >= TURNS))) {
       throw new Error(
-        `the game never reached turn ${TURNS}: ${JSON.stringify(
-          workerErrors()
-        )}`
+        `the game never reached turn ${TURNS}: ${JSON.stringify({
+          // How far it got, and whose turn it stopped in, with what they had left to do: a turn that never ends.
+          turn: turns,
+          current: defaultGame.currentPlayers.entries().map((player) => {
+            // Asking for a player's actions runs the rules, which may be what throws: not to hide the stall.
+            try {
+              return {
+                player: String(player.id()),
+                actions: player
+                  .actions()
+                  .map((action) => typeNameOf(action.constructor as never)),
+              };
+            } catch (error) {
+              return { player: String(player.id()), actions: String(error) };
+            }
+          }),
+          aiFailures,
+          workerErrors: workerErrors(),
+        })}`
       );
     }
 
@@ -591,10 +608,28 @@ new Game(
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted,
       // Each Great Prophet's birth turn and how often it spread.
-      prophets: [...prophetBirths].map(([prophet, born]) => ({
-        born,
-        spreads: prophetSpreads.get(prophet) ?? 0,
-      })),
+      // Each Great Prophet's birth turn, how often it spread, and, if it lives, how many cities on its land it could
+      //  still spread to.
+      prophets: [...prophetBirths].map(([prophet, born]) => {
+        const state = stateOf(defaultGame),
+          religion = state?.founded().byFounder(prophet.player()) ?? null;
+
+        return {
+          born,
+          spreads: prophetSpreads.get(prophet) ?? 0,
+          alive: !prophet.destroyed(),
+          targets:
+            prophet.destroyed() || state === null || religion === null
+              ? 0
+              : missionaryTargets(
+                  prophet.tile(),
+                  religion,
+                  defaultGame.cities,
+                  defaultGame.landMasses,
+                  state
+                ).length,
+        };
+      }),
       shrineSamples,
       turnsPlayed: turns,
       seats: SEATS.length,

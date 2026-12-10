@@ -281,16 +281,19 @@ const checks = [
     0,
   ],
   [
-    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor
-    //  that one born near the end has spread yet: only one with time to reach a city.
-    `Great Prophets born ${SETTLED_TURNS} turns or more before the end spread their religion: one of them, at least`,
-    ((settled) =>
-      settled.length === 0 || settled.some(({ spreads }) => spreads > 0))(
-      ticked.prophets.filter(
-        ({ born }) => ticked.turnsPlayed - born >= SETTLED_TURNS
+    // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor that
+    //  every one spreads: one may be killed, or have no city left on its land to spread to.
+    `no Great Prophet idles for ${SETTLED_TURNS} turns with a city on its land to spread to`,
+    ticked.prophets
+      .filter(
+        ({ alive, born, spreads, targets }) =>
+          alive &&
+          spreads === 0 &&
+          targets > 0 &&
+          ticked.turnsPlayed - born >= SETTLED_TURNS
       )
-    ),
-    true,
+      .map(({ born }) => born),
+    [],
   ],
   [
     'cities are won over by their neighbours, and each change of religion is told to the rules',
