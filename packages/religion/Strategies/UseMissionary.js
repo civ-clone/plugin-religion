@@ -13,6 +13,9 @@ const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"))
 const targets_1 = require("../lib/targets");
 // How many of the nearest cities a Missionary looks for a path to.
 const PATHS_TRIED = 3;
+// How many turns a Missionary leaves a city alone after a move towards it couldn't be made: the path finder may allow
+//  what the rules don't, such as a square another player's unit holds, and the same path would be found again.
+const BLOCKED_TURNS = 5;
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
 const STEPS_A_TURN = 30;
 // A spread from where it stands, to its own tile's city or one beside it.
@@ -29,13 +32,18 @@ const spreadFor = (unit) => {
  *
  * It keeps to the city it chose, and the path it found, until it gets there, the city follows its religion or is gone,
  *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
- *  bend round a bay. Each step is found once for each square it stands on in a turn, as asking whether this handles a
- *  unit, then acting on it, would find it twice.
+ *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
+ *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
+ *  done, and the city it was going to is left alone for a few turns, as the same path would be found again.
  */
 class UseMissionary extends Strategy_1.default {
     constructor(ruleRegistry, cities, landMasses, pathFinders, turn, state) {
         super(ruleRegistry);
+        // The cities each Missionary leaves alone, with the turn it may try them again from.
+        this._blocked = new WeakMap();
         this._routes = new WeakMap();
+        // The spread found where the unit stands, with the moves it had: `handles` finds it, and `attempt` uses it.
+        this._spreads = new WeakMap();
         this._steps = new WeakMap();
         this._cities = cities;
         this._landMasses = landMasses;
@@ -48,10 +56,29 @@ class UseMissionary extends Strategy_1.default {
             return false;
         }
         const unit = action.value();
-        return spreadFor(unit) !== null || this.step(unit) !== null;
+        return this.spread(unit) !== null || this.step(unit) !== null;
+    }
+    // A spread from where it stands, found once for each square and the moves it has there.
+    spread(unit) {
+        const turn = this._turn.value(), moves = unit.moves().value(), known = this._spreads.get(unit);
+        if (known !== undefined &&
+            known.turn === turn &&
+            known.tile === unit.tile() &&
+            known.moves === moves &&
+            // Not to a city gone, or won over by another spread, since it was found.
+            (known.spread === null ||
+                (!known.spread.city().destroyed() &&
+                    this._state.majority(known.spread.city()) !==
+                        this._state.founded().byFounder(unit.player())))) {
+            return known.spread;
+        }
+        const spread = spreadFor(unit);
+        this._spreads.set(unit, { moves, spread, tile: unit.tile(), turn });
+        return spread;
     }
     attempt(action) {
-        const unit = action.value(), spread = spreadFor(unit);
+        var _a, _b;
+        const unit = action.value(), spread = this.spread(unit);
         if (spread !== null) {
             this._routes.delete(unit);
             unit.action(spread);
@@ -61,12 +88,39 @@ class UseMissionary extends Strategy_1.default {
         if (step === null) {
             return false;
         }
-        const known = this._steps.get(unit);
+        const known = this._steps.get(unit), from = unit.tile(), moves = unit.moves().value();
+        const going = (_b = (_a = this._routes.get(unit)) === null || _a === void 0 ? void 0 : _a.city) !== null && _b !== void 0 ? _b : null;
+        unit.action(step);
+        // A move that took it nowhere and cost nothing didn't happen: its route is dropped, and it's left to the set's
+        //  strategies this turn on this square, rather than being asked to make the same move again.
+        if (!unit.destroyed() &&
+            unit.tile() === from &&
+            unit.moves().value() >= moves) {
+            this._routes.delete(unit);
+            if (going !== null) {
+                this.blocked(unit).set(going, this._turn.value() + BLOCKED_TURNS);
+            }
+            if (known !== undefined) {
+                known.move = null;
+            }
+            return false;
+        }
         if (known !== undefined) {
             known.taken++;
         }
-        unit.action(step);
         return true;
+    }
+    // The cities `unit` leaves alone for now, forgetting those it may try again.
+    blocked(unit) {
+        var _a;
+        const blocked = (_a = this._blocked.get(unit)) !== null && _a !== void 0 ? _a : new Map(), turn = this._turn.value();
+        blocked.forEach((until, city) => {
+            if (until <= turn) {
+                blocked.delete(city);
+            }
+        });
+        this._blocked.set(unit, blocked);
+        return blocked;
     }
     // The move towards the city it is going to, or null.
     step(unit) {
@@ -85,17 +139,23 @@ class UseMissionary extends Strategy_1.default {
             this._routes.delete(unit);
             return null;
         }
-        const route = this._routes.get(unit);
+        const route = this._routes.get(unit), blocked = this.blocked(unit);
+        let tried = null;
         if (route !== undefined &&
+            !blocked.has(route.city) &&
             !route.city.destroyed() &&
             this._state.majority(route.city) !== religion) {
             const move = (_a = this.along(unit, route.path)) !== null && _a !== void 0 ? _a : this.towards(unit, route.city);
             if (move !== null) {
                 return move;
             }
+            // Its city has no path now: not searched again below.
+            tried = route.city;
         }
         this._routes.delete(unit);
-        const targets = (0, targets_1.missionaryTargets)(unit.tile(), religion, this._cities, this._landMasses, this._state).slice(0, PATHS_TRIED);
+        const targets = (0, targets_1.missionaryTargets)(unit.tile(), religion, this._cities, this._landMasses, this._state)
+            .filter((city) => city !== tried && !blocked.has(city))
+            .slice(0, PATHS_TRIED);
         for (const city of targets) {
             const move = this.towards(unit, city);
             if (move !== null) {
