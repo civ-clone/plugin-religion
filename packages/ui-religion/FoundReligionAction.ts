@@ -7,11 +7,12 @@ import missionary from './art/missionary.png';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
 
-// What the page sends to found one: the action's name alone, as it has no value. The renderer's map of what each
+// What the page sends to found one: the action's name, and the id of the offer it was shown, which the worker
+//  matches to the offer standing now. An offer that has changed since isn't taken. The renderer's map of what each
 //  action sends is open to plugins.
 declare global {
   interface TransportPlayerActionMap {
-    FoundReligion: {};
+    FoundReligion: { id: string };
   }
 }
 
@@ -54,7 +55,10 @@ export class FoundReligionAction extends Action {
       t('Actions.FoundReligion.title'),
       t('Actions.FoundReligion.body', offer),
       () => {
-        this.transport().send('action', { name: 'FoundReligion' });
+        this.transport().send('action', {
+          name: 'FoundReligion',
+          id: this.#action.value?.id ?? '',
+        });
 
         this.complete();
       },

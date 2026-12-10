@@ -88,7 +88,7 @@ const register = (game) => {
     new Yield_1.default('religion:city/yield/faith', new Effect_1.default(() => new Faith_1.default(numbers_1.CITY_FAITH, 'religion'))), new Yield_1.default('religion:city/yield/following-faith', new Criterion_1.default((city) => state.majority(city) !== null), new Effect_1.default(() => new Faith_1.default(numbers_1.FOLLOWING_CITY_FAITH, 'religion:following'))), 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none.
     new Action_2.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.offerFor(player) !== null), new Effect_1.default((player) => [
-        new FoundReligion_1.default(player, state.offerFor(player), state.foundingCost(), (founder, religion) => state.found(founder, religion)),
+        new FoundReligion_1.default(player, state.offer(player), (founder, religion) => state.found(founder, religion)),
     ])), 
     // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
     //  city harder, and on itself as well.

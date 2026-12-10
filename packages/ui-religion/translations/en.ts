@@ -9,6 +9,7 @@ i18next.addResources('en', 'addon', {
 i18next.addResources('en', 'unit', {
   'Missionary.name': 'Missionary',
   'Action.SpreadReligion.name': 'Spread religion',
+  'Action.SpreadReligion.icon': 'R',
 });
 
 i18next.addResources('en', 'yield', {

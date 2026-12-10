@@ -11,6 +11,9 @@ type CityReligion = {
 const religionName = (religion: string): string =>
   t(`Religion.name.${religion}`, { defaultValue: religion });
 
+// The text is set as text, so i18next mustn't escape what it puts in it.
+const asText = { interpolation: { escapeValue: false } };
+
 const religionOf = (city: object): CityReligion | null => {
   const religion = (city as { religion?: unknown }).religion;
 
@@ -32,7 +35,9 @@ export const cityReligionSection: CitySection = {
 
     if (
       religion === null ||
-      (religion.follows === null && religion.followers.length === 0)
+      (religion.follows === null &&
+        religion.holyCityOf === null &&
+        religion.followers.length === 0)
     ) {
       return null;
     }
@@ -46,6 +51,7 @@ export const cityReligionSection: CitySection = {
         ? t('City.religion.none')
         : t('City.religion.follows', {
             religion: religionName(religion.follows),
+            ...asText,
           });
     section.append(follows);
 
@@ -54,6 +60,7 @@ export const cityReligionSection: CitySection = {
 
       holy.textContent = t('City.religion.holyCity', {
         religion: religionName(religion.holyCityOf),
+        ...asText,
       });
       section.append(holy);
     }
@@ -66,6 +73,7 @@ export const cityReligionSection: CitySection = {
       item.textContent = t('City.religion.followers', {
         religion: religionName(name),
         count,
+        ...asText,
       });
       list.append(item);
     });

@@ -17,6 +17,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 __exportStar(require("./CityMajority"), exports);
 __exportStar(require("./CityPressure"), exports);
 __exportStar(require("./FoundReligion"), exports);
+__exportStar(require("./FoundingOffer"), exports);
 __exportStar(require("./FoundedReligion"), exports);
 __exportStar(require("./Religion"), exports);
 __exportStar(require("./ReligionRegistry"), exports);
