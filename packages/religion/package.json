@@ -17,6 +17,7 @@
     }
   },
   "peerDependencies": {
+    "@civ-clone/base-city-improvement-cathedral": "^0.1.0",
     "@civ-clone/base-city-improvement-temple": "^0.1.0",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
     "@civ-clone/base-pantheon-beliefs": "^0.1.0",

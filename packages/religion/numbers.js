@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the pantheon and early beliefs that make
  *  Civilization V's first religions in the turn 40s to 60s, which this has only a few of. Civilization V has none, as
@@ -92,6 +92,12 @@ exports.SHRINE_FAITH = 1;
  *  the rule set's own Temple, whichever rule set it is (`@civ-clone/base-city-improvement-temple`).
  */
 exports.TEMPLE_FAITH = 2;
+/**
+ * The faith a city's Cathedral gathers each turn, besides what the rule set has it do. More than a Temple's, as the
+ *  rule sets' Cathedral does more than their Temple and costs more to keep. The rule set's own Cathedral
+ *  (`@civ-clone/base-city-improvement-cathedral`).
+ */
+exports.CATHEDRAL_FAITH = 3;
 /**
  * The size from which a city wants a Shrine, for a computer player's `BuildShrine` and a city on Auto alike; and how
  *  much a city on Auto, or a computer player of the set's own, needs one (`BuildPriority`, added to what else scores

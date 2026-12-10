@@ -1,7 +1,13 @@
-import { GREAT_PROPHET_FAITH, SHRINE_FAITH, TEMPLE_FAITH } from '../numbers';
+import {
+  CATHEDRAL_FAITH,
+  GREAT_PROPHET_FAITH,
+  SHRINE_FAITH,
+  TEMPLE_FAITH,
+} from '../numbers';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import City from '@civ-clone/core-city/City';
+import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Faith from '@civ-clone/base-yield-faith/Faith';
@@ -147,6 +153,39 @@ describe('religion rules', (): void => {
           value: SHRINE_FAITH,
         },
       ]);
+    });
+  });
+
+  describe('the Cathedral', (): void => {
+    it('should gather faith in its city while it stands, besides what the rule set has it do, and say so', (): void => {
+      const { add, game, player, rule } = setUp(),
+        city = cityOf(player),
+        faith = rule(CityYield, 'religion:city/yield/cathedral');
+
+      add(city);
+
+      expect(faith.validate(city, [])).to.equal(false);
+
+      const cathedral = new Cathedral(city, game.rules);
+
+      game.cityImprovements.register(cathedral);
+
+      expect(faith.validate(city, [])).to.equal(true);
+      expect((faith.process(city, []) as Faith).value()).to.equal(
+        CATHEDRAL_FAITH
+      );
+      expect(faith.descriptions()).to.deep.equal([
+        {
+          type: 'city_yield',
+          subject: Cathedral,
+          yield: Faith,
+          value: CATHEDRAL_FAITH,
+        },
+      ]);
+
+      cathedral.destroy();
+
+      expect(faith.validate(city, [])).to.equal(false);
     });
   });
 
