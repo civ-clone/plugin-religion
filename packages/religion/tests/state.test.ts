@@ -15,6 +15,9 @@ import Missionary from '../Missionary';
 import Player from '@civ-clone/core-player/Player';
 import Religion from '@civ-clone/core-religion/Religion';
 import ReligionState from '../lib/state';
+import Pantheon from '@civ-clone/core-religion/Pantheon';
+import { WANDERING_TEACHERS_SPREADS } from '../numbers';
+import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 
@@ -23,10 +26,14 @@ class TestReligion extends Religion {}
 let ids = 0;
 
 // Stand-ins for what the state reads of a city and its size: enough for the registries, which check their type.
-const cityOf = (player: Player, size = 3): [City, CityGrowth] => {
+const cityOf = (
+  player: Player,
+  size = 3,
+  destroyed = false
+): [City, CityGrowth] => {
   const id = ++ids,
     city = Object.assign(Object.create(City.prototype), {
-      destroyed: (): boolean => false,
+      destroyed: (): boolean => destroyed,
       id: (): string => `City-${id}`,
       player: (): Player => player,
       tile: (): object => ({}),
@@ -87,6 +94,27 @@ describe('ReligionState', (): void => {
       expect(state.purchase(other)).to.equal(null);
     });
 
+    it('should offer nothing in a destroyed city', (): void => {
+      const { player, religion, state } = setUp(MISSIONARY_FAITH_COST),
+        [ruin] = cityOf(player, 3, true);
+
+      state.pressures().add(ruin, religion, 100 * PRESSURE_PER_CITIZEN);
+
+      expect(state.purchase(ruin)).to.equal(null);
+    });
+
+    it('should list the offers of a player’s cities, and only those with one', (): void => {
+      const { city, game, player, state } = setUp(MISSIONARY_FAITH_COST),
+        [other, growth] = cityOf(player, 1);
+
+      game.cities.register(other);
+      game.cityGrowth.register(growth);
+
+      expect(state.purchases(player).map((purchase) => purchase.city())).to.eql(
+        [city]
+      );
+    });
+
     it('should offer nothing to a player who founded no religion', (): void => {
       const { game, state } = setUp(MISSIONARY_FAITH_COST),
         stranger = new Player(game.rules),
@@ -126,7 +154,7 @@ describe('ReligionState', (): void => {
   });
 
   describe('spreadsOf and pressureOf', (): void => {
-    it('should give a Missionary its player’s spreads and a Great Prophet its own, each its own pressure', (): void => {
+    it('should give a Missionary its player’s spreads, with their pantheon’s, and a Great Prophet its own, each its own pressure', (): void => {
       const { player, state } = setUp(0),
         missionary = Object.assign(Object.create(Missionary.prototype), {
           player: (): Player => player,
@@ -137,6 +165,18 @@ describe('ReligionState', (): void => {
 
       expect(state.spreadsOf(missionary)).to.equal(MISSIONARY_SPREADS);
       expect(state.pressureOf(missionary)).to.equal(MISSIONARY_PRESSURE);
+      expect(state.spreadsOf(prophet)).to.equal(GREAT_PROPHET_SPREADS);
+
+      // Wandering Teachers gives a Missionary more, and a Great Prophet none.
+      state
+        .pantheons()
+        .register(
+          new Pantheon(player, WanderingTeachers, 1, state.pantheons())
+        );
+
+      expect(state.spreadsOf(missionary)).to.equal(
+        MISSIONARY_SPREADS + WANDERING_TEACHERS_SPREADS
+      );
       expect(state.spreadsOf(prophet)).to.equal(GREAT_PROPHET_SPREADS);
       expect(state.pressureOf(prophet)).to.equal(GREAT_PROPHET_PRESSURE);
     });
