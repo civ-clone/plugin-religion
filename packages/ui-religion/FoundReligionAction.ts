@@ -145,7 +145,7 @@ export class FoundReligionAction extends Action {
   // The beliefs it may be founded with, what each does, and a button for each, which founds it with that one.
   #choose(offer: { cost: number; religion: string }, beliefs: string[]): void {
     const body = s(
-      `<div><p>${escape(
+      `<div class="religion-window"><p>${escape(
         t('Actions.FoundReligion.choose', offer)
       )}</p><dl class="religion-beliefs">${beliefs
         .map(

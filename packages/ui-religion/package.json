@@ -17,6 +17,7 @@
     "ui": {
       "page": "./page.ts",
       "worker": "./worker.ts",
+      "styles": "./styles/_religion.scss",
       "translations": "./translations"
     }
   },

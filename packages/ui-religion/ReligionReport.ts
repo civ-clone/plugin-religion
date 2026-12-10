@@ -212,7 +212,7 @@ export class ReligionReport extends Window {
   override update() {
     super.update(
       s(
-        `<div>${reportBody(
+        `<div class="religion-window">${reportBody(
           reportOf(this.#player),
           followsOf(this.#player)
         )}</div>`

@@ -57,7 +57,7 @@ export class FoundPantheonAction extends Action {
     const beliefs = (this.#action.beliefs ?? []).map(({ _ }) => _),
       // Each belief, and what it does.
       body = s(
-        `<div><p>${escape(
+        `<div class="religion-window"><p>${escape(
           t('Actions.FoundPantheon.body', { cost: this.#action.cost ?? 0 })
         )}</p><dl class="pantheon-beliefs">${beliefs
           .map(

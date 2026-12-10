@@ -1,0 +1,65 @@
+// The Religion add-on's windows and city screen section. Each selector sits under a class of the add-on's own, so it
+//  matches nothing of the renderer's.
+
+// Every window of the add-on: its blocks set in from the window's sides, as the window sets in a paragraph
+//  (`margin: 1em 0.5em`), and each belief with what it does beneath it.
+.religion-window {
+  :is(h3, dl, table, ul) {
+    margin-inline: 0.5em;
+  }
+
+  h3 {
+    margin-block: 1em 0.5em;
+  }
+
+  dl {
+    margin-block: 0.5em 1em;
+  }
+
+  dt {
+    font-weight: var(--type-strong-weight);
+  }
+
+  dd {
+    margin: 0 0 0.5em 1.5em;
+  }
+
+  table {
+    border-collapse: collapse;
+    margin-block: 0.5em 1em;
+    width: calc(100% - 1em); // less the margins
+  }
+
+  :is(td, th) {
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  // The column of how many cities follow each religion.
+  td:last-child {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  tr:not(:has(td)) > th:last-child {
+    text-align: right;
+  }
+
+  // The player's own religion, among the world's.
+  tr.own th {
+    font-weight: var(--type-strong-weight);
+  }
+}
+
+// The city screen's Religion section: its lines close together, as the screen's other sections' are, and its list of
+//  followers set in as its lines are.
+.city-religion {
+  p {
+    margin-block: 0.25em;
+  }
+
+  ul {
+    margin-inline: 0.5em;
+  }
+}
