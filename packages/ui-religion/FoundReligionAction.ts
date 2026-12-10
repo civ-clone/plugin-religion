@@ -17,6 +17,8 @@ import { t } from 'i18next';
 declare global {
   interface TransportPlayerActionMap {
     FoundReligion: { id: string; chosen?: string };
+    // The question asked the first time: answered the same way, or with `decline`, not now.
+    ReligionOffered: { id: string; chosen?: string; decline?: boolean };
   }
 }
 
@@ -47,6 +49,26 @@ export class FoundReligionAction extends Action {
     this.#action = action;
   }
 
+  // Whether this is the question asked the first time, rather than the standing offer.
+  #question(): boolean {
+    return this.#action._ === 'ReligionOffered';
+  }
+
+  #name(): 'FoundReligion' | 'ReligionOffered' {
+    return this.#question() ? 'ReligionOffered' : 'FoundReligion';
+  }
+
+  // Not now, for the question: it's answered, and stands as an offer to take later.
+  #later(): void {
+    this.transport().send('action', {
+      name: 'ReligionOffered',
+      id: offerId(this.#action),
+      decline: true,
+    });
+
+    this.complete();
+  }
+
   #offer(): { cost: number; religion: string } {
     const action = this.#action;
 
@@ -66,12 +88,51 @@ export class FoundReligionAction extends Action {
       return;
     }
 
+    // The question, with no beliefs to choose: found it, not now, or close it to answer later this turn.
+    if (this.#question()) {
+      new ActionWindow(
+        t('Actions.FoundReligion.title'),
+        t('Actions.FoundReligion.body', offer),
+        {
+          actions: {
+            primary: {
+              label: t('Actions.FoundReligion.confirm'),
+              action: (window) => {
+                this.transport().send('action', {
+                  name: this.#name(),
+                  id: offerId(this.#action),
+                });
+
+                window.close();
+                this.complete();
+              },
+            },
+            later: {
+              label: t('Actions.ReligionOffered.later'),
+              variant: 'quiet' as const,
+              action: (window) => {
+                window.close();
+                this.#later();
+              },
+            },
+            cancel: {
+              label: t('Generic.cancel'),
+              cancel: true,
+              action: (window) => window.close(),
+            },
+          },
+        }
+      );
+
+      return;
+    }
+
     new ConfirmationWindow(
       t('Actions.FoundReligion.title'),
       t('Actions.FoundReligion.body', offer),
       () => {
         this.transport().send('action', {
-          name: 'FoundReligion',
+          name: this.#name(),
           id: offerId(this.#action),
         });
 
@@ -106,7 +167,7 @@ export class FoundReligionAction extends Action {
               variant: 'secondary' as const,
               action: (window) => {
                 this.transport().send('action', {
-                  name: 'FoundReligion',
+                  name: this.#name(),
                   id: offerId(this.#action),
                   chosen: belief,
                 });
@@ -117,6 +178,18 @@ export class FoundReligionAction extends Action {
             },
           ])
         ),
+        ...(this.#question()
+          ? {
+              later: {
+                label: t('Actions.ReligionOffered.later'),
+                variant: 'quiet' as const,
+                action: (window) => {
+                  window.close();
+                  this.#later();
+                },
+              },
+            }
+          : {}),
         cancel: {
           label: t('Generic.cancel'),
           cancel: true,

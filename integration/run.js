@@ -341,6 +341,15 @@ const checks = [
     [[], [], []],
   ],
   [
+    'no computer player leaves the question of founding unanswered, which would end its turn early',
+    [
+      ticked.unanswered,
+      loaded.unanswered,
+      ...otherSets.map(([, report]) => report.unanswered),
+    ],
+    [[], [], ...otherSets.map(() => [])],
+  ],
+  [
     "no Missionary or Great Prophet fails to act or uses up a computer player's turn",
     [...ticked.aiFailures, ...loaded.aiFailures].filter(
       (failure) =>
@@ -388,13 +397,28 @@ const checks = [
     // Each offer is made afresh once another player has founded: the page has only a reference to it, so it sends the
     //  offer's id from the action's own key.
     'a person founds a pantheon and a religion from what the page is sent, after another player has founded',
+    [asPerson.pantheonFounded, asPerson.religionFounded, asPerson.workerErrors],
+    [true, true, []],
+  ],
+  [
+    'the first time, each is a question the person must answer, sent to the page; not now leaves it beside End Turn, and nothing is asked again',
     [
+      asPerson.asked,
       asPerson.sent,
-      asPerson.pantheonFounded,
-      asPerson.religionFounded,
-      asPerson.workerErrors,
+      asPerson.afterDeclining,
+      asPerson.stillAsked,
     ],
-    [{ pantheon: true, religion: true }, true, true, []],
+    [
+      [true, true],
+      {
+        pantheonQuestion: true,
+        religionQuestion: true,
+        standingBefore: false,
+        pantheon: true,
+      },
+      false,
+      [],
+    ],
   ],
   [
     'a founding the offer does not hold is refused, and the person told so',

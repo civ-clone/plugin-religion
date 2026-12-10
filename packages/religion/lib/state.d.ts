@@ -17,13 +17,20 @@ import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 /** The religion state of `game`, once its rules are registered. */
 export declare const stateOf: (game: Game) => ReligionState | null;
+/** What a player founds: a pantheon or a religion. */
+export type FoundingKind = 'pantheon' | 'religion';
 export declare class ReligionState {
   private _game;
   private _offers;
   private _purchases;
   private _pantheonOffers;
   private _turn;
+  private _asked;
   constructor(game: Game, turn: () => number);
+  /** Whether `player` has been asked whether to found `kind`, and answered. */
+  asked(player: Player, kind: FoundingKind): boolean;
+  /** `player` has answered whether to found `kind`: from now on it is a standing offer. */
+  answered(player: Player, kind: FoundingKind): void;
   founded(): FoundedReligionRegistry;
   pressures(): CityPressureRegistry;
   store(player: Player): FaithStore;
