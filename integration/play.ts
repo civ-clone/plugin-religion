@@ -345,6 +345,13 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       belief: typeNameOf(held.belief()),
     })),
     bought,
+    shrines: defaultGame.cityImprovements
+      .entries()
+      .filter(
+        (improvement) =>
+          improvement.constructor.name === 'Shrine' && !improvement.destroyed()
+      )
+      .map((shrine) => String(shrine.city().player().id())),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),

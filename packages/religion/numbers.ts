@@ -100,3 +100,11 @@ export const PILGRIMAGE_CITIES = 2;
 
 /** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
 export const SANCTUARY_PERCENT = 25;
+
+/**
+ * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40
+ *  production and gives 1 faith; Civ1's Temple costs 40 shields, so a Shrine a little less. It has no upkeep, as the
+ *  rule sets each charge upkeep their own way.
+ */
+export const SHRINE_COST = 30;
+export const SHRINE_FAITH = 1;

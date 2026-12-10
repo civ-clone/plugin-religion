@@ -168,6 +168,12 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
+    // Not whose they are now: a city that changes hands without a capture, in a civil war, keeps its Shrine.
+    'Shrines are built',
+    religion.shrines.length > 0,
+    true,
+  ],
+  [
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
       religion.bought.length > 0,
