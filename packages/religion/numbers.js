@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the pantheon and early beliefs that make
  *  Civilization V's first religions in the turn 40s to 60s, which this has only a few of. Civilization V has none, as
@@ -115,4 +115,32 @@ exports.SHRINE_PRIORITY = 0.5;
 exports.GREAT_PROPHET_FAITH = 200;
 exports.GREAT_PROPHET_SPREADS = 4;
 exports.GREAT_PROPHET_PRESSURE = 2000;
+// The religious Wonders (`registerWonders`): Civilization V's effects, adapted; their costs in Civ1's shields, beside
+//  its Wonders (the Colossus 200, the Oracle and the Pyramids 300), which Civilization II's match, so the same in any
+//  set.
+/**
+ * Stonehenge: what it costs, as the Colossus, an early Wonder; and the faith it gathers in its city each turn,
+ *  Civilization V's 5.
+ */
+exports.STONEHENGE_COST = 200;
+exports.STONEHENGE_FAITH = 5;
+/**
+ * The Great Mosque of Djenné: what it costs, as the Oracle; and how many more times each Missionary and Great Prophet
+ *  homed in its city can spread its religion, Civilization V's 1.
+ */
+exports.GREAT_MOSQUE_OF_DJENNE_COST = 300;
+exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = 1;
+/** Hagia Sophia: what it costs, as the Oracle; and the Great Prophets born in its city when it's completed (1). */
+exports.HAGIA_SOPHIA_COST = 300;
+exports.HAGIA_SOPHIA_PROPHETS = 1;
+/** Borobudur: what it costs, as the Oracle; and the Missionaries that appear in its city when it's completed (3). */
+exports.BOROBUDUR_COST = 300;
+exports.BOROBUDUR_MISSIONARIES = 3;
+/**
+ * What a city on Auto, or a computer player, wants the Great Mosque of Djenné, Hagia Sophia and Borobudur less than the
+ *  set's own rule for any Wonder has it (1.5, where the city makes 5 shields or more) until its player has founded a
+ *  religion: as much, so not at all, as they do nothing until there's a religion to spread, as the sets leave out a
+ *  Wonder for ships for a player with none. Stonehenge is wanted as any Wonder is.
+ */
+exports.RELIGIOUS_WONDER_UNWANTED = -1.5;
 //# sourceMappingURL=numbers.js.map

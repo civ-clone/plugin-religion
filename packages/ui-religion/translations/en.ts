@@ -10,6 +10,13 @@ i18next.addResources('en', 'city', {
   'Improvement.Shrine.name': 'Shrine',
 });
 
+i18next.addResources('en', 'wonder', {
+  'Stonehenge.name': 'Stonehenge',
+  'GreatMosqueOfDjenne.name': 'Great Mosque of Djenné',
+  'HagiaSophia.name': 'Hagia Sophia',
+  'Borobudur.name': 'Borobudur',
+});
+
 i18next.addResources('en', 'unit', {
   'Missionary.name': 'Missionary',
   'GreatProphet.name': 'Great Prophet',
@@ -25,6 +32,21 @@ i18next.addResources('en', 'default', {
   // What a building gathers in its city each turn, as the Shrine and a Temple do faith: said in the Civilopedia and the
   //  build list, from the rules' own descriptions.
   'Civilopedia.effect.city_yield': '+{{value, number}} {{yield}} a turn',
+  // What the religious Wonders do, from their rules' descriptions.
+  'Civilopedia.effect.religion_extra_spreads_one':
+    'Missionaries and Great Prophets from its city can spread their religion {{count}} more time',
+  'Civilopedia.effect.religion_extra_spreads_other':
+    'Missionaries and Great Prophets from its city can spread their religion {{count}} more times',
+  'Civilopedia.effect.religion_free_units_one':
+    'Gives you a free {{unit}} when it’s completed',
+  'Civilopedia.effect.religion_free_units_other':
+    'Gives you {{count}} free {{unit}} units when it’s completed',
+  // Hagia Sophia and Borobudur need one of these, whichever the rules have, and the other has no entry of its own.
+  'Civilopedia.class.Monotheism': 'Monotheism',
+  'Civilopedia.class.ReligionAdvance': 'Religion',
+  // The Wonders of the World report's sentences: "The Great Mosque of Djenné in …", as "Hoover Dam in …" for the rest.
+  'WondersReport.wonder_GreatMosqueOfDjenne': 'The {{- wonder}}',
+  'WondersReport.place_GreatMosqueOfDjenne': 'The {{- wonder}} in {{- city}}',
   'City.religion.title': 'Religion',
   'City.religion.follows': 'Follows {{religion}}',
   'City.religion.none': 'Follows no religion',
@@ -72,7 +94,7 @@ i18next.addResources('en', 'default', {
     'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
-    'Every city produces faith, and one following a religion more; a Shrine, a Temple or a Cathedral adds more in its city. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
+    'Every city produces faith, and one following a religion more; a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon':
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
@@ -83,6 +105,14 @@ i18next.addResources('en', 'default', {
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up.',
   'Civilopedia.text.Missionary':
     'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city that doesn’t follow your religion can spread it there, pressing it as hard as a size 1 city’s citizens. Spreading takes its turn, and after two it is used up.',
+  'Civilopedia.text.Stonehenge':
+    'A ring of standing stones, raised to the heavens. Its city gathers 5 more faith a turn.',
+  'Civilopedia.text.GreatMosqueOfDjenne':
+    'A great mosque of mud brick. Each Missionary and Great Prophet whose home is its city, as one built, bought or born there is until it is rehomed, can spread your religion once more before it is used up.',
+  'Civilopedia.text.HagiaSophia':
+    'A great domed church. When it is completed, a Great Prophet is born in its city, costing you no faith, even if you have one already. If you haven’t founded a religion yet, it waits until you have before it can spread one.',
+  'Civilopedia.text.Borobudur':
+    'A great stepped temple. When it is completed, three Missionaries appear in its city. If you haven’t founded a religion yet, they wait until you have before they can spread one.',
   'Religion.name.Buddhism': 'Buddhism',
   'Religion.name.Christianity': 'Christianity',
   'Religion.name.Confucianism': 'Confucianism',
