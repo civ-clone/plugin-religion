@@ -41,9 +41,12 @@ const foundReligion = async (
   action: { chosen?: unknown; decline?: unknown },
   playerAction: FoundReligion | ReligionOffered
 ): Promise<boolean> => {
-  if (action.decline === true && playerAction instanceof ReligionOffered) {
-    playerAction.decline();
-    ctx.patches.player();
+  // Not now, which only the question can be: a standing offer just stands.
+  if (action.decline === true) {
+    if (playerAction instanceof ReligionOffered) {
+      playerAction.decline();
+      ctx.patches.player();
+    }
 
     return false;
   }
@@ -76,9 +79,12 @@ const foundPantheon = async (
   action: { chosen?: unknown; decline?: unknown },
   playerAction: FoundPantheon | PantheonOffered
 ): Promise<boolean> => {
-  if (action.decline === true && playerAction instanceof PantheonOffered) {
-    playerAction.decline();
-    ctx.patches.player();
+  // Not now, which only the question can be: a standing offer just stands.
+  if (action.decline === true) {
+    if (playerAction instanceof PantheonOffered) {
+      playerAction.decline();
+      ctx.patches.player();
+    }
 
     return false;
   }

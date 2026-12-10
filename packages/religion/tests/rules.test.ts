@@ -422,7 +422,7 @@ describe('religion rules', (): void => {
       expect(kinds()).not.to.include.members(['ReligionOffered']);
     });
 
-    it('should found from the question, with a belief it offers, spending the faith', (): void => {
+    it('should found from the question, only with a belief it offers, spending the faith', (): void => {
       const { player, state } = offered(),
         question = player
           .actions()
@@ -432,6 +432,15 @@ describe('religion rules', (): void => {
           )!;
 
       expect(question.offer()).to.equal(question.value().id());
+      expect(
+        player
+          .actions()
+          .find(
+            (action): action is ReligionOffered =>
+              action instanceof ReligionOffered
+          )!
+          .choose(null)
+      ).to.equal(false);
       expect(question.choose(WanderingTeachers)).to.equal(true);
       expect(state.belief(player)).to.equal(WanderingTeachers);
       expect(state.store(player).value()).to.equal(FIRST_FOUNDING_COST);
