@@ -102,6 +102,7 @@ export const register = (game: Game): void => {
         new FoundReligion(
           player,
           state.offerFor(player)!,
+          state.foundingCost(),
           (founder, religion) => state.found(founder, religion)
         ),
       ])
