@@ -6,5 +6,8 @@ import Game from '@civ-clone/core-game/Game';
  *  engine's own packages give their players' treasuries and governments.
  */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
-export declare const register: (game?: Game, additionalDataRegistry?: AdditionalDataRegistry) => void;
+export declare const register: (
+  game?: Game,
+  additionalDataRegistry?: AdditionalDataRegistry
+) => void;
 export default register;

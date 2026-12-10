@@ -9,21 +9,25 @@ export type FoundingKind = 'pantheon' | 'religion';
  *  player who can still found is asked once more.
  */
 export declare class FoundingAsked extends DataObject {
-    static readonly transient: string[];
-    private _foundingAskedRegistry;
-    private _kind;
-    private _player;
-    constructor(player: Player, kind: FoundingKind, registry: FoundingAskedRegistry);
-    kind(): FoundingKind;
-    player(): Player;
-    registry(): FoundingAskedRegistry;
+  static readonly transient: string[];
+  private _foundingAskedRegistry;
+  private _kind;
+  private _player;
+  constructor(
+    player: Player,
+    kind: FoundingKind,
+    registry: FoundingAskedRegistry
+  );
+  kind(): FoundingKind;
+  player(): Player;
+  registry(): FoundingAskedRegistry;
 }
 export declare class FoundingAskedRegistry extends EntityRegistry<FoundingAsked> {
-    constructor();
-    /** Whether `player` has been asked whether to found `kind`. */
-    has(player: Player, kind: FoundingKind): boolean;
-    /** `player` has been asked whether to found `kind`, and answered: once only. */
-    add(player: Player, kind: FoundingKind): void;
+  constructor();
+  /** Whether `player` has been asked whether to found `kind`. */
+  has(player: Player, kind: FoundingKind): boolean;
+  /** `player` has been asked whether to found `kind`, and answered: once only. */
+  add(player: Player, kind: FoundingKind): void;
 }
-export declare const foundingAsked: import("@civ-clone/core-game/Extension").Extension<FoundingAskedRegistry>;
+export declare const foundingAsked: import('@civ-clone/core-game/Extension').Extension<FoundingAskedRegistry>;
 export default FoundingAsked;

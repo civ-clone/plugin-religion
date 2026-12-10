@@ -2,6 +2,7 @@ import FoundingAsked, { foundingAsked } from '../FoundingAsked';
 import { Game } from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import ReligionState from '../lib/state';
+import register from '../registerRules';
 import { expect } from 'chai';
 import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
@@ -65,10 +66,12 @@ describe('FoundingAsked', (): void => {
   it('should write nothing for a game no one was asked in, as one saved before it was, which asks every player', (): void => {
     const game = gameToSave(),
       state = new ReligionState(game, () => 1),
-      player = new Player(game.rules),
-      file = save(game, { name: 'test', createdAt: 0 });
+      player = new Player(game.rules);
 
+    // Asking makes the registry, empty: it isn't written.
     expect(state.asked(player, 'pantheon')).to.equal(false);
+
+    const file = save(game, { name: 'test', createdAt: 0 });
     expect(file.registries).to.not.have.property('religion:founding-asked');
 
     const loaded = gameForLoad(game);
@@ -76,5 +79,13 @@ describe('FoundingAsked', (): void => {
     hydrate(file, loaded);
 
     expect(loaded.extension(foundingAsked).entries()).to.eql([]);
+  });
+
+  it('should be registered among the classes a save names, by the add-on', (): void => {
+    const game = new Game();
+
+    register(game);
+
+    expect(game.classes.get('FoundingAsked')).to.equal(FoundingAsked);
   });
 });

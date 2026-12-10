@@ -11,17 +11,22 @@ import Player from '@civ-clone/core-player/Player';
  * Its value is the offer, as a `FoundPantheon`'s is, and `offer` its id, which a client sends back to answer it.
  */
 export declare class PantheonOffered extends MandatoryPlayerAction<PantheonOffer> {
-    static readonly transient: string[];
-    private _decline;
-    private _found;
-    constructor(player: Player, offer: PantheonOffer, found: (player: Player, belief: BeliefType) => boolean, decline: (player: Player) => void);
-    beliefs(): BeliefType[];
-    /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
-    choose(belief: BeliefType): boolean;
-    cost(): number;
-    /** Not now: the question is answered, and the offer stands for later. */
-    decline(): void;
-    /** The offer's id, as a key of its own: see `FoundPantheon#offer`. */
-    offer(): string;
+  static readonly transient: string[];
+  private _decline;
+  private _found;
+  constructor(
+    player: Player,
+    offer: PantheonOffer,
+    found: (player: Player, belief: BeliefType) => boolean,
+    decline: (player: Player) => void
+  );
+  beliefs(): BeliefType[];
+  /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
+  choose(belief: BeliefType): boolean;
+  cost(): number;
+  /** Not now: the question is answered, and the offer stands for later. */
+  decline(): void;
+  /** The offer's id, as a key of its own: see `FoundPantheon#offer`. */
+  offer(): string;
 }
 export default PantheonOffered;
