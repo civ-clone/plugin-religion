@@ -173,6 +173,32 @@ class ReligionState {
         return beliefs.length === 0 ? null : beliefs;
     }
     /**
+     * Why `player` can't found a pantheon now, or null when they can: they have one, they hold no city, every belief is
+     *  taken, or they haven't the faith. The barbarians found none.
+     */
+    pantheonRefusal(player) {
+        if ((0, isBarbarian_1.default)(player)) {
+            return 'barbarian';
+        }
+        if (this.pantheons().byPlayer(player) !== null) {
+            return 'founded';
+        }
+        if (this.cities(player).length === 0) {
+            return 'no-city';
+        }
+        if (this._game
+            .extension(BeliefRegistry_1.pantheonBeliefs)
+            .entries()
+            .every((belief) => numbers_1.PANTHEON_BELIEFS_EXCLUSIVE &&
+            this.pantheons().byBelief(belief).length > 0)) {
+            return 'none-left';
+        }
+        if (this.store(player).value() < this.pantheonCost()) {
+            return 'faith';
+        }
+        return null;
+    }
+    /**
      * What `player` is offered to found a pantheon on, if anything, as the same `PantheonOffer` for as long as its
      *  beliefs and cost stay the same, as `offer` keeps a founding offer.
      */
@@ -290,6 +316,39 @@ class ReligionState {
         const offer = new FoundingOffer_1.default(religion, cost, beliefs);
         this._offers.set(player, offer);
         return offer;
+    }
+    /** How many religions the game can have: half its players holding a city, and one more. */
+    religionsAllowed() {
+        return (0, numbers_1.maxReligions)(this._game.players
+            .entries()
+            .filter((candidate) => !(0, isBarbarian_1.default)(candidate) && this.cities(candidate).length > 0).length);
+    }
+    /**
+     * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
+     *  world has all the religions it can have, or they haven't the faith. The barbarians found none.
+     */
+    foundingRefusal(player) {
+        const founded = this.founded();
+        if ((0, isBarbarian_1.default)(player)) {
+            return 'barbarian';
+        }
+        if (founded.byFounder(player) !== null) {
+            return 'founded';
+        }
+        if (this.cities(player).length === 0) {
+            return 'no-city';
+        }
+        if (founded.length >= this.religionsAllowed() ||
+            this._game
+                .extension(ReligionRegistry_1.religions)
+                .entries()
+                .every((religion) => founded.byReligion(religion) !== null)) {
+            return 'none-left';
+        }
+        if (this.store(player).value() < this.foundingCost()) {
+            return 'faith';
+        }
+        return null;
     }
     /**
      * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none

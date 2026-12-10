@@ -20,6 +20,11 @@ import { WANDERING_TEACHERS_SPREADS } from '../numbers';
 import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
+import { religions } from '@civ-clone/core-religion/ReligionRegistry';
+import { FIRST_PANTHEON_COST, maxReligions } from '../numbers';
+
+class OtherReligion extends Religion {}
 
 class TestReligion extends Religion {}
 
@@ -216,6 +221,73 @@ describe('ReligionState', (): void => {
       );
       expect(state.spreadsOf(prophet)).to.equal(GREAT_PROPHET_SPREADS);
       expect(state.pressureOf(prophet)).to.equal(GREAT_PROPHET_PRESSURE);
+    });
+  });
+
+  describe('pantheonRefusal and foundingRefusal', (): void => {
+    // Another player, with a city, the faith they're given, and the beliefs and religions the game offers.
+    const other = (faith: number) => {
+      const context = setUp(0),
+        { game, state } = context,
+        player = new Player(game.rules),
+        [city, growth] = cityOf(player);
+
+      // Counted among the players holding a city, for how many religions the world can have.
+      game.players.register(context.player, player);
+      game.cities.register(city);
+      game.cityGrowth.register(growth);
+      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(religions).register(TestReligion, OtherReligion);
+      state.store(player).add(faith);
+
+      return { ...context, other: player };
+    };
+
+    it('should say why a player can found neither yet: the faith', (): void => {
+      const { other: player, state } = other(0);
+
+      expect(state.pantheonRefusal(player)).to.equal('faith');
+      expect(state.foundingRefusal(player)).to.equal('faith');
+    });
+
+    it('should say nothing stands in the way of a player who can found both', (): void => {
+      const { other: player, state } = other(10_000);
+
+      expect(state.pantheonRefusal(player)).to.equal(null);
+      expect(state.foundingRefusal(player)).to.equal(null);
+      expect(state.pantheonBeliefsFor(player)).not.to.equal(null);
+      expect(state.offerFor(player)).to.equal(OtherReligion);
+    });
+
+    it('should say a pantheon’s beliefs are all taken, and that the founder of a religion has one', (): void => {
+      const { other: player, player: founder, state } = other(10_000);
+
+      state.store(founder).add(FIRST_PANTHEON_COST);
+      state.foundPantheon(founder, WanderingTeachers);
+
+      expect(state.pantheonRefusal(player)).to.equal('none-left');
+      expect(state.pantheonRefusal(founder)).to.equal('founded');
+      expect(state.foundingRefusal(founder)).to.equal('founded');
+    });
+
+    it('should say the world has all the religions it can have', (): void => {
+      const { game, other: player, state } = other(10_000);
+
+      // Two players with cities can have two religions, as three can: one more founded leaves none.
+      expect(state.religionsAllowed()).to.equal(maxReligions(2));
+
+      const third = new Player(game.rules),
+        [city, growth] = cityOf(third);
+
+      game.players.register(third);
+      game.cities.register(city);
+      game.cityGrowth.register(growth);
+      state.store(third).add(10_000);
+      expect(maxReligions(3)).to.equal(2);
+      state.found(third, OtherReligion, null);
+
+      expect(state.foundingRefusal(player)).to.equal('none-left');
+      expect(state.offerFor(player)).to.equal(null);
     });
   });
 });

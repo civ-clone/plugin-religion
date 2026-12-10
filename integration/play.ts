@@ -772,7 +772,40 @@ const page = async (): Promise<void> => {
     chosen: religionQuestion?.beliefs?.[0]?._,
   });
 
+  // The Religion report the page is sent with the player: theirs, as it is now.
+  await act({ name: 'ReassignWorkers', id: 'nothing' });
+
+  const religionReportSent = (() => {
+    let found: any = null;
+
+    sent
+      .filter(({ channel }) => channel === 'gameDataPatch')
+      .forEach(({ data }) =>
+        JSON.stringify(data, (key, value) => {
+          if (key === 'religionReport' && value !== null) {
+            found = value;
+          }
+
+          return value;
+        })
+      );
+
+    return found;
+  })();
+
   report({
+    religionReport:
+      religionReportSent === null
+        ? null
+        : {
+            pantheon: religionReportSent.pantheon !== null,
+            pantheonRefusal: religionReportSent.pantheonRefusal,
+            foundingRefusal: religionReportSent.foundingRefusal,
+            own: religionReportSent.religions.filter(
+              (religion: any) => religion.own
+            ).length,
+            others: religionReportSent.religions.length,
+          },
     asked: ['PantheonOffered', 'ReligionOffered'].map((name) =>
       asked.includes(name)
     ),

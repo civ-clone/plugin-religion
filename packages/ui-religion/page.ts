@@ -8,6 +8,8 @@ import {
 import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
 import FoundReligionAction from './FoundReligionAction';
 import ReligionMarks from './ReligionMarks';
+import ReligionReport from './ReligionReport';
+import { registerReport } from '@civ-clone/ui-reports/components/reports';
 import { improvementLooks } from '@civ-clone/ui-map/lib/improvementLooks';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
@@ -65,7 +67,10 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
  *    their cities make a turn;
  *  - each city that follows a religion has a mark on the 2D map, in the religion's colour;
- *  - the city screen has a Religion section, saying what the city follows and how many of its citizens follow each;
+ *  - the city screen has a Religion section, saying what the city follows, or that it follows none, and how many of its
+ *    citizens follow each;
+ *  - the Game menu's reports have a Religion report: the player's faith, pantheon and religion and what each belief
+ *    does, or why they can't found one yet, and the world's religions;
  *  - the first time the player can found a pantheon, or a religion, it's a question in the Next Turn queue, which they
  *    must answer before the turn ends, as choosing research is: found it, or not now. After that it's a button beside
  *    End Turn while they can, as Revolution is. Each shows the beliefs to choose from;
@@ -122,6 +127,12 @@ export default (scope: GameScope): void => {
     queue: 25,
     component: (action, { transport }) =>
       new FoundReligionAction(action, transport),
+  });
+  // The Religion report, among the reports in the Game menu.
+  registerReport(scope, 'religionReport', {
+    label: 'ReligionReport.title',
+    group: 'reports',
+    open: ({ player }) => new ReligionReport(player),
   });
   // Bought from the city screen's Religion section, not from a panel.
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });

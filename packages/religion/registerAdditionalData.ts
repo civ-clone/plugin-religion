@@ -14,6 +14,7 @@ import { followers } from '@civ-clone/core-religion/followers';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { pantheons } from '@civ-clone/core-religion/Pantheon';
+import religionReport, { ReligionReport } from './lib/report';
 import { stateOf } from './lib/state';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
@@ -66,8 +67,8 @@ export const cityReligion = (
 };
 
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase`, or null; and each player's pantheon, as `pantheon`, the belief it holds by its class's
- *  name, or null. */
+ *  faith, as `faithPurchase`, or null; each player's pantheon, as `pantheon`, the belief it holds by its class's
+ *  name, or null; and what their Religion report shows, as `religionReport`. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
@@ -95,6 +96,15 @@ export const getAdditionalData = (
 
     return belief === null ? null : typeNameOf(belief);
   }),
+  new AdditionalData(
+    Player,
+    'religionReport',
+    (player: Player): ReligionReport | null => {
+      const state = stateOf(game);
+
+      return state === null ? null : religionReport(player, state, game);
+    }
+  ),
 ];
 
 export const register = (

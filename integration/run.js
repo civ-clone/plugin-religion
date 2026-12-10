@@ -421,6 +421,17 @@ const checks = [
     ],
   ],
   [
+    "the page is sent the person's Religion report: their pantheon and religion, founded, among the world's",
+    asPerson.religionReport,
+    {
+      pantheon: true,
+      pantheonRefusal: 'founded',
+      foundingRefusal: 'founded',
+      own: 1,
+      others: 2,
+    },
+  ],
+  [
     'a founding the offer does not hold is refused, and the person told so',
     asPerson.refusedNotice,
     true,

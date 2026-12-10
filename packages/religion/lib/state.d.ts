@@ -19,6 +19,13 @@ import Player from '@civ-clone/core-player/Player';
 export declare const stateOf: (game: Game) => ReligionState | null;
 /** What a player founds: a pantheon or a religion. */
 export type FoundingKind = 'pantheon' | 'religion';
+/** Why a player can't found a pantheon or a religion now. */
+export type FoundingRefusal =
+  | 'barbarian'
+  | 'founded'
+  | 'no-city'
+  | 'none-left'
+  | 'faith';
 export declare class ReligionState {
   private _game;
   private _offers;
@@ -61,6 +68,11 @@ export declare class ReligionState {
    */
   pantheonBeliefsFor(player: Player): BeliefType[] | null;
   /**
+   * Why `player` can't found a pantheon now, or null when they can: they have one, they hold no city, every belief is
+   *  taken, or they haven't the faith. The barbarians found none.
+   */
+  pantheonRefusal(player: Player): FoundingRefusal | null;
+  /**
    * What `player` is offered to found a pantheon on, if anything, as the same `PantheonOffer` for as long as its
    *  beliefs and cost stay the same, as `offer` keeps a founding offer.
    */
@@ -92,6 +104,13 @@ export declare class ReligionState {
    *  stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
+  /** How many religions the game can have: half its players holding a city, and one more. */
+  religionsAllowed(): number;
+  /**
+   * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
+   *  world has all the religions it can have, or they haven't the faith. The barbarians found none.
+   */
+  foundingRefusal(player: Player): FoundingRefusal | null;
   /**
    * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
    *  for the barbarians.
