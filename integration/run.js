@@ -316,6 +316,8 @@ const checks = [
         ...(religion.heldBeliefs.length > 0
           ? ['core-religion:held-beliefs']
           : []),
+        // Who has said "Not now" to founding, so a load doesn't ask them again.
+        'religion:founding-asked',
         // Only while a Missionary has one spread left: an empty registry isn't saved.
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']

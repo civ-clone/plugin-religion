@@ -8,9 +8,9 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
  *  question is answered: a computer player's turn ends at the first one no strategy answers.
  */
 export declare class AnswerFoundingQuestion extends Strategy {
-  private _state;
-  constructor(ruleRegistry: RuleRegistry, state: ReligionState);
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction): boolean;
+    private _state;
+    constructor(ruleRegistry: RuleRegistry, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction): boolean;
 }
 export default AnswerFoundingQuestion;

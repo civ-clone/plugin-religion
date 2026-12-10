@@ -12,30 +12,21 @@ import { ReligionType } from './Religion';
  * Its value is the offer, as a `FoundReligion`'s is, and `offer` its id, which a client sends back to answer it.
  */
 export declare class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
-  static readonly transient: string[];
-  private _decline;
-  private _found;
-  constructor(
-    player: Player,
-    offer: FoundingOffer,
-    found: (
-      player: Player,
-      religion: ReligionType,
-      belief: BeliefType | null
-    ) => boolean,
-    decline: (player: Player) => void
-  );
-  beliefs(): BeliefType[];
-  /**
-   * Founds the religion with `belief`, if it's offered, or with none where none are: whether it was founded. Where
-   *  beliefs are offered, one must be chosen.
-   */
-  choose(belief: BeliefType | null): boolean;
-  cost(): number;
-  /** Not now: the question is answered, and the offer stands for later. */
-  decline(): void;
-  /** The offer's id, as a key of its own: see `FoundReligion#offer`. */
-  offer(): string;
-  religion(): ReligionType;
+    static readonly transient: string[];
+    private _decline;
+    private _found;
+    constructor(player: Player, offer: FoundingOffer, found: (player: Player, religion: ReligionType, belief: BeliefType | null) => boolean, decline: (player: Player) => void);
+    beliefs(): BeliefType[];
+    /**
+     * Founds the religion with `belief`, if it's offered, or with none where none are: whether it was founded. Where
+     *  beliefs are offered, one must be chosen.
+     */
+    choose(belief: BeliefType | null): boolean;
+    cost(): number;
+    /** Not now: the question is answered, and the offer stands for later. */
+    decline(): void;
+    /** The offer's id, as a key of its own: see `FoundReligion#offer`. */
+    offer(): string;
+    religion(): ReligionType;
 }
 export default ReligionOffered;

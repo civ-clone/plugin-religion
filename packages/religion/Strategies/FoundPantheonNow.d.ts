@@ -8,9 +8,9 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
  *  the religion's own state.
  */
 export declare class FoundPantheonNow extends Strategy {
-  private _state;
-  constructor(ruleRegistry: RuleRegistry, state: ReligionState);
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction): boolean;
+    private _state;
+    constructor(ruleRegistry: RuleRegistry, state: ReligionState);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction): boolean;
 }
 export default FoundPantheonNow;

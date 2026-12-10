@@ -4,6 +4,6 @@ import Action from '@civ-clone/core-unit/Action';
  *  The improvement is built as any other: the rule set's `Built` rules put it on the square.
  */
 export declare class BuildHolySite extends Action {
-  perform(): void;
+    perform(): void;
 }
 export default BuildHolySite;

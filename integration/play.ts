@@ -478,6 +478,10 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       holyCity: String(founded.holyCity().id()),
       turn: founded.turn(),
     })),
+    // Who has been asked whether to found a pantheon or a religion, and answered.
+    asked: registry('religion:founding-asked')
+      .map((asked) => `${asked.player().id()} ${asked.kind()}`)
+      .sort(),
     heldBeliefs: registry('core-religion:held-beliefs').map((held) => ({
       religion: typeNameOf(held.religion().religion()),
       belief: typeNameOf(held.belief()),
@@ -877,6 +881,18 @@ const page = async (): Promise<void> => {
           workerErrors: workerErrors(),
         })}`
       );
+    }
+
+    // Computer players found before they're asked, so hardly any is: a player who said "Not now" is made here, for the
+    //  load to bring back, as a person's would be.
+    if (scenario === 'ticked') {
+      const first = defaultGame.players
+        .entries()
+        .find((player) => defaultGame.cities.getByPlayer(player).length > 0);
+
+      if (first !== undefined) {
+        stateOf(defaultGame)?.answered(first, 'pantheon');
+      }
     }
 
     const written = saved();

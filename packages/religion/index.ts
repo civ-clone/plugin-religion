@@ -1,4 +1,5 @@
 export * from './BuildHolySite';
+export * from './FoundingAsked';
 export * from './GreatProphet';
 export * from './HolySite';
 export * from './Missionary';

@@ -22,30 +22,21 @@ import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
  *  the rest of the turn there.
  */
 export declare class PlaceHolySite extends Strategy {
-  private _allowed;
-  private _landMasses;
-  private _pathFinders;
-  private _plans;
-  private _spreads;
-  private _state;
-  private _turn;
-  private _workedTiles;
-  constructor(
-    ruleRegistry: RuleRegistry,
-    landMasses: LandMassRegistry,
-    pathFinders: PathFinderRegistry,
-    turn: Turn,
-    workedTiles: WorkedTileRegistry,
-    state: ReligionState,
-    allowed: (player: Player, tile: Tile) => boolean,
-    spreads: (unit: Unit) => boolean
-  );
-  handles(action: PlayerAction): boolean;
-  attempt(action: PlayerAction<Unit>): boolean;
-  private plan;
-  private worked;
-  private sites;
-  private step;
-  private towards;
+    private _allowed;
+    private _landMasses;
+    private _pathFinders;
+    private _plans;
+    private _spreads;
+    private _state;
+    private _turn;
+    private _workedTiles;
+    constructor(ruleRegistry: RuleRegistry, landMasses: LandMassRegistry, pathFinders: PathFinderRegistry, turn: Turn, workedTiles: WorkedTileRegistry, state: ReligionState, allowed: (player: Player, tile: Tile) => boolean, spreads: (unit: Unit) => boolean);
+    handles(action: PlayerAction): boolean;
+    attempt(action: PlayerAction<Unit>): boolean;
+    private plan;
+    private worked;
+    private sites;
+    private step;
+    private towards;
 }
 export default PlaceHolySite;

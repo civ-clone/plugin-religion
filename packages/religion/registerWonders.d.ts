@@ -13,18 +13,11 @@ import Wonder from '@civ-clone/core-wonder/Wonder';
  */
 export declare const requiresAdvance: Requirement[];
 /** Whether `city` stands and has a `WonderType` standing in it. */
-export declare const hasWonder: (
-  game: Game,
-  city: City | null,
-  WonderType: typeof Wonder
-) => boolean;
+export declare const hasWonder: (game: Game, city: City | null, WonderType: typeof Wonder) => boolean;
 /**
  * The religious Wonders, when the Religion add-on is on: Civilization V's Stonehenge, Great Mosque of Djenné, Hagia
  *  Sophia and Borobudur, adapted. That each is built once in the world, that a completed one is the world's, and how a
  *  computer player wants any Wonder are the set's own rules, which apply to every Wonder.
  */
-export declare const registerWonders: (
-  game: Game,
-  state: ReligionState
-) => void;
+export declare const registerWonders: (game: Game, state: ReligionState) => void;
 export default registerWonders;
