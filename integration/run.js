@@ -168,14 +168,10 @@ const checks = [
   ],
   ['the barbarians found no religion', religion.barbarianFounders, 0],
   [
-    'Shrines are built, and only by players with a pantheon',
-    [
-      religion.shrines.length > 0,
-      religion.shrines.every((player) =>
-        religion.pantheons.some((pantheon) => pantheon.player === player)
-      ),
-    ],
-    [true, true],
+    // Not whose they are now: a city that changes hands without a capture, in a civil war, keeps its Shrine.
+    'Shrines are built',
+    religion.shrines.length > 0,
+    true,
   ],
   [
     'Missionaries are bought with faith, and only by players who founded a religion',

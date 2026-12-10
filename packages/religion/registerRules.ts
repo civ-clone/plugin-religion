@@ -163,7 +163,13 @@ export const register = (game: Game): void => {
         game.units,
         state
       ),
-      new BuildShrine(game.rules, game.cityGrowth, game.cityImprovements),
+      new BuildShrine(
+        game.rules,
+        game.cityGrowth,
+        game.cityImprovements,
+        game.units,
+        state
+      ),
       new UseMissionary(
         game.rules,
         game.cities,
@@ -340,8 +346,8 @@ export const register = (game: Game): void => {
       )
     ),
 
-    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost when the city is taken, as
-    //  Civ1's Temple is.
+    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost whenever the city is taken, as
+    //  Civ1's Temple is, retaken by its founder or not.
     ...buildCost(Shrine, SHRINE_COST, 'religion:city/build-cost'),
     new BuildRule(
       'religion:city/build/shrine-needs-a-pantheon',

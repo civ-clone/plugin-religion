@@ -128,7 +128,7 @@ const register = (game) => {
         new FoundReligionNow_1.default(game.rules, state),
         new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
         new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
-        new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements),
+        new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
     game.classes.register(Missionary_1.default, MissionarySpreads_1.default, Shrine_1.default);
@@ -184,8 +184,8 @@ const register = (game) => {
     // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
     //  charge one, and passes enemy units as they do.
     ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
-    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost when the city is taken, as
-    //  Civ1's Temple is.
+    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost whenever the city is taken, as
+    //  Civ1's Temple is, retaken by its founder or not.
     ...(0, BuildCost_1.buildCost)(Shrine_1.default, numbers_1.SHRINE_COST, 'religion:city/build-cost'), new Build_1.default('religion:city/build/shrine-needs-a-pantheon', Shrine_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Shrine_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.belief(city.player()) !== null))), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof Shrine_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.SHRINE_FAITH, 'religion:shrine'))), new Captured_1.default('religion:city/captured/shrine', new Effect_1.default((city) => game.cityImprovements
