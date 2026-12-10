@@ -175,6 +175,14 @@ const checks = [
     true,
   ],
   [
+    'a city large enough, of a player with a pantheon, is told it needs a Shrine, so a city on Auto builds one',
+    [
+      religion.shrinePriorities.length > 0,
+      religion.shrinePriorities.filter((priority) => priority <= 0),
+    ],
+    [true, []],
+  ],
+  [
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
       religion.bought.length > 0,

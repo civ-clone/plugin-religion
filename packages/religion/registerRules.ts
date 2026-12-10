@@ -18,6 +18,8 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
+  SHRINE_PRIORITY,
+  SHRINE_PRIORITY_SIZE,
   STEADFAST_HEARTS_PERCENT,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
@@ -28,7 +30,9 @@ import Captured from '@civ-clone/core-city/Rules/Captured';
 import Shrine from './Shrine';
 import BuyMissionary from './Strategies/BuyMissionary';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
+import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
+import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import City from '@civ-clone/core-city/City';
 import CityDestroyed from '@civ-clone/core-city/Rules/Destroyed';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
@@ -396,6 +400,16 @@ export const register = (game: Game): void => {
         (city: City) =>
           new Criterion((): boolean => state.belief(city.player()) !== null)
       )
+    ),
+    new BuildPriority(
+      'religion:city/build-priority/shrine',
+      new Criterion(
+        (cityBuild: CityBuild, BuildItem: unknown): boolean =>
+          BuildItem === Shrine &&
+          game.cityGrowth.getByCity(cityBuild.city()).size() >=
+            SHRINE_PRIORITY_SIZE
+      ),
+      new Effect((): number => SHRINE_PRIORITY)
     ),
     new CityYield(
       'religion:city/yield/shrine',

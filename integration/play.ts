@@ -17,7 +17,10 @@ import pluginSets from 'web-renderer/src/js/pluginSets';
 import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { ReligionState } from '@civ-clone/religion/lib/state';
+import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import { SHRINE_PRIORITY_SIZE } from '@civ-clone/religion/numbers';
+import Shrine from '@civ-clone/religion/Shrine';
 
 // Each purchase with faith that went through, by its player: the page's and the computer players' alike.
 const bought: string[] = [],
@@ -392,6 +395,28 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
           improvement.constructor.name === 'Shrine' && !improvement.destroyed()
       )
       .map((shrine) => String(shrine.city().player().id())),
+    // How much each city large enough, of a player with a pantheon, needs a Shrine, for a city on Auto: all its
+    //  `BuildPriority` scores added together, as `rankBuildItems` does.
+    shrinePriorities: defaultGame.cities
+      .entries()
+      .filter(
+        (city) =>
+          !city.destroyed() &&
+          registry('core-religion:pantheons').some(
+            (pantheon) => pantheon.player() === city.player()
+          ) &&
+          defaultGame.cityGrowth.getByCity(city).size() >= SHRINE_PRIORITY_SIZE
+      )
+      .map((city) =>
+        defaultGame.rules
+          .process(
+            BuildPriority,
+            defaultGame.cityBuilds.getByCity(city),
+            Shrine,
+            city.yields()
+          )
+          .reduce((sum: number, value: number) => sum + value, 0)
+      ),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
       belief: typeNameOf(pantheon.belief()),

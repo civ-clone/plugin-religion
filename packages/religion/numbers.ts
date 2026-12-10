@@ -110,6 +110,14 @@ export const SHRINE_COST = 30;
 export const SHRINE_FAITH = 1;
 
 /**
+ * How much a city of at least `SHRINE_PRIORITY_SIZE` needs a Shrine, for a city on Auto or a computer player of the
+ *  set's own (`BuildPriority`, added to what else scores it): as much as Civ1 rates a Temple in a contented city of 5,
+ *  so it comes after what the city needs to grow or keep order.
+ */
+export const SHRINE_PRIORITY = 1;
+export const SHRINE_PRIORITY_SIZE = 3;
+
+/**
  * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when
  *  their faith reaches GREAT_PROPHET_FAITH and they have none living, which spends it. Civilization V's first costs 200
  *  faith and each after more; here each costs the same, and one lives at a time. It spreads GREAT_PROPHET_SPREADS
