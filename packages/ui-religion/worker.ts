@@ -4,6 +4,7 @@ import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
@@ -105,5 +106,7 @@ contribute('@civ-clone/ui-religion', {
       kind: 'concept',
       links: [Faith, Pantheon, Missionary, GreatProphet],
     },
+    // The Holy Site has its page as a tile improvement, from the rules: its links are added to it.
+    { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
   ],
 });

@@ -83,6 +83,7 @@ import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
+import registerHolySite from './registerHolySite';
 import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import { unitYield } from '@civ-clone/core-unit/Rules/Yield';
 
@@ -567,6 +568,9 @@ export const register = (game: Game): void => {
   registerWonders(game, state);
 
   game.strategies.register(...strategies);
+
+  // The Holy Site, and its strategy, after the Missionary's.
+  registerHolySite(game, state, STRATEGY_PRIORITY);
 };
 
 // The plugin loader imports each package for this side effect.

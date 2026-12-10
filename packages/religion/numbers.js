@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the pantheon and early beliefs that make
  *  Civilization V's first religions in the turn 40s to 60s, which this has only a few of. Civilization V has none, as
@@ -145,4 +145,9 @@ exports.BOROBUDUR_MISSIONARIES = 3;
  *  set's, and base-wonder isn't among Civilization's set's packages.
  */
 exports.RELIGIOUS_WONDER_UNWANTED = -1.5;
+/**
+ * The Holy Site: the faith its square gathers each turn for the city working it, as Civilization V's Holy Site gives 6
+ *  (Brave New World, before any belief or later advance adds to it).
+ */
+exports.HOLY_SITE_FAITH = 6;
 //# sourceMappingURL=numbers.js.map

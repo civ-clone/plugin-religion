@@ -66,6 +66,7 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *    pantheon's shows the beliefs to choose from;
  *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
  *    spread is the order towards that city's square;
+ *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - Faith has its icon, a candle, and the Missionary and the Great Prophet their sprites, in the square pixel-art
  *    pack. Other packs show Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in
  *    code, as the map's own yields are (`drawFaith.ts`).
@@ -102,6 +103,7 @@ export default (scope: GameScope): void => {
   // Bought from the city screen's Religion section, not from a panel.
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
+  scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
   scope.register(pluginArt, 'religion', {
     packs: ['civ1-pixelart'],
     // Drawn by the scripts in `tools`.
