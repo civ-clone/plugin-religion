@@ -21,6 +21,7 @@ import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
+import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
@@ -107,6 +108,20 @@ export default (scope: GameScope): void => {
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
+  // On the 3D map, the Missionary and the Great Prophet are each one figure on foot, a pack and staff in hand, as the
+  //  Explorer is, where the model set has no model of its own for them; not a squad of spearmen.
+  scope.register(unitLooks, 'Missionary', {
+    shape: 'foot',
+    era: 'ancient',
+    gear: 'pack',
+    squad: 1,
+  });
+  scope.register(unitLooks, 'GreatProphet', {
+    shape: 'foot',
+    era: 'ancient',
+    gear: 'pack',
+    squad: 1,
+  });
   // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
   scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
   scope.register(pluginArt, 'religion', {
