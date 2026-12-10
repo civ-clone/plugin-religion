@@ -16,12 +16,13 @@ import Unit from '@civ-clone/core-unit/Unit';
  *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
  *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
  *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
- *  done.
+ *  done, and the city it was going to is left alone for a few turns, as the same path would be found again.
  */
 export declare class UseMissionary extends Strategy {
   private _cities;
   private _landMasses;
   private _pathFinders;
+  private _blocked;
   private _routes;
   private _spreads;
   private _state;
@@ -38,6 +39,7 @@ export declare class UseMissionary extends Strategy {
   handles(action: PlayerAction): boolean;
   private spread;
   attempt(action: PlayerAction<Unit>): boolean;
+  private blocked;
   private step;
   private findStep;
   private along;

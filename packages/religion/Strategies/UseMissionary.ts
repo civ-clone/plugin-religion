@@ -19,6 +19,10 @@ import { missionaryTargets } from '../lib/targets';
 // How many of the nearest cities a Missionary looks for a path to.
 const PATHS_TRIED = 3;
 
+// How many turns a Missionary leaves a city alone after a move towards it couldn't be made: the path finder may allow
+//  what the rules don't, such as a square another player's unit holds, and the same path would be found again.
+const BLOCKED_TURNS = 5;
+
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
 const STEPS_A_TURN = 30;
 
@@ -39,12 +43,14 @@ const spreadFor = (unit: Unit): SpreadReligion | null =>
  *  or the path is blocked: choosing again at each square could turn it back and forth between two cities whose paths
  *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
  *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
- *  done.
+ *  done, and the city it was going to is left alone for a few turns, as the same path would be found again.
  */
 export class UseMissionary extends Strategy {
   private _cities: CityRegistry;
   private _landMasses: LandMassRegistry;
   private _pathFinders: PathFinderRegistry;
+  // The cities each Missionary leaves alone, with the turn it may try them again from.
+  private _blocked = new WeakMap<Unit, Map<City, number>>();
   private _routes = new WeakMap<Unit, { city: City; path: Tile[] }>();
   // The spread found where the unit stands, with the moves it had: `handles` finds it, and `attempt` uses it.
   private _spreads = new WeakMap<
@@ -97,7 +103,12 @@ export class UseMissionary extends Strategy {
       known !== undefined &&
       known.turn === turn &&
       known.tile === unit.tile() &&
-      known.moves === moves
+      known.moves === moves &&
+      // Not to a city gone, or won over by another spread, since it was found.
+      (known.spread === null ||
+        (!known.spread.city().destroyed() &&
+          this._state.majority(known.spread.city()) !==
+            this._state.founded().byFounder(unit.player())))
     ) {
       return known.spread;
     }
@@ -130,9 +141,7 @@ export class UseMissionary extends Strategy {
       from = unit.tile(),
       moves = unit.moves().value();
 
-    if (known !== undefined) {
-      known.taken++;
-    }
+    const going = this._routes.get(unit)?.city ?? null;
 
     unit.action(step);
 
@@ -145,6 +154,10 @@ export class UseMissionary extends Strategy {
     ) {
       this._routes.delete(unit);
 
+      if (going !== null) {
+        this.blocked(unit).set(going, this._turn.value() + BLOCKED_TURNS);
+      }
+
       if (known !== undefined) {
         known.move = null;
       }
@@ -152,7 +165,27 @@ export class UseMissionary extends Strategy {
       return false;
     }
 
+    if (known !== undefined) {
+      known.taken++;
+    }
+
     return true;
+  }
+
+  // The cities `unit` leaves alone for now, forgetting those it may try again.
+  private blocked(unit: Unit): Map<City, number> {
+    const blocked = this._blocked.get(unit) ?? new Map<City, number>(),
+      turn = this._turn.value();
+
+    blocked.forEach((until, city) => {
+      if (until <= turn) {
+        blocked.delete(city);
+      }
+    });
+
+    this._blocked.set(unit, blocked);
+
+    return blocked;
   }
 
   // The move towards the city it is going to, or null.
@@ -181,11 +214,13 @@ export class UseMissionary extends Strategy {
       return null;
     }
 
-    const route = this._routes.get(unit);
+    const route = this._routes.get(unit),
+      blocked = this.blocked(unit);
     let tried: City | null = null;
 
     if (
       route !== undefined &&
+      !blocked.has(route.city) &&
       !route.city.destroyed() &&
       this._state.majority(route.city) !== religion
     ) {
@@ -209,7 +244,7 @@ export class UseMissionary extends Strategy {
       this._landMasses,
       this._state
     )
-      .filter((city) => city !== tried)
+      .filter((city) => city !== tried && !blocked.has(city))
       .slice(0, PATHS_TRIED);
 
     for (const city of targets) {
