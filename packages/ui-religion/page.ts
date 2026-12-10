@@ -9,6 +9,7 @@ import FoundReligionAction from './FoundReligionAction';
 import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
+import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
 // The faith the player has, and what their cities make a turn after it, as the treasury's pill has its gold: the
@@ -37,6 +38,8 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
  *    their cities make a turn;
  *  - founding a religion is a button beside End Turn while the player can, as Revolution is;
+ *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
+ *    spread is the order towards that city's square;
  *  - the Missionary has its sprite on the square pixel-art map. Other packs draw it as a marker.
  * Everything is registered through `scope`, so it goes when the game is left.
  */
@@ -51,6 +54,7 @@ export default (scope: GameScope): void => {
     component: (action, { transport }) =>
       new FoundReligionAction(action, transport),
   });
+  scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(pluginArt, 'religion', {
     packs: ['civ1-pixelart'],
     sprites: { 'units/missionary': missionary },
