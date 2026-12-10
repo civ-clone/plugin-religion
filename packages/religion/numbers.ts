@@ -79,3 +79,18 @@ export const SACRED_FLAME_PERCENT = 50;
  *  them. A Missionary's spreading is as strong as ever.
  */
 export const STEADFAST_HEARTS_PERCENT = 25;
+
+// What each religion belief does, to the cities following the religion that holds it: this plugin's own beliefs, each
+//  chosen when a religion is founded and held by one religion at most, so its own numbers.
+
+/** Devotion: the faith each city following the religion gathers besides. */
+export const DEVOTION_FAITH = 1;
+
+/** Fervour: how much harder, in percent, cities following the religion press it on the cities near them. */
+export const FERVOUR_PERCENT = 25;
+
+/** Pilgrimage: the holy city gathers 1 more faith for each of these many cities following its religion, anywhere. */
+export const PILGRIMAGE_CITIES = 2;
+
+/** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
+export const SANCTUARY_PERCENT = 25;

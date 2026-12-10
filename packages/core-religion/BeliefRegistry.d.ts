@@ -7,4 +7,9 @@ export declare class BeliefRegistry {
 }
 /** The beliefs a pantheon can be founded on: classes, which a save names (`Pantheon#belief`). */
 export declare const pantheonBeliefs: import('@civ-clone/core-game/Extension').Extension<BeliefRegistry>;
+/**
+ * The beliefs a religion can be founded with, held by one religion each: classes, which a save names
+ *  (`HeldBelief#belief`).
+ */
+export declare const religionBeliefs: import('@civ-clone/core-game/Extension').Extension<BeliefRegistry>;
 export default BeliefRegistry;

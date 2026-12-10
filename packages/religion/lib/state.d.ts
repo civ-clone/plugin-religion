@@ -1,6 +1,7 @@
 import Pantheon, { PantheonRegistry } from '@civ-clone/core-religion/Pantheon';
 import { BeliefType } from '@civ-clone/core-religion/Belief';
 import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
+import { HeldBeliefRegistry } from '@civ-clone/core-religion/HeldBelief';
 import FoundedReligion, {
   FoundedReligionRegistry,
 } from '@civ-clone/core-religion/FoundedReligion';
@@ -50,6 +51,11 @@ export declare class ReligionState {
   pantheonOffer(player: Player): PantheonOffer | null;
   /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
   foundPantheon(player: Player, belief: BeliefType): Pantheon | null;
+  heldBeliefs(): HeldBeliefRegistry;
+  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+  religionBeliefsLeft(): BeliefType[];
+  /** Whether `religion` holds `belief`. */
+  holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /** What founding the next religion costs. */
   foundingCost(): number;
   /**
@@ -63,9 +69,13 @@ export declare class ReligionState {
    */
   offerFor(player: Player): ReligionType | null;
   /**
-   * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
-   *  holy city.
+   * Founds `religion` for `player` with `belief`, if they still can: spends the faith, and converts their oldest city
+   *  standing, its holy city. Where religion beliefs are left, `belief` must be one of them; where none are, none.
    */
-  found(player: Player, religion: ReligionType): FoundedReligion | null;
+  found(
+    player: Player,
+    religion: ReligionType,
+    belief: BeliefType | null
+  ): FoundedReligion | null;
 }
 export default ReligionState;

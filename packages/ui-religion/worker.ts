@@ -17,7 +17,20 @@ contribute('@civ-clone/ui-religion', {
     [
       FoundReligion,
       async (ctx, action, playerAction: FoundReligion): Promise<boolean> => {
-        playerAction.perform();
+        // The belief chosen, by its class's name, where beliefs are offered: only one the offer holds.
+        const chosen =
+          typeof action.chosen === 'string'
+            ? playerAction.value().named(action.chosen)
+            : null;
+
+        if (
+          (typeof action.chosen === 'string' && chosen === null) ||
+          !playerAction.choose(chosen)
+        ) {
+          console.warn(`religion not founded with: ${String(action.chosen)}`);
+
+          return false;
+        }
 
         // The player's faith, and their cities' yields: the holy city's, now it follows a religion.
         ctx.patches.player();

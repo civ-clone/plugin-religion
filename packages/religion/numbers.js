@@ -3,7 +3,7 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
  *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
@@ -64,4 +64,14 @@ exports.SACRED_FLAME_PERCENT = 50;
  *  them. A Missionary's spreading is as strong as ever.
  */
 exports.STEADFAST_HEARTS_PERCENT = 25;
+// What each religion belief does, to the cities following the religion that holds it: this plugin's own beliefs, each
+//  chosen when a religion is founded and held by one religion at most, so its own numbers.
+/** Devotion: the faith each city following the religion gathers besides. */
+exports.DEVOTION_FAITH = 1;
+/** Fervour: how much harder, in percent, cities following the religion press it on the cities near them. */
+exports.FERVOUR_PERCENT = 25;
+/** Pilgrimage: the holy city gathers 1 more faith for each of these many cities following its religion, anywhere. */
+exports.PILGRIMAGE_CITIES = 2;
+/** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
+exports.SANCTUARY_PERCENT = 25;
 //# sourceMappingURL=numbers.js.map

@@ -12,6 +12,7 @@ import { cityPressures } from '@civ-clone/core-religion/CityPressure';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { followers } from '@civ-clone/core-religion/followers';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { pantheons } from '@civ-clone/core-religion/Pantheon';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
@@ -21,6 +22,8 @@ export type CityReligion = {
   follows: string | null;
   /** The religion it is the holy city of, if any. */
   holyCityOf: string | null;
+  /** The beliefs the religion it follows holds, each named by its class. */
+  beliefs: string[];
   /** How many of its citizens follow each religion, most first. */
   followers: { religion: string; count: number }[];
 };
@@ -38,6 +41,13 @@ export const cityReligion = (
 
   return {
     follows: follows === null ? null : typeNameOf(follows.religion()),
+    beliefs:
+      follows === null
+        ? []
+        : game
+            .extension(heldBeliefs)
+            .byReligion(follows)
+            .map((belief) => typeNameOf(belief)),
     holyCityOf: holy === undefined ? null : typeNameOf(holy.religion()),
     followers: followers(
       game.extension(cityPressures).forCity(city),

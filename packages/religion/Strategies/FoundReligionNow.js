@@ -7,7 +7,7 @@ exports.FoundReligionNow = void 0;
 const BeforeTurn_1 = __importDefault(require("@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
 /**
- * A computer player founds a religion as soon as they can. Founding is a standing offer, which a computer player isn't
+ * A computer player founds a religion as soon as they can, with the first religion belief left. Founding is a standing offer, which a computer player isn't
  *  asked about, so this looks for it before each turn: in the religion's own state, not among the player's actions,
  *  which would make every one of them to find it.
  */
@@ -24,8 +24,9 @@ class FoundReligionNow extends Strategy_1.default {
         if (!(action instanceof BeforeTurn_1.default)) {
             return false;
         }
-        const religion = this._state.offerFor(action.player());
-        return (religion !== null && this._state.found(action.player(), religion) !== null);
+        const religion = this._state.offerFor(action.player()), [belief = null] = this._state.religionBeliefsLeft();
+        return (religion !== null &&
+            this._state.found(action.player(), religion, belief) !== null);
     }
 }
 exports.FoundReligionNow = FoundReligionNow;

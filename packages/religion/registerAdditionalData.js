@@ -14,6 +14,7 @@ const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const FoundedReligion_1 = require("@civ-clone/core-religion/FoundedReligion");
+const HeldBelief_1 = require("@civ-clone/core-religion/HeldBelief");
 const Pantheon_1 = require("@civ-clone/core-religion/Pantheon");
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
@@ -24,6 +25,12 @@ const cityReligion = (city, game = defaultGame_1.defaultGame) => {
         .find((founded) => founded.holyCity() === city);
     return {
         follows: follows === null ? null : (0, DataObject_1.typeNameOf)(follows.religion()),
+        beliefs: follows === null
+            ? []
+            : game
+                .extension(HeldBelief_1.heldBeliefs)
+                .byReligion(follows)
+                .map((belief) => (0, DataObject_1.typeNameOf)(belief)),
         holyCityOf: holy === undefined ? null : (0, DataObject_1.typeNameOf)(holy.religion()),
         followers: (0, followers_1.followers)(game.extension(CityPressure_1.cityPressures).forCity(city), game.cityGrowth.getByCity(city).size(), numbers_1.PRESSURE_PER_CITIZEN).map(({ religion, followers }) => ({
             religion: (0, DataObject_1.typeNameOf)(religion.religion()),
