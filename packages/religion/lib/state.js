@@ -90,7 +90,6 @@ class ReligionState {
     foundingCost() {
         return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
     }
-    /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
     /**
      * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
      *  stay the same: a client tells an offer that has changed by its id.
@@ -111,6 +110,7 @@ class ReligionState {
         this._offers.set(player, offer);
         return offer;
     }
+    /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
     offerFor(player) {
         var _a;
         const founded = this.founded(), players = this._game.players

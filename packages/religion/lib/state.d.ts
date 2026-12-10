@@ -29,12 +29,12 @@ export declare class ReligionState {
   refresh(city: City): void;
   /** What founding the next religion costs. */
   foundingCost(): number;
-  /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
   /**
    * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
    *  stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
+  /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
   offerFor(player: Player): ReligionType | null;
   /**
    * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its
