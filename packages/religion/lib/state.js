@@ -37,6 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ReligionState = void 0;
+const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barbarian/isBarbarian"));
 const numbers_1 = require("../numbers");
 const FoundedReligion_1 = __importStar(require("@civ-clone/core-religion/FoundedReligion"));
 const CityPressure_1 = require("@civ-clone/core-religion/CityPressure");
@@ -110,13 +111,19 @@ class ReligionState {
         this._offers.set(player, offer);
         return offer;
     }
-    /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
+    /**
+     * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
+     *  for the barbarians.
+     */
     offerFor(player) {
         var _a;
-        const founded = this.founded(), players = this._game.players
+        const founded = this.founded(), 
+        // The barbarians found none, nor count towards how many there can be.
+        players = this._game.players
             .entries()
-            .filter((candidate) => this.cities(candidate).length > 0).length;
-        if (founded.byFounder(player) !== null ||
+            .filter((candidate) => !(0, isBarbarian_1.default)(candidate) && this.cities(candidate).length > 0).length;
+        if ((0, isBarbarian_1.default)(player) ||
+            founded.byFounder(player) !== null ||
             this.cities(player).length === 0 ||
             founded.length >= (0, numbers_1.maxReligions)(players) ||
             this.store(player).value() < this.foundingCost()) {

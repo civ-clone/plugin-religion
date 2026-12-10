@@ -163,6 +163,12 @@ const checks = [
     [ticked.present.missionary, ticked.present.rules > 0],
     [true, true],
   ],
+  ['the barbarians found no religion', religion.barbarianFounders, 0],
+  [
+    "a city destroyed keeps no religion's records",
+    religion.destroyedCityRecords,
+    0,
+  ],
   // Faith gathered, held or spent: a store made and never added to has none.
   [
     'every player with a store gathers faith: each has some, or has spent it founding',
