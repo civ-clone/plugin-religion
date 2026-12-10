@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.register = exports.getAdditionalData = void 0;
+exports.register = exports.getAdditionalData = exports.cityReligion = void 0;
 const AdditionalDataRegistry_1 = require("@civ-clone/core-data-object/AdditionalDataRegistry");
 const AdditionalData_1 = __importDefault(require("@civ-clone/core-data-object/AdditionalData"));
 const City_1 = __importDefault(require("@civ-clone/core-city/City"));
@@ -14,22 +14,25 @@ const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const FoundedReligion_1 = require("@civ-clone/core-religion/FoundedReligion");
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
+/** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
+const cityReligion = (city, game = defaultGame_1.defaultGame) => {
+    const follows = game.extension(CityMajority_1.cityMajorities).forCity(city), holy = game
+        .extension(FoundedReligion_1.foundedReligions)
+        .entries()
+        .find((founded) => founded.holyCity() === city);
+    return {
+        follows: follows === null ? null : (0, DataObject_1.typeNameOf)(follows.religion()),
+        holyCityOf: holy === undefined ? null : (0, DataObject_1.typeNameOf)(holy.religion()),
+        followers: (0, followers_1.followers)(game.extension(CityPressure_1.cityPressures).forCity(city), game.cityGrowth.getByCity(city).size(), numbers_1.PRESSURE_PER_CITIZEN).map(({ religion, followers }) => ({
+            religion: (0, DataObject_1.typeNameOf)(religion.religion()),
+            count: followers,
+        })),
+    };
+};
+exports.cityReligion = cityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens. */
 const getAdditionalData = (game = defaultGame_1.defaultGame) => [
-    new AdditionalData_1.default(City_1.default, 'religion', (city) => {
-        const follows = game.extension(CityMajority_1.cityMajorities).forCity(city), holy = game
-            .extension(FoundedReligion_1.foundedReligions)
-            .entries()
-            .find((founded) => founded.holyCity() === city);
-        return {
-            follows: follows === null ? null : (0, DataObject_1.typeNameOf)(follows.religion()),
-            holyCityOf: holy === undefined ? null : (0, DataObject_1.typeNameOf)(holy.religion()),
-            followers: (0, followers_1.followers)(game.extension(CityPressure_1.cityPressures).forCity(city), game.cityGrowth.getByCity(city).size(), numbers_1.PRESSURE_PER_CITIZEN).map(({ religion, followers }) => ({
-                religion: (0, DataObject_1.typeNameOf)(religion.religion()),
-                count: followers,
-            })),
-        };
-    }),
+    new AdditionalData_1.default(City_1.default, 'religion', (city) => (0, exports.cityReligion)(city, game)),
 ];
 exports.getAdditionalData = getAdditionalData;
 const register = (game = defaultGame_1.defaultGame, additionalDataRegistry = AdditionalDataRegistry_1.instance) => additionalDataRegistry.register(...(0, exports.getAdditionalData)(game));
