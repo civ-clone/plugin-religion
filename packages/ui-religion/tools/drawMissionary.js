@@ -1,7 +1,7 @@
 // Draws the Missionary's sprite for the square pixel-art pack (32 by 32), `art/missionary.png`: original art, made by
 //  this script, MIT licensed with the package. A hooded traveller with a staff and a book, and no faith's symbol, as
-//  any religion's Missionary looks the same. The robe is drawn in the pack's owner-colour keys (#60E064, #2C7800),
-//  which the pack recolours to each player's.
+//  any religion's Missionary looks the same, in a grey habit. The figure only: `drawPacks.js` stands it on each pack's
+//  badge, in the owner-colour keys.
 //
 //   node tools/drawMissionary.js
 const fs = require('fs');
@@ -13,8 +13,8 @@ const palette = {
   k: [0x1a, 0x14, 0x10], // outline
   s: [0xe8, 0xb8, 0x8c], // skin
   S: [0xb8, 0x88, 0x60], // skin in the hood's shade
-  g: [0x60, 0xe0, 0x64], // robe, light owner key
-  G: [0x2c, 0x78, 0x00], // robe, dark owner key
+  g: [0x8c, 0x84, 0x78], // robe
+  G: [0x5c, 0x56, 0x4e], // robe shade
   t: [0x8a, 0x5a, 0x2c], // staff
   T: [0x5e, 0x3c, 0x1a], // staff shade
   b: [0x7a, 0x1e, 0x1e], // book

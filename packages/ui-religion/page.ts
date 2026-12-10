@@ -19,6 +19,12 @@ import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
 import faith from './art/faith.png';
 import greatProphet from './art/greatprophet.png';
 import holySite from './art/holysite.png';
+import hexGreatProphet from './art/hex/greatprophet.png';
+import hexHolySite from './art/hex/holysite.png';
+import hexMissionary from './art/hex/missionary.png';
+import isoGreatProphet from './art/iso/greatprophet.png';
+import isoHolySite from './art/iso/holysite.png';
+import isoMissionary from './art/iso/missionary.png';
 import missionary from './art/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
@@ -62,6 +68,28 @@ const faithPill: PlayerStat['pill'] = (context) => {
   return pill;
 };
 
+// Each pixel-art pack's sprites, by the pack's id and the sprite's name in the pack, drawn by the scripts in `tools`,
+//  each in the pack's own tile (`tools/frames.js`): the square pack's 32 by 32, the hexagonal pack's 32 by 36 and the
+//  isometric pack's 64 by 32, with its units 64 by 48. The Holy Site's square is drawn over its terrain as each pack's
+//  mine is.
+const art: { [pack: string]: { [sprite: string]: string } } = {
+  'civ1-pixelart': {
+    'units/missionary': missionary,
+    'units/greatprophet': greatProphet,
+    'improvements/holysite': holySite,
+  },
+  'hex-pixelart': {
+    'units/missionary': hexMissionary,
+    'units/greatprophet': hexGreatProphet,
+    'improvements/holysite': hexHolySite,
+  },
+  'iso-pixelart': {
+    'units/missionary': isoMissionary,
+    'units/greatprophet': isoGreatProphet,
+    'improvements/holysite': isoHolySite,
+  },
+};
+
 /**
  * Religion's page part, started in a game that has it:
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
@@ -79,9 +107,10 @@ const faithPill: PlayerStat['pill'] = (context) => {
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple;
  *  - on the 3D map, a Holy Site is a small temple on its square;
- *  - Faith has its icon, a candle, and the Missionary and the Great Prophet their sprites, in the square pixel-art
- *    pack. Other packs show Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in
- *    code, as the map's own yields are (`drawFaith.ts`).
+ *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
+ *    the pixel-art packs, square, hexagonal and isometric. Civilization's and Civilization II's imported sets show
+ *    Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in code, as the map's own
+ *    yields are (`drawFaith.ts`).
  * Everything is registered through `scope`, so it goes when the game is left.
  */
 export default (scope: GameScope): void => {
@@ -161,15 +190,15 @@ export default (scope: GameScope): void => {
   });
   // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
   scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
-  scope.register(pluginArt, 'religion', {
-    packs: ['civ1-pixelart'],
-    // Drawn by the scripts in `tools`.
-    sprites: {
-      'city/faith': faith,
-      'units/missionary': missionary,
-      'units/greatprophet': greatProphet,
-      // The Holy Site's square, drawn over its terrain as the pack's mine is.
-      'improvements/holysite': holySite,
-    },
-  });
+  Object.entries(art).forEach(([pack, sprites]) =>
+    scope.register(
+      pluginArt,
+      pack === 'civ1-pixelart' ? 'religion' : `religion-${pack}`,
+      {
+        packs: [pack],
+        // The faith icon is the interface's, which every pack shares, as the packs share their other yields'.
+        sprites: { 'city/faith': faith, ...sprites },
+      }
+    )
+  );
 };

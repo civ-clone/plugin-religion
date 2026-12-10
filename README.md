@@ -15,7 +15,8 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
 - **a first benefit:** a city following any religion produces more faith;
 - **strategies** with which computer players found, build Missionaries and use them;
 - **a UI package,** with which a human player founds from a button beside End Turn, and which shows Faith in the city
-  screen and top bar, the Missionary's sprite on the square pixel-art map, and Faith and Religion in the Civilopedia;
+  screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack (square,
+  hexagonal and isometric), and Faith and Religion in the Civilopedia;
 - **saved state:** faith, religions, pressure and Missionaries' spreads, each in a `defineExtension` registry, saved and
   loaded with the game.
 
