@@ -40,8 +40,10 @@ exports.register = exports.STRATEGY_PRIORITY = void 0;
 const Action_1 = require("@civ-clone/core-unit/Rules/Action");
 const numbers_1 = require("./numbers");
 const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
+const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const BuildMissionary_1 = __importDefault(require("./Strategies/BuildMissionary"));
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
+const Destroyed_1 = __importDefault(require("@civ-clone/core-city/Rules/Destroyed"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
@@ -58,6 +60,7 @@ const state_1 = __importDefault(require("./lib/state"));
 const Spread_1 = __importDefault(require("@civ-clone/core-religion/Rules/Spread"));
 const SpreadReligion_1 = __importDefault(require("@civ-clone/core-religion/SpreadReligion"));
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
+const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroyed"));
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
@@ -132,6 +135,18 @@ const register = (game) => {
             spreads.unregister(used);
             unit.destroy();
         }
+    })), 
+    // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
+    new Destroyed_1.default('religion:city/destroyed', new Effect_1.default((city) => {
+        state.refresh(city);
+        const majorities = game.extension(CityMajority_1.cityMajorities);
+        state.pressures().forget(city);
+        majorities.unregister(...majorities.entries().filter((majority) => majority.city() === city));
+    })), 
+    // A Missionary destroyed, its spreads are forgotten.
+    new Destroyed_2.default('religion:unit/destroyed', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit) => {
+        const spreads = game.extension(MissionarySpreads_1.missionarySpreads);
+        spreads.unregister(...spreads.entries().filter((used) => used.unit() === unit));
     })), 
     // The add-on's strategies come first, for the actions they handle: they are registered after the set's, which
     //  would otherwise take every city's choice and every unit's turn before them.

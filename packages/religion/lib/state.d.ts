@@ -34,7 +34,10 @@ export declare class ReligionState {
    *  stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
-  /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
+  /**
+   * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
+   *  for the barbarians.
+   */
   offerFor(player: Player): ReligionType | null;
   /**
    * Founds `religion` for `player`, if they still can: spends the faith, and converts their oldest city standing, its

@@ -311,6 +311,17 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       holyCity: String(founded.holyCity().id()),
       turn: founded.turn(),
     })),
+    // Religions the barbarians founded, which they can't.
+    barbarianFounders: registry('core-religion:founded').filter(
+      (founded) =>
+        typeNameOf(founded.founder().civilization().constructor as never) ===
+        'Barbarian'
+    ).length,
+    // Pressures and majorities left for cities destroyed, which go with them.
+    destroyedCityRecords: [
+      ...registry('core-religion:pressure'),
+      ...registry('core-religion:majorities'),
+    ].filter((record) => record.city().destroyed()).length,
     pressures: registry('core-religion:pressure')
       .map(
         (pressure) =>

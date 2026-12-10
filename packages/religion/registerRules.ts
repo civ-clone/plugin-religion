@@ -13,9 +13,11 @@ import {
   NEIGHBOUR_PRESSURE,
 } from './numbers';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
+import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import BuildMissionary from './Strategies/BuildMissionary';
 import BuildRule from '@civ-clone/core-city-build/Rules/Build';
 import City from '@civ-clone/core-city/City';
+import CityDestroyed from '@civ-clone/core-city/Rules/Destroyed';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -39,6 +41,7 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
+import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
@@ -222,6 +225,34 @@ export const register = (game: Game): void => {
           spreads.unregister(used);
           unit.destroy();
         }
+      })
+    ),
+
+    // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
+    new CityDestroyed(
+      'religion:city/destroyed',
+      new Effect((city: City): void => {
+        state.refresh(city);
+
+        const majorities = game.extension(cityMajorities);
+
+        state.pressures().forget(city);
+        majorities.unregister(
+          ...majorities.entries().filter((majority) => majority.city() === city)
+        );
+      })
+    ),
+
+    // A Missionary destroyed, its spreads are forgotten.
+    new UnitDestroyed(
+      'religion:unit/destroyed',
+      new Criterion((unit: Unit): boolean => unit instanceof Missionary),
+      new Effect((unit: Unit): void => {
+        const spreads = game.extension(missionarySpreads);
+
+        spreads.unregister(
+          ...spreads.entries().filter((used) => used.unit() === unit)
+        );
       })
     ),
 

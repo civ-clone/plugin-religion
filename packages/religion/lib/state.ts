@@ -1,3 +1,4 @@
+import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import {
   FIRST_FOUNDING_COST,
   FOUNDING_PRESSURE,
@@ -120,14 +121,22 @@ export class ReligionState {
     return offer;
   }
 
-  /** The religion `player` would found now, or null when they can't: one each, while there are religions left. */
+  /**
+   * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
+   *  for the barbarians.
+   */
   offerFor(player: Player): ReligionType | null {
     const founded = this.founded(),
+      // The barbarians found none, nor count towards how many there can be.
       players = this._game.players
         .entries()
-        .filter((candidate) => this.cities(candidate).length > 0).length;
+        .filter(
+          (candidate) =>
+            !isBarbarian(candidate) && this.cities(candidate).length > 0
+        ).length;
 
     if (
+      isBarbarian(player) ||
       founded.byFounder(player) !== null ||
       this.cities(player).length === 0 ||
       founded.length >= maxReligions(players) ||
