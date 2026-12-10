@@ -3,6 +3,7 @@ import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
+import GreatProphet from '@civ-clone/religion/GreatProphet';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
@@ -97,6 +98,10 @@ contribute('@civ-clone/ui-religion', {
   civilopedia: () => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
     { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },
-    { Item: Religion, kind: 'concept', links: [Faith, Pantheon, Missionary] },
+    {
+      Item: Religion,
+      kind: 'concept',
+      links: [Faith, Pantheon, Missionary, GreatProphet],
+    },
   ],
 });

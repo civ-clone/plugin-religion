@@ -75,3 +75,12 @@ export declare const SANCTUARY_PERCENT = 25;
  */
 export declare const SHRINE_COST = 30;
 export declare const SHRINE_FAITH = 1;
+/**
+ * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when
+ *  their faith reaches GREAT_PROPHET_FAITH and they have none living, which spends it. Civilization V's first costs 200
+ *  faith and each after more; here each costs the same, and one lives at a time. It spreads GREAT_PROPHET_SPREADS
+ *  times, each pressing GREAT_PROPHET_PRESSURE, as Civilization V's spreads 4 times, more strongly than a Missionary.
+ */
+export declare const GREAT_PROPHET_FAITH = 200;
+export declare const GREAT_PROPHET_SPREADS = 4;
+export declare const GREAT_PROPHET_PRESSURE = 2000;

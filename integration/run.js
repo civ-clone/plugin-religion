@@ -259,9 +259,14 @@ const checks = [
     [true, 0, 0],
   ],
   [
-    'a Missionary spreads twice at most, and is used up by its second',
+    'a Missionary spreads as often as it may at most, a Great Prophet too, and each is used up by its last',
     ticked.counted.overspent,
     0,
+  ],
+  [
+    'Great Prophets are born to founders and spread their religion',
+    ticked.counted.prophetSpreads > 0,
+    true,
   ],
   [
     'cities are won over by their neighbours, and each change of religion is told to the rules',

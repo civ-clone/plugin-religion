@@ -1,9 +1,39 @@
-"use strict";
+'use strict';
 // The numbers of the tickable religion: a Civilization V-shaped reading of the core (civ-clone/web-renderer#1825).
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+Object.defineProperty(exports, '__esModule', { value: true });
+exports.GREAT_PROPHET_PRESSURE =
+  exports.GREAT_PROPHET_SPREADS =
+  exports.GREAT_PROPHET_FAITH =
+  exports.SHRINE_FAITH =
+  exports.SHRINE_COST =
+  exports.SANCTUARY_PERCENT =
+  exports.PILGRIMAGE_CITIES =
+  exports.FERVOUR_PERCENT =
+  exports.DEVOTION_FAITH =
+  exports.STEADFAST_HEARTS_PERCENT =
+  exports.SACRED_FLAME_PERCENT =
+  exports.WANDERING_TEACHERS_SPREADS =
+  exports.HEARTH_SPIRITS_FAITH =
+  exports.PANTHEON_BELIEFS_EXCLUSIVE =
+  exports.NEXT_PANTHEON_COST =
+  exports.FIRST_PANTHEON_COST =
+  exports.MISSIONARY_FAITH_COST =
+  exports.MISSIONARY_COST =
+  exports.MISSIONARY_SPREADS =
+  exports.MISSIONARY_PRESSURE =
+  exports.HOLY_CITY_MULTIPLIER =
+  exports.NEIGHBOUR_DISTANCE =
+  exports.NEIGHBOUR_PRESSURE =
+  exports.FOUNDING_PRESSURE =
+  exports.PRESSURE_PER_CITIZEN =
+  exports.maxReligions =
+  exports.NEXT_FOUNDING_COST =
+  exports.FIRST_FOUNDING_COST =
+  exports.FOLLOWING_CITY_FAITH =
+  exports.CITY_FAITH =
+    void 0;
 /**
  * The faith every city produces a turn: a simplification, standing in for the Shrine and Temple, pantheon and early
  *  beliefs that make Civilization V's first religions in the turn 40s to 60s, as this has none of them yet.
@@ -86,4 +116,13 @@ exports.SANCTUARY_PERCENT = 25;
  */
 exports.SHRINE_COST = 30;
 exports.SHRINE_FAITH = 1;
+/**
+ * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when
+ *  their faith reaches GREAT_PROPHET_FAITH and they have none living, which spends it. Civilization V's first costs 200
+ *  faith and each after more; here each costs the same, and one lives at a time. It spreads GREAT_PROPHET_SPREADS
+ *  times, each pressing GREAT_PROPHET_PRESSURE, as Civilization V's spreads 4 times, more strongly than a Missionary.
+ */
+exports.GREAT_PROPHET_FAITH = 200;
+exports.GREAT_PROPHET_SPREADS = 4;
+exports.GREAT_PROPHET_PRESSURE = 2000;
 //# sourceMappingURL=numbers.js.map

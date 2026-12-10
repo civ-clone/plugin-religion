@@ -7,10 +7,10 @@ import {
   DEVOTION_FAITH,
   FERVOUR_PERCENT,
   FOLLOWING_CITY_FAITH,
+  GREAT_PROPHET_FAITH,
   HEARTH_SPIRITS_FAITH,
   HOLY_CITY_MULTIPLIER,
   MISSIONARY_COST,
-  MISSIONARY_PRESSURE,
   NEIGHBOUR_DISTANCE,
   NEIGHBOUR_PRESSURE,
   PILGRIMAGE_CITIES,
@@ -53,6 +53,7 @@ import {
   SteadfastHearts,
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import IgnoresZoneOfControl from '@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl';
+import GreatProphet from './GreatProphet';
 import Missionary from './Missionary';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import Player from '@civ-clone/core-player/Player';
@@ -180,7 +181,7 @@ export const register = (game: Game): void => {
       ),
     ];
 
-  game.classes.register(Missionary, MissionarySpreads, Shrine);
+  game.classes.register(GreatProphet, Missionary, MissionarySpreads, Shrine);
   game.availableCityBuildItems.register(Missionary, Shrine);
 
   game.rules.register(
@@ -277,6 +278,40 @@ export const register = (game: Game): void => {
             state.found(founder, religion, belief) !== null
         ),
       ])
+    ),
+
+    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:
+    //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
+    new TurnStart(
+      'religion:player/turn-start/great-prophet',
+      new Effect((player: Player): void => {
+        const religion = state.founded().byFounder(player);
+
+        if (
+          religion === null ||
+          state.store(player).value() < GREAT_PROPHET_FAITH ||
+          game.units
+            .getByPlayer(player)
+            .some(
+              (unit): boolean =>
+                unit instanceof GreatProphet && !unit.destroyed()
+            )
+        ) {
+          return;
+        }
+
+        const holyCity = religion.holyCity(),
+          [city = null] =
+            holyCity.player() === player && !holyCity.destroyed()
+              ? [holyCity]
+              : state.cities(player);
+
+        if (city === null || !state.store(player).spend(GREAT_PROPHET_FAITH)) {
+          return;
+        }
+
+        GreatProphet.build(city, game.rules);
+      })
     ),
 
     // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
@@ -408,7 +443,9 @@ export const register = (game: Game): void => {
       'religion:unit/spread/missionary',
       new Criterion((unit: Unit): boolean => unit instanceof Missionary),
       new Effect((unit: Unit, city: City, religion: FoundedReligion): void => {
-        state.pressures().add(city, religion, MISSIONARY_PRESSURE);
+        state
+          .pressures()
+          .add(city, religion, state.pressureOf(unit as Missionary));
         state.refresh(city);
 
         const spreads = game.extension(missionarySpreads),
@@ -417,7 +454,7 @@ export const register = (game: Game): void => {
         // A spread is the Missionary's turn.
         unit.moves().set(0);
 
-        if (used.use() >= state.missionarySpreads(unit.player())) {
+        if (used.use() >= state.spreadsOf(unit as Missionary)) {
           spreads.unregister(used);
           unit.destroy();
         }

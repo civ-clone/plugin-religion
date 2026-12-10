@@ -32,7 +32,7 @@ simplifies. Beliefs, pantheons, Great Prophets, Inquisitors, faith purchases and
 | [`@civ-clone/base-religion-beliefs`](packages/base-religion-beliefs) | Religion beliefs of the plugin's own, one chosen when a religion is founded: Devotion, Fervour, Pilgrimage and Sanctuary.  |
 | [`@civ-clone/base-religion-world`](packages/base-religion-world)     | The world's religions, from Buddhism to Zoroastrianism.                                                                    |
 | [`@civ-clone/base-yield-faith`](packages/base-yield-faith)           | Faith, and each player's store of it.                                                                                      |
-| [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary, the Shrine and the strategies.                                                |
+| [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary, the Great Prophet, the Shrine and the strategies.                             |
 | [`@civ-clone/ui-religion`](packages/ui-religion)                     | What the renderer shows of it: founding, Faith in the city screen and top bar, the Missionary's sprite, Civilopedia pages. |
 
 The engine packages it builds on are peer dependencies, so a game has one copy of each.

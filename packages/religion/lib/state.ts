@@ -3,7 +3,10 @@ import {
   FIRST_FOUNDING_COST,
   FIRST_PANTHEON_COST,
   FOUNDING_PRESSURE,
+  GREAT_PROPHET_PRESSURE,
+  GREAT_PROPHET_SPREADS,
   MISSIONARY_FAITH_COST,
+  MISSIONARY_PRESSURE,
   MISSIONARY_SPREADS,
   NEXT_FOUNDING_COST,
   NEXT_PANTHEON_COST,
@@ -44,6 +47,7 @@ import {
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
+import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
@@ -126,6 +130,20 @@ export class ReligionState {
   /** The belief `player`'s pantheon holds, if they have one. */
   belief(player: Player): BeliefType | null {
     return this.pantheons().beliefOf(player);
+  }
+
+  /** How many times `unit`, a Missionary or a Great Prophet, can spread its religion. */
+  spreadsOf(unit: Missionary): number {
+    return unit instanceof GreatProphet
+      ? GREAT_PROPHET_SPREADS
+      : this.missionarySpreads(unit.player());
+  }
+
+  /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */
+  pressureOf(unit: Missionary): number {
+    return unit instanceof GreatProphet
+      ? GREAT_PROPHET_PRESSURE
+      : MISSIONARY_PRESSURE;
   }
 
   /** How many times each of `player`'s Missionaries can spread their religion. */

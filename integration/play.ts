@@ -52,6 +52,8 @@ const SEATS = [
 //  doesn't have it.
 const counted = {
   spreads: 0,
+  // Of them, a Great Prophet's.
+  prophetSpreads: 0,
   majorityChanges: 0,
   // Cities won over by their neighbours' pressure, at the start of a turn: neither by founding nor by a Missionary.
   byNeighbours: 0,
@@ -108,19 +110,24 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    { MISSIONARY_SPREADS, WANDERING_TEACHERS_SPREADS } = await import(
-      '@civ-clone/religion/numbers'
-    ),
-    // As many as its player may: one more with Wandering Teachers.
-    spreadsAllowed = (player: unknown): number =>
-      MISSIONARY_SPREADS +
-      (registry('core-religion:pantheons').some(
-        (pantheon) =>
-          pantheon.player() === player &&
-          typeNameOf(pantheon.belief()) === 'WanderingTeachers'
-      )
-        ? WANDERING_TEACHERS_SPREADS
-        : 0),
+    {
+      GREAT_PROPHET_PRESSURE,
+      GREAT_PROPHET_SPREADS,
+      MISSIONARY_SPREADS,
+      WANDERING_TEACHERS_SPREADS,
+    } = await import('@civ-clone/religion/numbers'),
+    // As many as its player may: one more with Wandering Teachers; a Great Prophet's own.
+    spreadsAllowed = (unit: any): number =>
+      unit.constructor.name === 'GreatProphet'
+        ? GREAT_PROPHET_SPREADS
+        : MISSIONARY_SPREADS +
+          (registry('core-religion:pantheons').some(
+            (pantheon) =>
+              pantheon.player() === unit.player() &&
+              typeNameOf(pantheon.belief()) === 'WanderingTeachers'
+          )
+            ? WANDERING_TEACHERS_SPREADS
+            : 0),
     perform = SpreadReligion.prototype.perform,
     spreadsBy = new Map<unknown, number>();
 
@@ -186,12 +193,16 @@ const count = async (): Promise<void> => {
 
     counted.spreads++;
 
+    if (this.unit().constructor.name === 'GreatProphet') {
+      counted.prophetSpreads++;
+    }
+
     const unit = this.unit(),
       used = (spreadsBy.get(unit) ?? 0) + 1;
 
     spreadsBy.set(unit, used);
 
-    const allowed = spreadsAllowed(unit.player());
+    const allowed = spreadsAllowed(unit);
 
     if (used > allowed || unit.destroyed() !== (used === allowed)) {
       counted.overspent++;
@@ -199,7 +210,10 @@ const count = async (): Promise<void> => {
 
     if (
       religion.founder() !== this.unit().player() ||
-      pressureOn(city, religion) - before !== MISSIONARY_PRESSURE
+      pressureOn(city, religion) - before !==
+        (unit.constructor.name === 'GreatProphet'
+          ? GREAT_PROPHET_PRESSURE
+          : MISSIONARY_PRESSURE)
     ) {
       counted.misspread++;
     }
