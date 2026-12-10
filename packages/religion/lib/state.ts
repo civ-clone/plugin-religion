@@ -47,6 +47,7 @@ import {
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
+import ExtraSpreads from '../Rules/ExtraSpreads';
 import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -134,9 +135,15 @@ export class ReligionState {
 
   /** How many times `unit`, a Missionary or a Great Prophet, can spread its religion. */
   spreadsOf(unit: Missionary): number {
-    return unit instanceof GreatProphet
-      ? GREAT_PROPHET_SPREADS
-      : this.missionarySpreads(unit.player());
+    return (
+      (unit instanceof GreatProphet
+        ? GREAT_PROPHET_SPREADS
+        : this.missionarySpreads(unit.player())) +
+      // And as many more as the rules add, as the Great Mosque of Djenné does for its city's.
+      this._game.rules
+        .process(ExtraSpreads, unit)
+        .reduce((total: number, extra: number): number => total + extra, 0)
+    );
   }
 
   /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */

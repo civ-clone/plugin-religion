@@ -76,6 +76,7 @@ const SpreadReligion_1 = __importDefault(require("@civ-clone/core-religion/Sprea
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
 const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroyed"));
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
+const registerWonders_1 = __importDefault(require("./registerWonders"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
@@ -273,6 +274,8 @@ const register = (game) => {
     // The add-on's strategies come first, for the actions they handle: they are registered after the set's, which
     //  would otherwise take every city's choice and every unit's turn before them.
     ...strategies.map((strategy) => new Priority_2.default(`religion:strategy/priority/${strategy.constructor.name}`, new Criterion_1.default((action, candidate) => candidate === strategy), new Effect_1.default(() => new Priority_1.default(exports.STRATEGY_PRIORITY)))));
+    // The religious Wonders.
+    (0, registerWonders_1.default)(game, state);
     game.strategies.register(...strategies);
 };
 exports.register = register;

@@ -141,3 +141,39 @@ export const SHRINE_PRIORITY = 0.5;
 export const GREAT_PROPHET_FAITH = 200;
 export const GREAT_PROPHET_SPREADS = 4;
 export const GREAT_PROPHET_PRESSURE = 2000;
+
+// The religious Wonders (`registerWonders`): Civilization V's effects, adapted; their costs in Civ1's shields, beside
+//  its Wonders (the Colossus 200, the Oracle and the Pyramids 300), which Civilization II's match, so the same in any
+//  set.
+
+/**
+ * Stonehenge: what it costs, as the Colossus, an early Wonder; and the faith it gathers in its city each turn,
+ *  Civilization V's 5.
+ */
+export const STONEHENGE_COST = 200;
+export const STONEHENGE_FAITH = 5;
+
+/**
+ * The Great Mosque of Djenné: what it costs, as the Oracle; and how many more times each Missionary and Great Prophet
+ *  homed in its city can spread its religion, Civilization V's 1.
+ */
+export const GREAT_MOSQUE_OF_DJENNE_COST = 300;
+export const GREAT_MOSQUE_OF_DJENNE_SPREADS = 1;
+
+/** Hagia Sophia: what it costs, as the Oracle; and the Great Prophets born in its city when it's completed (1). */
+export const HAGIA_SOPHIA_COST = 300;
+export const HAGIA_SOPHIA_PROPHETS = 1;
+
+/** Borobudur: what it costs, as the Oracle; and the Missionaries that appear in its city when it's completed (3). */
+export const BOROBUDUR_COST = 300;
+export const BOROBUDUR_MISSIONARIES = 3;
+
+/**
+ * What a city on Auto, or a computer player, wants the Great Mosque of Djenné, Hagia Sophia and Borobudur less than the
+ *  set's own rule for any Wonder has it (1.5, where the city makes 5 shields or more) until its player has founded a
+ *  religion: as much, so not at all, as they do nothing until there's a religion to spread, as the sets leave out a
+ *  Wonder for ships for a player with none. Stonehenge is wanted as any Wonder is. It must match the sets' number:
+ *  civ1-wonder's `wonderPriority`, and base-wonder's, which civ2-wonder uses. Neither is imported, as each is only one
+ *  set's, and base-wonder isn't among Civilization's set's packages.
+ */
+export const RELIGIOUS_WONDER_UNWANTED = -1.5;

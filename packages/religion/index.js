@@ -23,4 +23,5 @@ __exportStar(require("./registerRules"), exports);
 var registerAdditionalData_1 = require("./registerAdditionalData");
 Object.defineProperty(exports, "cityReligion", { enumerable: true, get: function () { return registerAdditionalData_1.cityReligion; } });
 Object.defineProperty(exports, "getAdditionalData", { enumerable: true, get: function () { return registerAdditionalData_1.getAdditionalData; } });
+__exportStar(require("./Wonders"), exports);
 //# sourceMappingURL=index.js.map
