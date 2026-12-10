@@ -179,11 +179,12 @@ describe('ReligionState', (): void => {
         made = state.buy(player, purchase);
 
       expect(made).to.eql({ made: city });
-      expect(built.map((city) => city.id())).to.eql([city.id()]);
+      expect(built.map((where) => where.id())).to.eql([city.id()]);
       expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST + 1);
 
       // Bought once: the same offer can't be bought again, but the city is offered another, with the faith left.
       expect(state.buy(player, purchase)).to.equal(null);
+      expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST + 1);
       expect(state.purchase(city)).to.not.equal(purchase);
       expect(state.purchase(city)?.item()).to.equal(Missionary);
     });
