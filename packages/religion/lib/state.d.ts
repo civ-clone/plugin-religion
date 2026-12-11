@@ -1,5 +1,9 @@
 import Pantheon, { PantheonRegistry } from '@civ-clone/core-religion/Pantheon';
-import { BeliefType } from '@civ-clone/core-religion/Belief';
+import { BeliefKind, BeliefType } from '@civ-clone/core-religion/Belief';
+import Enhancement, {
+  EnhancementRegistry,
+} from '@civ-clone/core-religion/Enhancement';
+import EnhancementOffer from '@civ-clone/core-religion/EnhancementOffer';
 import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
 import { HeldBeliefRegistry } from '@civ-clone/core-religion/HeldBelief';
 import FoundedReligion, {
@@ -27,6 +31,11 @@ export type FoundingRefusal =
   | 'none-left'
   | 'faith';
 export declare class ReligionState {
+  private _beliefNeeds;
+  private _beliefsChanged;
+  private _beliefWeights;
+  private _enhancementOffers;
+  private _enhancing;
   private _game;
   private _offers;
   private _purchases;
@@ -63,11 +72,52 @@ export declare class ReligionState {
   spreadsOf(unit: Missionary): number;
   /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */
   pressureOf(unit: Missionary): number;
+  /**
+   * Gives `belief` a weight of its own, for a computer player choosing among beliefs: a number, or worked out for the
+   *  player choosing. More is wanted more.
+   */
+  weigh(
+    belief: BeliefType,
+    weight: number | ((player: Player) => number)
+  ): void;
+  /** How much `player` wants `belief`: its own weight, its weight in BELIEF_WEIGHTS, or BELIEF_WEIGHT. */
+  beliefWeight(belief: BeliefType, player: Player): number;
+  /** What `player` chooses from `offered` for `picks`: the beliefs they want most, one each. */
+  chooseBeliefs(
+    picks: (BeliefKind | null)[],
+    offered: BeliefType[],
+    player: Player
+  ): BeliefType[];
+  /** What `player` would found a religion with now: the founding beliefs they want most, one of each kind left. */
+  foundingChoice(player: Player): BeliefType[];
+  /** The religion `player` founded, if any. */
+  religionOf(player: Player): FoundedReligion | null;
+  /** Whether the religion `player` founded holds `belief`. */
+  holdsFor(player: Player, belief: BeliefType): boolean;
+  /** How near, in squares, cities following `religion` press it on other cities. */
+  neighbourDistance(religion: FoundedReligion): number;
+  /** What a Missionary costs `player` bought with faith. */
+  missionaryFaithCost(player: Player): number;
+  /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
+  greatProphetFaith(player: Player): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
   /** What founding the next pantheon costs. */
   pantheonCost(): number;
-  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+  /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
+  whenBeliefsChange(listener: () => void): void;
+  private beliefsChanged;
+  /**
+   * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
+   *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
+   */
+  needs(belief: BeliefType, features: string[]): void;
+  /**
+   * Whether `belief` does something in this game: it needs nothing, or the game has a terrain feature it needs. A game
+   *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
+   */
+  available(belief: BeliefType): boolean;
+  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on, of those that do something. */
   private pantheonBeliefsLeft;
   /**
    * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
@@ -87,8 +137,13 @@ export declare class ReligionState {
   /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
   foundPantheon(player: Player, belief: BeliefType): Pantheon | null;
   heldBeliefs(): HeldBeliefRegistry;
-  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with, of those that do something. */
   religionBeliefsLeft(): BeliefType[];
+  /**
+   * The religion beliefs a religion founded now may be founded with: those no religion holds yet, but enhancer beliefs,
+   *  which come with enhancing.
+   */
+  foundingBeliefsLeft(): BeliefType[];
   /** Whether `religion` holds `belief`. */
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /**
@@ -104,6 +159,45 @@ export declare class ReligionState {
    *  item is made in the city, as if built there. The unit made, or null.
    */
   buy(player: Player, purchase: FaithPurchase): Unit | null;
+  enhancements(): EnhancementRegistry;
+  /**
+   * What enhancing `religion` takes, one belief each: what completes its set, as Civilization V's has a founder belief,
+   *  two follower beliefs and an enhancer belief. A religion founded with one belief, as before beliefs had kinds, is
+   *  offered the rest of the set. None once it is enhanced.
+   */
+  enhancementPicks(religion: FoundedReligion): BeliefKind[];
+  /**
+   * The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet, but the founder
+   *  and follower beliefs kept for the religions still to be founded.
+   */
+  enhancementBeliefs(religion: FoundedReligion): BeliefType[];
+  /**
+   * Whether `unit` can enhance its player's religion now: a Great Prophet that hasn't spread it yet, in or beside its
+   *  holy city while they hold it, the religion not yet enhanced and a belief left to enhance it with.
+   */
+  canEnhance(unit: Unit): boolean;
+  /** Whether `unit`, a Missionary or a Great Prophet, hasn't spread its religion yet. */
+  unspent(unit: Unit): boolean;
+  /** The unit `player` has set out to enhance their religion with, until they answer or it no longer can. */
+  enhancing(player: Player): Unit | null;
+  /** `unit` sets out to enhance its player's religion, if it can: its player is then asked what with. */
+  requestEnhancement(unit: Unit): void;
+  /**
+   * What `player` is offered to enhance their religion with, by the unit they set out to with, as the same
+   *  `EnhancementOffer` for as long as it stays the same; none once that unit can no longer enhance it.
+   */
+  enhancementOffer(player: Player): EnhancementOffer | null;
+  /** Not now: `player` no longer sets out to enhance their religion, and keeps the unit. */
+  declineEnhancement(player: Player): void;
+  /**
+   * Enhances `player`'s religion with `beliefs`, if `offer` is still what they're offered and they fill it: the unit is
+   *  used up. The enhancement, or null.
+   */
+  enhance(
+    player: Player,
+    offer: EnhancementOffer,
+    beliefs: BeliefType[]
+  ): Enhancement | null;
   /** What founding the next religion costs. */
   foundingCost(): number;
   /**

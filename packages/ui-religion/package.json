@@ -28,7 +28,7 @@
     "@civ-clone/core-engine": "^0.1.6",
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-religion": "^0.1.2",
-    "@civ-clone/religion": "^0.1.0",
+    "@civ-clone/religion": "^0.1.1",
     "@civ-clone/ui-assets": "*",
     "@civ-clone/ui-city": "*",
     "@civ-clone/ui-client": "*",

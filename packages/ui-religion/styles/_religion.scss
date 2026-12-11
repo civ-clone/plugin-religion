@@ -56,6 +56,37 @@
     }
   }
 
+  // The beliefs to choose from, a group for each a founding or an enhancing asks for: each belief's radio button beside
+  //  its name and what it does, one under another, set in as the window's paragraphs are.
+  .religion-belief-choices {
+    border: 0;
+    display: grid;
+    gap: 0.35em;
+    margin: 0.5em 0.5em 1em;
+    padding: 0;
+
+    legend {
+      margin-block-end: 0.5em;
+      padding: 0;
+    }
+  }
+
+  .religion-belief-choice {
+    align-items: baseline;
+    cursor: pointer;
+    display: flex;
+    gap: 0.5em;
+
+    input {
+      flex: none;
+      margin: 0;
+    }
+
+    strong {
+      font-weight: var(--type-strong-weight);
+    }
+  }
+
   // The world's religions, drawn with the reports' table (`ui-report-table`), its first column in line with the text
   //  above it: the table's inset is less its cells' own padding.
   .religion-report-world {

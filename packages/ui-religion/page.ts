@@ -6,6 +6,7 @@ import {
   yieldStatPill,
 } from '@civ-clone/ui-hud/components/PlayerDetails';
 import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
+import EnhanceReligionAction from './EnhanceReligionAction';
 import FoundReligionAction from './FoundReligionAction';
 import ReligionReport from './ReligionReport';
 import { registerReport } from '@civ-clone/ui-reports/components/reports';
@@ -161,6 +162,15 @@ export default (scope: GameScope): void => {
     component: (action, { transport }) =>
       new FoundReligionAction(action, transport),
   });
+  // Once a Great Prophet sets out to enhance its religion, a question in the Next Turn queue they must answer before the
+  //  turn ends, after founding one.
+  registerPlayerAction(scope, 'ReligionEnhancementOffered', {
+    panel: 'primary',
+    priority: 73,
+    queue: 26,
+    component: (action, { transport }) =>
+      new EnhanceReligionAction(action, transport),
+  });
   // The Religion report, among the reports in the Game menu.
   registerReport(scope, 'religionReport', {
     label: 'ReligionReport.title',
@@ -171,6 +181,7 @@ export default (scope: GameScope): void => {
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
+  scope.register(unitActionKeys, 'EnhanceReligion', { key: 'E' });
   // Spread religion is offered beside a city, as the order towards its square: its own button and key, and moving into
   //  the city asks first, rather than spreading without a word. Its picture is faith's own.
   scope.register(neighbourOrders, 'SpreadReligion', true);

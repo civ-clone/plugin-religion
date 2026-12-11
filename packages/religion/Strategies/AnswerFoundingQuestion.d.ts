@@ -3,9 +3,9 @@ import ReligionState from '../lib/state';
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 /**
- * A computer player asked whether to found a pantheon or a religion founds it, on the first belief offered, and the
- *  first religion, as `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now. Either way the
- *  question is answered: a computer player's turn ends at the first one no strategy answers.
+ * A computer player asked whether to found a pantheon or a religion founds it, on the beliefs it wants most
+ *  (`ReligionState#chooseBeliefs`), and the first religion, as `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now; asked what to enhance its
+ *  religion with, it answers the same way. Either way the question is answered: a computer player's turn ends at the first one no strategy answers.
  */
 export declare class AnswerFoundingQuestion extends Strategy {
   private _state;

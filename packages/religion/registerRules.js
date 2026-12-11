@@ -68,6 +68,10 @@ const FoundReligionNow_1 = __importDefault(require("./Strategies/FoundReligionNo
 const AnswerFoundingQuestion_1 = __importDefault(require("./Strategies/AnswerFoundingQuestion"));
 const PantheonOffered_1 = __importDefault(require("@civ-clone/core-religion/PantheonOffered"));
 const ReligionOffered_1 = __importDefault(require("@civ-clone/core-religion/ReligionOffered"));
+const EnhanceReligion_1 = __importDefault(require("@civ-clone/core-religion/EnhanceReligion"));
+const EnhanceReligionNow_1 = __importDefault(require("./Strategies/EnhanceReligionNow"));
+const EnhancementSought_1 = __importDefault(require("@civ-clone/core-religion/Rules/EnhancementSought"));
+const ReligionEnhancementOffered_1 = __importDefault(require("@civ-clone/core-religion/ReligionEnhancementOffered"));
 const Beliefs_1 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const Beliefs_2 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const IgnoresZoneOfControl_1 = __importDefault(require("@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl"));
@@ -84,6 +88,7 @@ const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnSt
 const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroyed"));
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
+const registerBeliefRules_1 = __importDefault(require("./registerBeliefRules"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const registerHolySite_1 = __importDefault(require("./registerHolySite"));
@@ -223,12 +228,19 @@ const register = (game) => {
                 state.found(founder, religion, beliefs) !== null),
         ];
     })), 
-    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:
+    // Enhancing: a Great Prophet that hasn't spread its religion, in or beside its holy city, sets out to enhance it, which
+    //  takes none of its moves; its player is then asked what with, a question they must answer before their turn ends.
+    //  Answered, the Prophet is used up; not now, it's kept, and can set out again.
+    new Action_1.Action('religion:unit/action/enhance-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from), new Criterion_1.default((unit) => state.enhancing(unit.player()) === null && state.canEnhance(unit)), new Effect_1.default((unit, to, from) => new EnhanceReligion_1.default(from, to, unit, state.religionOf(unit.player()), game.rules))), new EnhancementSought_1.default('religion:unit/enhancement-sought', new Effect_1.default((unit) => state.requestEnhancement(unit))), new Action_3.default('religion:player/action/enhancement-offered', new Criterion_1.default((player) => state.enhancementOffer(player) !== null), new Effect_1.default((player) => [
+        new ReligionEnhancementOffered_1.default(player, state.enhancementOffer(player), (enhancer, offer, beliefs) => state.enhance(enhancer, offer, beliefs) !== null, (asked) => state.declineEnhancement(asked)),
+    ])), 
+    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, or as their religion's
+    //  beliefs have it (`greatProphetFaith`), one living at a time:
     //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
     new TurnStart_1.default('religion:player/turn-start/great-prophet', new Effect_1.default((player) => {
         const religion = state.founded().byFounder(player);
         if (religion === null ||
-            state.store(player).value() < numbers_1.GREAT_PROPHET_FAITH ||
+            state.store(player).value() < state.greatProphetFaith(player) ||
             game.units
                 .getByPlayer(player)
                 .some((unit) => unit instanceof GreatProphet_1.default && !unit.destroyed())) {
@@ -237,7 +249,8 @@ const register = (game) => {
         const holyCity = religion.holyCity(), [city = null] = holyCity.player() === player && !holyCity.destroyed()
             ? [holyCity]
             : state.cities(player);
-        if (city === null || !state.store(player).spend(numbers_1.GREAT_PROPHET_FAITH)) {
+        if (city === null ||
+            !state.store(player).spend(state.greatProphetFaith(player))) {
             return;
         }
         GreatProphet_1.default.build(city, game.rules);
@@ -259,7 +272,8 @@ const register = (game) => {
             // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
             sources
                 .filter(([source, religion]) => (source !== city || religion.holyCity() === city) &&
-                source.tile().distanceFrom(city.tile()) <= numbers_1.NEIGHBOUR_DISTANCE)
+                source.tile().distanceFrom(city.tile()) <=
+                    state.neighbourDistance(religion))
                 .forEach(([source, religion]) => state
                 .pressures()
                 .add(city, religion, pressureOn(city, source, religion, follows)));
@@ -365,7 +379,13 @@ const register = (game) => {
     game.rules.register(hutFaith);
     // The religious Wonders.
     (0, registerWonders_1.default)(game, state);
+    // What the beliefs that change what a city makes do.
+    (0, registerBeliefRules_1.default)(game, state);
     game.strategies.register(...strategies);
+    // A Great Prophet enhances its religion before the Missionary's strategy would have it spread.
+    const enhanceReligionNow = new EnhanceReligionNow_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, state);
+    game.rules.register(new Priority_2.default('religion:strategy/priority/EnhanceReligionNow', new Criterion_1.default((action, candidate) => candidate === enhanceReligionNow), new Effect_1.default(() => new Priority_1.default(exports.STRATEGY_PRIORITY - 1))));
+    game.strategies.register(enhanceReligionNow);
     // The Holy Site, and its strategy, after the Missionary's.
     (0, registerHolySite_1.default)(game, state, exports.STRATEGY_PRIORITY, strategies.find((strategy) => strategy instanceof UseMissionary_1.default));
 };

@@ -38,16 +38,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
 const Beliefs = __importStar(require("./Beliefs"));
+const Enhancement_1 = __importDefault(require("@civ-clone/core-religion/Enhancement"));
 const HeldBelief_1 = __importDefault(require("@civ-clone/core-religion/HeldBelief"));
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const BeliefRegistry_1 = require("@civ-clone/core-religion/BeliefRegistry");
 /**
  * The religion beliefs, in the order they're offered, in `game`: as classes a save can name, and as the game's religion
- *  beliefs; and the core's belief a religion holds, which a save names too.
+ *  beliefs; and the core's belief a religion holds and a religion's enhancement, which a save names too.
  */
 const register = (game) => {
     const all = Object.values(Beliefs);
-    game.classes.register(...all, HeldBelief_1.default);
+    game.classes.register(...all, Enhancement_1.default, HeldBelief_1.default);
     game.extension(BeliefRegistry_1.religionBeliefs).register(...all);
 };
 exports.register = register;

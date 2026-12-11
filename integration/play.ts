@@ -20,6 +20,7 @@ import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { ReligionState, stateOf } from '@civ-clone/religion/lib/state';
 import { missionaryTargets } from '@civ-clone/religion/lib/targets';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import { kindOf } from '@civ-clone/core-religion/Belief';
 import { SHRINE_FROM_SIZE } from '@civ-clone/religion/numbers';
 import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
 import Shrine from '@civ-clone/religion/Shrine';
@@ -138,9 +139,7 @@ const count = async (): Promise<void> => {
   const { SpreadReligion } = await import(
       '@civ-clone/core-religion/SpreadReligion'
     ),
-    { MISSIONARY_PRESSURE, PRESSURE_PER_CITIZEN } = await import(
-      '@civ-clone/religion/numbers'
-    ),
+    { PRESSURE_PER_CITIZEN } = await import('@civ-clone/religion/numbers'),
     { majority } = await import('@civ-clone/core-religion/followers'),
     { default: MajorityChanged } = await import(
       '@civ-clone/core-religion/Rules/MajorityChanged'
@@ -149,12 +148,8 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    {
-      GREAT_PROPHET_PRESSURE,
-      GREAT_PROPHET_SPREADS,
-      MISSIONARY_SPREADS,
-      WANDERING_TEACHERS_SPREADS,
-    } = await import('@civ-clone/religion/numbers'),
+    { GREAT_PROPHET_SPREADS, MISSIONARY_SPREADS, WANDERING_TEACHERS_SPREADS } =
+      await import('@civ-clone/religion/numbers'),
     // As many as its player may: one more with Wandering Teachers; a Great Prophet's own.
     spreadsAllowed = (unit: any): number =>
       unit.constructor.name === 'GreatProphet'
@@ -268,10 +263,8 @@ const count = async (): Promise<void> => {
       counted.overspent++;
     }
 
-    const spread =
-      unit.constructor.name === 'GreatProphet'
-        ? GREAT_PROPHET_PRESSURE
-        : MISSIONARY_PRESSURE;
+    // As hard as its religion's beliefs have it (Burning Zeal, Chosen Voice).
+    const spread = stateOf(defaultGame)!.pressureOf(unit);
 
     // What it spreads lasts, as the rest of the city's pressure doesn't.
     if (
@@ -566,9 +559,14 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
     asked: registry('religion:founding-asked')
       .map((asked) => `${asked.player().id()} ${asked.kind()}`)
       .sort(),
+    // Each religion enhanced, by name.
+    enhanced: registry('core-religion:enhancements').map((enhancement) =>
+      typeNameOf(enhancement.religion().religion())
+    ),
     heldBeliefs: registry('core-religion:held-beliefs').map((held) => ({
       religion: typeNameOf(held.religion().religion()),
       belief: typeNameOf(held.belief()),
+      kind: kindOf(held.belief()),
     })),
     bought,
     shrines: defaultGame.cityImprovements
@@ -869,11 +867,7 @@ const page = async (): Promise<void> => {
 
   state.store(other).add(1000);
   state.foundPantheon(other, state.pantheonBeliefsFor(other)![0]!);
-  state.found(
-    other,
-    state.offerFor(other)!,
-    state.religionBeliefsLeft()[0] ?? null
-  );
+  state.found(other, state.offerFor(other)!, state.foundingChoice(other));
   state.store(person).add(1000);
 
   // What the person may choose from: every religion not yet founded, as the game has them.
@@ -889,6 +883,20 @@ const page = async (): Promise<void> => {
 
   // Anything the page sends is followed by the player's actions, as they are now.
   await act({ name: 'ReassignWorkers', id: 'nothing' });
+
+  // What the page sends to found with: the first belief offered of each kind the question asks for, as the window
+  //  chooses to begin with.
+  const choiceOf = (question: any): string[] =>
+    (question?.picks ?? []).flatMap((kind: string | null, index: number) => {
+      const offered: string[] = (
+          question?.[kind === null ? 'beliefs' : `${kind}Beliefs`] ?? []
+        ).map(({ _ }: { _: string }) => _),
+        nth = (question?.picks ?? [])
+          .slice(0, index)
+          .filter((pick: string | null) => pick === kind).length;
+
+      return nth < offered.length ? [offered[nth]] : [];
+    });
 
   // The first time, each is a question the person must answer before their turn ends.
   const mandatory = (): string[] =>
@@ -977,7 +985,7 @@ const page = async (): Promise<void> => {
     name: 'ReligionOffered',
     id: offerId(religionQuestion ?? {}),
     religion: otherReligion,
-    chosen: religionQuestion?.beliefs?.[0]?._,
+    chosen: choiceOf(religionQuestion),
   });
 
   const refusedFounded = state.founded().byFounder(person) === null,
@@ -992,7 +1000,7 @@ const page = async (): Promise<void> => {
     name: 'ReligionOffered',
     id: offerId(religionQuestion ?? {}),
     religion: chosenReligion,
-    chosen: religionQuestion?.beliefs?.[0]?._,
+    chosen: choiceOf(religionQuestion),
   });
 
   const personFounded = state.founded().byFounder(person);
@@ -1018,7 +1026,50 @@ const page = async (): Promise<void> => {
     return found;
   })();
 
+  // Enhancing: a Great Prophet born in the person's holy city sets out to, with the unit action the page offers, and
+  //  the question that raises goes to the page, which answers it with the first belief of each kind it asks for.
+  const enhancement = await (async () => {
+    if (personFounded === null) {
+      return null;
+    }
+
+    const prophet = GreatProphet.build(
+        personFounded.holyCity(),
+        defaultGame.rules
+      ),
+      setOut = prophet
+        .actions(prophet.tile())
+        .find((action) => action.constructor.name === 'EnhanceReligion');
+
+    setOut?.perform();
+
+    // The page is sent the question with the player's actions.
+    await act({ name: 'ReassignWorkers', id: 'nothing' });
+
+    const question = lastSent('ReligionEnhancementOffered'),
+      chosen = choiceOf(question);
+
+    await act({
+      name: 'ReligionEnhancementOffered',
+      id: offerId(question ?? {}),
+      chosen,
+    });
+
+    return {
+      offered: setOut !== undefined,
+      sent: question !== null && typeof question.offer === 'string',
+      chosen: chosen.length > 0,
+      enhanced: (
+        defaultGame.extension(
+          extensionNamed('core-religion:enhancements')!
+        ) as any
+      ).isEnhanced(personFounded),
+      prophetUsed: prophet.destroyed(),
+    };
+  })();
+
   report({
+    enhancement,
     religionReport:
       religionReportSent === null
         ? null

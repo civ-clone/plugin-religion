@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/base-religion-beliefs",
-  "version": "0.1.1",
-  "description": "Religion beliefs for civ-clone's core-religion: Devotion, Fervour, Pilgrim Roads and Sanctuary, one chosen when a religion is founded. What each does is a rules package's.",
+  "version": "0.1.2",
+  "description": "Religion beliefs for civ-clone's core-religion: founder, follower and enhancer beliefs, a founder and a follower chosen when a religion is founded, and a follower and an enhancer when it's enhanced. What each does is a rules package's.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
@@ -13,6 +13,6 @@
   ],
   "peerDependencies": {
     "@civ-clone/core-game": "^0.1.20",
-    "@civ-clone/core-religion": "^0.1.0"
+    "@civ-clone/core-religion": "^0.1.2"
   }
 }
