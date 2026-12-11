@@ -90,6 +90,15 @@ export declare class ReligionState {
   ): BeliefType[];
   /** What `player` would found a religion with now: the founding beliefs they want most, one of each kind left. */
   foundingChoice(player: Player): BeliefType[];
+  /**
+   * What `unit` spreading `religion` presses on `city`: its own pressure (`pressureOf`), less where the city follows
+   *  another religion that holds Watchful Elders.
+   */
+  spreadPressure(
+    unit: Missionary,
+    city: City,
+    religion: FoundedReligion
+  ): number;
   /** The religion `player` founded, if any. */
   religionOf(player: Player): FoundedReligion | null;
   /** Whether the religion `player` founded holds `belief`. */

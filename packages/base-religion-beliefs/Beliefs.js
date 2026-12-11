@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ChosenVoiceBelief = exports.BurningZealBelief = exports.HumbleOrdersBelief = exports.LongRoadsBelief = exports.SanctuaryBelief = exports.FervourBelief = exports.FieldBlessingsBelief = exports.LayBrothersBelief = exports.FeastDaysBelief = exports.NightVigilsBelief = exports.ShrineMarketsBelief = exports.TempleWorkshopsBelief = exports.CathedralChoirsBelief = exports.AlmshousesBelief = exports.CloisterScholarsBelief = exports.HarvestPrayersBelief = exports.MountainHermitsBelief = exports.WaysideWellsBelief = exports.TerracePsalmsBelief = exports.WoodwrightsRiteBelief = exports.FishersChapelsBelief = exports.TempleScribesBelief = exports.MarvelHymnsBelief = exports.WorkingFaithBelief = exports.CommonTableBelief = exports.ShrineKeepersBelief = exports.DevotionBelief = exports.ShrineBuildersBelief = exports.HolyGranariesBelief = exports.CopyistsHallsBelief = exports.HomeFiresBelief = exports.MotherShrineBelief = exports.FarFlocksBelief = exports.TempleLandsBelief = exports.AlmsBowlsBelief = exports.PilgrimRoadsBelief = void 0;
+exports.WatchfulEldersBelief = exports.ShiningSeatBelief = exports.DeepRootsBelief = exports.ProphetsChorusBelief = exports.RetoldTalesBelief = exports.ChosenVoiceBelief = exports.BurningZealBelief = exports.HumbleOrdersBelief = exports.LongRoadsBelief = exports.SanctuaryBelief = exports.FervourBelief = exports.FieldBlessingsBelief = exports.LayBrothersBelief = exports.FeastDaysBelief = exports.NightVigilsBelief = exports.ShrineMarketsBelief = exports.TempleWorkshopsBelief = exports.CathedralChoirsBelief = exports.AlmshousesBelief = exports.CloisterScholarsBelief = exports.HarvestPrayersBelief = exports.MountainHermitsBelief = exports.WaysideWellsBelief = exports.TerracePsalmsBelief = exports.WoodwrightsRiteBelief = exports.FishersChapelsBelief = exports.TempleScribesBelief = exports.MarvelHymnsBelief = exports.WorkingFaithBelief = exports.CommonTableBelief = exports.ShrineKeepersBelief = exports.DevotionBelief = exports.FirstMissionBelief = exports.ScholarsExchangeBelief = exports.ConvertOfferingsBelief = exports.WelcomeGiftsBelief = exports.ShrineBuildersBelief = exports.HolyGranariesBelief = exports.CopyistsHallsBelief = exports.HomeFiresBelief = exports.MotherShrineBelief = exports.FarFlocksBelief = exports.TempleLandsBelief = exports.AlmsBowlsBelief = exports.PilgrimRoadsBelief = void 0;
 const Belief_1 = require("@civ-clone/core-religion/Belief");
 // Religion beliefs of this plugin's own, in the order they're offered: each held by one religion at most. A religion is
 //  founded with a founder belief, which benefits its founder, and a follower belief, which benefits each city following
@@ -48,6 +48,22 @@ exports.HolyGranariesBelief = HolyGranariesBelief;
 class ShrineBuildersBelief extends Belief_1.FounderBelief {
 }
 exports.ShrineBuildersBelief = ShrineBuildersBelief;
+/** The founder is given gold each time a city first follows the religion. */
+class WelcomeGiftsBelief extends Belief_1.FounderBelief {
+}
+exports.WelcomeGiftsBelief = WelcomeGiftsBelief;
+/** The founder is given faith each time a city first follows the religion. */
+class ConvertOfferingsBelief extends Belief_1.FounderBelief {
+}
+exports.ConvertOfferingsBelief = ConvertOfferingsBelief;
+/** The founder is given research each time their Missionary spreads the religion to a city following another. */
+class ScholarsExchangeBelief extends Belief_1.FounderBelief {
+}
+exports.ScholarsExchangeBelief = ScholarsExchangeBelief;
+/** A Missionary appears in the holy city when the religion is founded. */
+class FirstMissionBelief extends Belief_1.FounderBelief {
+}
+exports.FirstMissionBelief = FirstMissionBelief;
 // Follower beliefs.
 /** Each city following the religion gathers more faith. */
 class DevotionBelief extends Belief_1.FollowerBelief {
@@ -161,4 +177,24 @@ exports.BurningZealBelief = BurningZealBelief;
 class ChosenVoiceBelief extends Belief_1.EnhancerBelief {
 }
 exports.ChosenVoiceBelief = ChosenVoiceBelief;
+/** The religion's Missionaries can spread it once more each. */
+class RetoldTalesBelief extends Belief_1.EnhancerBelief {
+}
+exports.RetoldTalesBelief = RetoldTalesBelief;
+/** The religion's Great Prophets can spread it more times each. */
+class ProphetsChorusBelief extends Belief_1.EnhancerBelief {
+}
+exports.ProphetsChorusBelief = ProphetsChorusBelief;
+/** The religion's pressure on the cities following it fades more slowly. */
+class DeepRootsBelief extends Belief_1.EnhancerBelief {
+}
+exports.DeepRootsBelief = DeepRootsBelief;
+/** The religion's holy city presses it harder on the cities near it. */
+class ShiningSeatBelief extends Belief_1.EnhancerBelief {
+}
+exports.ShiningSeatBelief = ShiningSeatBelief;
+/** Other religions' Missionaries and Great Prophets press less hard on the cities following the religion. */
+class WatchfulEldersBelief extends Belief_1.EnhancerBelief {
+}
+exports.WatchfulEldersBelief = WatchfulEldersBelief;
 //# sourceMappingURL=Beliefs.js.map

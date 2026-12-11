@@ -144,7 +144,10 @@ class ReligionState {
     /** How many times `unit`, a Missionary or a Great Prophet, can spread its religion. */
     spreadsOf(unit) {
         return ((unit instanceof GreatProphet_1.default
-            ? numbers_1.GREAT_PROPHET_SPREADS
+            ? numbers_1.GREAT_PROPHET_SPREADS +
+                (this.holdsFor(unit.player(), Beliefs_1.ProphetsChorusBelief)
+                    ? numbers_1.PROPHETS_CHORUS_SPREADS
+                    : 0)
             : this.missionarySpreads(unit.player())) +
             // And as many more as the rules add, as the Great Mosque of Djenné does for its city's.
             this._game.rules
@@ -183,6 +186,19 @@ class ReligionState {
         const left = this.foundingBeliefsLeft();
         return this.chooseBeliefs((0, Belief_1.foundingPicks)(left), left, player);
     }
+    /**
+     * What `unit` spreading `religion` presses on `city`: its own pressure (`pressureOf`), less where the city follows
+     *  another religion that holds Watchful Elders.
+     */
+    spreadPressure(unit, city, religion) {
+        const follows = this.majority(city);
+        return Math.round(this.pressureOf(unit) *
+            (follows !== null &&
+                follows !== religion &&
+                this.holds(follows, Beliefs_1.WatchfulEldersBelief)
+                ? 1 - numbers_1.WATCHFUL_ELDERS_PERCENT / 100
+                : 1));
+    }
     /** The religion `player` founded, if any. */
     religionOf(player) {
         return this.founded().byFounder(player);
@@ -215,7 +231,8 @@ class ReligionState {
         return (numbers_1.MISSIONARY_SPREADS +
             (this.belief(player) === Beliefs_2.WanderingTeachersBelief
                 ? numbers_1.WANDERING_TEACHERS_SPREADS
-                : 0));
+                : 0) +
+            (this.holdsFor(player, Beliefs_1.RetoldTalesBelief) ? numbers_1.RETOLD_TALES_SPREADS : 0));
     }
     /** What founding the next pantheon costs. */
     pantheonCost() {

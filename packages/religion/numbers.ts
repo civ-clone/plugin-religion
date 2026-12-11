@@ -208,6 +208,26 @@ export const LARGE_CITY_SIZE = 8;
 export const NIGHT_VIGILS_FAITH = 2;
 export const FEAST_DAYS_GOLD = 2;
 
+/** Welcome Gifts and Convert Offerings: the gold and the faith the founder is given when a city first follows it. */
+export const WELCOME_GIFTS_GOLD = 20;
+export const CONVERT_OFFERINGS_FAITH = 10;
+
+/** Scholars' Exchange: the research the founder is given for each spread into a city following another religion. */
+export const SCHOLARS_EXCHANGE_RESEARCH = 20;
+
+/** Retold Tales and Prophets' Chorus: how many more times a Missionary and a Great Prophet can spread it. */
+export const RETOLD_TALES_SPREADS = 1;
+export const PROPHETS_CHORUS_SPREADS = 2;
+
+/** Deep Roots: the share of the religion's pressure on the cities following it that fades each turn, not PRESSURE_FADE. */
+export const DEEP_ROOTS_FADE = PRESSURE_FADE / 2;
+
+/** Shining Seat: how many times as hard the holy city presses it, not HOLY_CITY_MULTIPLIER. */
+export const SHINING_SEAT_MULTIPLIER = 7;
+
+/** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */
+export const WATCHFUL_ELDERS_PERCENT = 25;
+
 /** How much a computer player wants a terrain belief, for each square its cities work that the belief gives more on. */
 export const TERRAIN_BELIEF_WEIGHT = 0.5;
 

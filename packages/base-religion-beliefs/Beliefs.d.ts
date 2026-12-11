@@ -26,6 +26,14 @@ export declare class CopyistsHallsBelief extends FounderBelief {}
 export declare class HolyGranariesBelief extends FounderBelief {}
 /** The founder's Shrines cost fewer shields. */
 export declare class ShrineBuildersBelief extends FounderBelief {}
+/** The founder is given gold each time a city first follows the religion. */
+export declare class WelcomeGiftsBelief extends FounderBelief {}
+/** The founder is given faith each time a city first follows the religion. */
+export declare class ConvertOfferingsBelief extends FounderBelief {}
+/** The founder is given research each time their Missionary spreads the religion to a city following another. */
+export declare class ScholarsExchangeBelief extends FounderBelief {}
+/** A Missionary appears in the holy city when the religion is founded. */
+export declare class FirstMissionBelief extends FounderBelief {}
 /** Each city following the religion gathers more faith. */
 export declare class DevotionBelief extends FollowerBelief {
   static readonly aliases: string[];
@@ -86,3 +94,13 @@ export declare class HumbleOrdersBelief extends EnhancerBelief {}
 export declare class BurningZealBelief extends EnhancerBelief {}
 /** The religion's Great Prophets are born sooner, and press it harder. */
 export declare class ChosenVoiceBelief extends EnhancerBelief {}
+/** The religion's Missionaries can spread it once more each. */
+export declare class RetoldTalesBelief extends EnhancerBelief {}
+/** The religion's Great Prophets can spread it more times each. */
+export declare class ProphetsChorusBelief extends EnhancerBelief {}
+/** The religion's pressure on the cities following it fades more slowly. */
+export declare class DeepRootsBelief extends EnhancerBelief {}
+/** The religion's holy city presses it harder on the cities near it. */
+export declare class ShiningSeatBelief extends EnhancerBelief {}
+/** Other religions' Missionaries and Great Prophets press less hard on the cities following the religion. */
+export declare class WatchfulEldersBelief extends EnhancerBelief {}

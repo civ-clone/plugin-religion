@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-religion-beliefs",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Religion beliefs for civ-clone's core-religion: founder, follower and enhancer beliefs, a founder and a follower chosen when a religion is founded, and a follower and an enhancer when it's enhanced. What each does is a rules package's.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",

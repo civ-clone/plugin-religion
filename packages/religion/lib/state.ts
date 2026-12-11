@@ -1,5 +1,8 @@
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import {
+  PROPHETS_CHORUS_SPREADS,
+  RETOLD_TALES_SPREADS,
+  WATCHFUL_ELDERS_PERCENT,
   BELIEF_WEIGHT,
   BELIEF_WEIGHTS,
   BURNING_ZEAL_PERCENT,
@@ -38,6 +41,9 @@ import {
 import {
   BurningZealBelief,
   ChosenVoiceBelief,
+  ProphetsChorusBelief,
+  RetoldTalesBelief,
+  WatchfulEldersBelief,
   HumbleOrdersBelief,
   LongRoadsBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
@@ -207,7 +213,10 @@ export class ReligionState {
   spreadsOf(unit: Missionary): number {
     return (
       (unit instanceof GreatProphet
-        ? GREAT_PROPHET_SPREADS
+        ? GREAT_PROPHET_SPREADS +
+          (this.holdsFor(unit.player(), ProphetsChorusBelief)
+            ? PROPHETS_CHORUS_SPREADS
+            : 0)
         : this.missionarySpreads(unit.player())) +
       // And as many more as the rules add, as the Great Mosque of Djenné does for its city's.
       this._game.rules
@@ -272,6 +281,27 @@ export class ReligionState {
     return this.chooseBeliefs(foundingPicks(left), left, player);
   }
 
+  /**
+   * What `unit` spreading `religion` presses on `city`: its own pressure (`pressureOf`), less where the city follows
+   *  another religion that holds Watchful Elders.
+   */
+  spreadPressure(
+    unit: Missionary,
+    city: City,
+    religion: FoundedReligion
+  ): number {
+    const follows = this.majority(city);
+
+    return Math.round(
+      this.pressureOf(unit) *
+        (follows !== null &&
+        follows !== religion &&
+        this.holds(follows, WatchfulEldersBelief)
+          ? 1 - WATCHFUL_ELDERS_PERCENT / 100
+          : 1)
+    );
+  }
+
   /** The religion `player` founded, if any. */
   religionOf(player: Player): FoundedReligion | null {
     return this.founded().byFounder(player);
@@ -312,7 +342,8 @@ export class ReligionState {
       MISSIONARY_SPREADS +
       (this.belief(player) === WanderingTeachersBelief
         ? WANDERING_TEACHERS_SPREADS
-        : 0)
+        : 0) +
+      (this.holdsFor(player, RetoldTalesBelief) ? RETOLD_TALES_SPREADS : 0)
     );
   }
 

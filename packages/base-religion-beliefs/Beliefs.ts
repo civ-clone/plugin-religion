@@ -44,6 +44,18 @@ export class HolyGranariesBelief extends FounderBelief {}
 /** The founder's Shrines cost fewer shields. */
 export class ShrineBuildersBelief extends FounderBelief {}
 
+/** The founder is given gold each time a city first follows the religion. */
+export class WelcomeGiftsBelief extends FounderBelief {}
+
+/** The founder is given faith each time a city first follows the religion. */
+export class ConvertOfferingsBelief extends FounderBelief {}
+
+/** The founder is given research each time their Missionary spreads the religion to a city following another. */
+export class ScholarsExchangeBelief extends FounderBelief {}
+
+/** A Missionary appears in the holy city when the religion is founded. */
+export class FirstMissionBelief extends FounderBelief {}
+
 // Follower beliefs.
 
 /** Each city following the religion gathers more faith. */
@@ -134,3 +146,18 @@ export class BurningZealBelief extends EnhancerBelief {}
 
 /** The religion's Great Prophets are born sooner, and press it harder. */
 export class ChosenVoiceBelief extends EnhancerBelief {}
+
+/** The religion's Missionaries can spread it once more each. */
+export class RetoldTalesBelief extends EnhancerBelief {}
+
+/** The religion's Great Prophets can spread it more times each. */
+export class ProphetsChorusBelief extends EnhancerBelief {}
+
+/** The religion's pressure on the cities following it fades more slowly. */
+export class DeepRootsBelief extends EnhancerBelief {}
+
+/** The religion's holy city presses it harder on the cities near it. */
+export class ShiningSeatBelief extends EnhancerBelief {}
+
+/** Other religions' Missionaries and Great Prophets press less hard on the cities following the religion. */
+export class WatchfulEldersBelief extends EnhancerBelief {}

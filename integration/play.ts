@@ -148,20 +148,6 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    { GREAT_PROPHET_SPREADS, MISSIONARY_SPREADS, WANDERING_TEACHERS_SPREADS } =
-      await import('@civ-clone/religion/numbers'),
-    // As many as its player may: one more with Wandering Teachers; a Great Prophet's own.
-    spreadsAllowed = (unit: any): number =>
-      unit.constructor.name === 'GreatProphet'
-        ? GREAT_PROPHET_SPREADS
-        : MISSIONARY_SPREADS +
-          (registry('core-religion:pantheons').some(
-            (pantheon) =>
-              pantheon.player() === unit.player() &&
-              typeNameOf(pantheon.belief()) === 'WanderingTeachersBelief'
-          )
-            ? WANDERING_TEACHERS_SPREADS
-            : 0),
     perform = SpreadReligion.prototype.perform,
     spreadsBy = new Map<unknown, number>();
 
@@ -234,6 +220,18 @@ const count = async (): Promise<void> => {
       counted.unaskable++;
     }
 
+    // As hard as its religion's beliefs and the city's have it (Burning Zeal, Chosen Voice, Watchful Elders), as the
+    //  city follows before the spread.
+    const spread = stateOf(defaultGame)!.spreadPressure(
+      this.unit(),
+      city,
+      religion
+    );
+
+    // As many as its player may, worked out by the add-on before the spread: Wandering Teachers, Retold Tales, Prophets'
+    //  Chorus and what the rules add.
+    const allowed = stateOf(defaultGame)!.spreadsOf(this.unit());
+
     spreading = true;
 
     try {
@@ -257,14 +255,9 @@ const count = async (): Promise<void> => {
 
     spreadsBy.set(unit, used);
 
-    const allowed = spreadsAllowed(unit);
-
     if (used > allowed || unit.destroyed() !== (used === allowed)) {
       counted.overspent++;
     }
-
-    // As hard as its religion's beliefs have it (Burning Zeal, Chosen Voice).
-    const spread = stateOf(defaultGame)!.pressureOf(unit);
 
     // What it spreads lasts, as the rest of the city's pressure doesn't.
     if (

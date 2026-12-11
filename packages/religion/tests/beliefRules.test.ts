@@ -14,14 +14,29 @@ import {
   FAR_FLOCKS_CITIES,
   COPYISTS_HALLS_CITIES,
   STONE_RAISERS_PERCENT,
+  CONVERT_OFFERINGS_FAITH,
+  PROPHETS_CHORUS_SPREADS,
+  RETOLD_TALES_SPREADS,
+  WATCHFUL_ELDERS_PERCENT,
+  WELCOME_GIFTS_GOLD,
 } from '../numbers';
+import Founded from '@civ-clone/core-religion/Rules/Founded';
+import UnitCreated from '@civ-clone/core-unit/Rules/Created';
+import Unit from '@civ-clone/core-unit/Unit';
+import GreatProphet from '../GreatProphet';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Effect from '@civ-clone/core-rule/Effect';
 import Research from '@civ-clone/core-science/Yields/Research';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import {
   AlmsBowlsBelief,
+  ConvertOfferingsBelief,
   CopyistsHallsBelief,
+  FirstMissionBelief,
+  ProphetsChorusBelief,
+  RetoldTalesBelief,
+  WatchfulEldersBelief,
+  WelcomeGiftsBelief,
   FarFlocksBelief,
   FishersChapelsBelief,
   HomeFiresBelief,
@@ -72,6 +87,8 @@ import register from '../registerRules';
 import { stateOf } from '../lib/state';
 
 class TestReligion extends Religion {}
+
+class OtherReligion extends Religion {}
 
 // Terrains named as the sets name theirs, which is how the beliefs know them.
 class Plains extends Land {}
@@ -383,5 +400,108 @@ describe('the beliefs that change what a city makes', (): void => {
       NetBlessersBelief,
       GroveKeepersBelief,
     ]);
+  });
+
+  describe('the beliefs that act on events', (): void => {
+    it('should give the founder gold and faith the first time a city follows the religion, not its holy city', async (): Promise<void> => {
+      const { addCity, city, follows, game, holds, player, state, world } =
+          await setUp(),
+        other = addCity(world.get(3, 3)),
+        treasury = { value: 0 };
+
+      game.playerTreasuries.filter = (() => [
+        {
+          add: (value: number) => {
+            treasury.value += value;
+          },
+        },
+      ]) as never;
+      holds(WelcomeGiftsBelief);
+      holds(ConvertOfferingsBelief);
+
+      const faith = state.store(player).value();
+
+      // The holy city following it gives nothing.
+      follows(city, 2);
+
+      expect(treasury.value).to.equal(0);
+      expect(state.store(player).value()).to.equal(faith);
+
+      follows(other, 2);
+
+      expect(treasury.value).to.equal(WELCOME_GIFTS_GOLD);
+      expect(state.store(player).value() - faith).to.equal(
+        CONVERT_OFFERINGS_FAITH
+      );
+
+      // Following nothing and back again isn't the first time.
+      state.pressures().forget(other);
+      state.refresh(other);
+      follows(other, 2);
+
+      expect(treasury.value).to.equal(WELCOME_GIFTS_GOLD);
+      expect(state.store(player).value() - faith).to.equal(
+        CONVERT_OFFERINGS_FAITH
+      );
+    });
+
+    it('should let Missionaries and Great Prophets spread more times with Retold Tales and Prophets’ Chorus', async (): Promise<void> => {
+      const { city, game, holds, player, state } = await setUp(),
+        missionary = new Missionary(city, player, city.tile(), game.rules),
+        prophet = new GreatProphet(city, player, city.tile(), game.rules),
+        before = [state.spreadsOf(missionary), state.spreadsOf(prophet)];
+
+      holds(RetoldTalesBelief);
+      holds(ProphetsChorusBelief);
+
+      expect(state.spreadsOf(missionary) - before[0]).to.equal(
+        RETOLD_TALES_SPREADS
+      );
+      expect(state.spreadsOf(prophet) - before[1]).to.equal(
+        PROPHETS_CHORUS_SPREADS
+      );
+    });
+
+    it('should have other religions’ Missionaries press less hard on a city following a religion with Watchful Elders', async (): Promise<void> => {
+      const { city, follows, game, holds, other, state } = await setUp(),
+        theirs = new FoundedReligion(
+          OtherReligion,
+          other,
+          city,
+          1,
+          game.extension(foundedReligions)
+        ),
+        missionary = new Missionary(city, other, city.tile(), game.rules);
+
+      follows(city, 2);
+
+      const full = state.spreadPressure(missionary, city, theirs);
+
+      holds(WatchfulEldersBelief);
+
+      expect(state.spreadPressure(missionary, city, theirs)).to.equal(
+        Math.round((full * (100 - WATCHFUL_ELDERS_PERCENT)) / 100)
+      );
+    });
+
+    it('should give a Missionary in the holy city as a religion holding First Mission is founded', async (): Promise<void> => {
+      const { city, game, holds, state } = await setUp(),
+        religion = state.founded().entries()[0]!;
+
+      // As a set does, registering each unit as it's made.
+      game.rules.register(
+        new UnitCreated(
+          new Effect((unit: Unit): void => game.units.register(unit))
+        )
+      );
+      holds(FirstMissionBelief);
+      game.rules.process(Founded, religion);
+
+      expect(
+        game.units
+          .getByTile(city.tile())
+          .some((unit) => unit instanceof Missionary)
+      ).to.equal(true);
+    });
   });
 });
