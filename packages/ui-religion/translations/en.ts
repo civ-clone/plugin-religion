@@ -59,6 +59,9 @@ i18next.addResources('en', 'default', {
   'City.religion.follows': 'Follows {{religion}}',
   'City.religion.none': 'Follows no religion',
   'City.religion.holyCity': 'The holy city of {{religion}}',
+  'City.religion.badge.holy': 'Follows {{religion}}, its holy city',
+  'City.religion.badge.holyOf':
+    'Follows {{religion}}, the holy city of {{holy}}',
   'City.religion.followers_one': '{{religion}}: {{count}} citizen',
   'City.religion.followers_other': '{{religion}}: {{count}} citizens',
   'Actions.FoundPantheon.title': 'Found a pantheon',
