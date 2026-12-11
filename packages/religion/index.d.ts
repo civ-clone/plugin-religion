@@ -1,11 +1,17 @@
 export * from './BuildHolySite';
 export * from './FoundingAsked';
+export * from './GoodyHuts';
 export * from './GreatProphet';
 export * from './HolySite';
+export * from './LastingPressure';
 export * from './Missionary';
 export * from './MissionarySpreads';
 export * from './numbers';
 export * from './registerRules';
-export type { CityReligion } from './registerAdditionalData';
-export { cityReligion, getAdditionalData } from './registerAdditionalData';
+export type { CityReligion, UnitSpreads } from './registerAdditionalData';
+export {
+  cityReligion,
+  getAdditionalData,
+  unitSpreads,
+} from './registerAdditionalData';
 export * from './Wonders';

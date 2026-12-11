@@ -5,19 +5,20 @@ follows the pattern of civ-clone/plugin-skeleton.
 
 As an add-on ticked in New Game's Rules section, for any set, it adds:
 
-- **Faith,** a yield every city produces, gathered into each player's store;
+- **Faith,** a yield its religious buildings and the cities following a religion produce, gathered into each player's
+  store;
 - **founding:** a player with enough faith founds one of the world's religions, which converts their first city, its
   holy city;
 - **spreading:** each turn, every city following a religion presses it on the cities near it, and a holy city presses
-  harder. A city follows the religion its citizens mostly follow;
+  harder, while part of that pressure fades. A city follows the religion its citizens mostly follow;
 - **the Missionary,** a unit its player can build once they have founded a religion. It spreads that religion to a
   city it stands in or beside, twice;
-- **a first benefit:** a city following any religion produces more faith;
+- **a first benefit:** a city following any religion produces faith, as it doesn't otherwise;
 - **strategies** with which computer players found, build Missionaries and use them;
 - **a UI package,** with which a human player founds from a button beside End Turn, and which shows Faith in the city
   screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack (square,
   hexagonal and isometric), and Faith and Religion in the Civilopedia;
-- **saved state:** faith, religions, pressure and Missionaries' spreads, each in a `defineExtension` registry, saved and
+- **saved state:** faith, religions, pressure, what of it lasts and Missionaries' spreads, each in a `defineExtension` registry, saved and
   loaded with the game.
 
 Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in

@@ -4,9 +4,10 @@ import {
 } from '@civ-clone/core-unit/Rules/Action';
 import {
   CATHEDRAL_FAITH,
-  CITY_FAITH,
   DEVOTION_FAITH,
   FERVOUR_PERCENT,
+  FOUNDING_PRESSURE,
+  GOODY_HUT_FAITH,
   FOLLOWING_CITY_FAITH,
   GREAT_PROPHET_FAITH,
   HEARTH_SPIRITS_FAITH,
@@ -15,6 +16,8 @@ import {
   NEIGHBOUR_DISTANCE,
   NEIGHBOUR_PRESSURE,
   PILGRIMAGE_CITIES,
+  PRESSURE_FADE,
+  PRESSURE_PER_CITIZEN,
   SACRED_FLAME_PERCENT,
   SANCTUARY_PERCENT,
   SHRINE_COST,
@@ -26,6 +29,10 @@ import {
 } from './numbers';
 import FoundingAsked from './FoundingAsked';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
+import LastingPressure, { lastingPressures } from './LastingPressure';
+import { FaithGoodyHut, ProphetRumoursGoodyHut } from './GoodyHuts';
+import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
+import GoodyHutActionRule from '@civ-clone/core-goody-hut/Rules/Action';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import BuildMissionary from './Strategies/BuildMissionary';
 import BuildShrine from './Strategies/BuildShrine';
@@ -160,6 +167,48 @@ export const register = (game: Game): void => {
             ? 1 - SANCTUARY_PERCENT / 100
             : 1)
       ),
+    // How low `religion`'s pressure on `city` can fade: what Missionaries and Great Prophets spread there, and in its holy
+    //  city as much as founding it pressed, which keeps the city its own against no religion as it grows and against
+    //  everything that lasts there of the others'. It's worked out afresh for a holy city, so a save from before
+    //  pressure faded keeps its holy cities too.
+    lastingOn = (city: City, religion: FoundedReligion): number => {
+      const lasting = game.extension(lastingPressures);
+
+      return (
+        lasting.of(city, religion) +
+        (religion.holyCity() === city
+          ? FOUNDING_PRESSURE +
+            state.size(city) * PRESSURE_PER_CITIZEN +
+            lasting
+              .entries()
+              .filter(
+                (other) =>
+                  other.city() === city && other.religion() !== religion
+              )
+              .reduce((sum, other) => sum + other.value(), 0)
+          : 0)
+      );
+    },
+    // Each turn PRESSURE_FADE of each religion's pressure on `city` above what lasts fades, so a neighbour's levels out
+    //  rather than building up for ever. The last of it goes too, and a religion with none left is forgotten there.
+    fade = (city: City): void =>
+      state
+        .pressures()
+        .forCity(city)
+        .forEach((pressure) => {
+          const lasting = lastingOn(city, pressure.religion()),
+            above = pressure.value() - lasting;
+
+          if (above <= 0) {
+            return;
+          }
+
+          pressure.add(-Math.ceil(above * PRESSURE_FADE));
+
+          if (pressure.value() <= 0) {
+            state.pressures().unregister(pressure);
+          }
+        }),
     strategies: Strategy[] = [
       new FoundPantheonNow(game.rules, state),
       new FoundReligionNow(game.rules, state),
@@ -198,20 +247,19 @@ export const register = (game: Game): void => {
     ];
 
   game.classes.register(
+    FaithGoodyHut,
     FoundingAsked,
     GreatProphet,
+    LastingPressure,
     Missionary,
     MissionarySpreads,
+    ProphetRumoursGoodyHut,
     Shrine
   );
   game.availableCityBuildItems.register(Missionary, Shrine);
 
   game.rules.register(
-    // Every city produces faith, and one following a religion more.
-    new CityYield(
-      'religion:city/yield/faith',
-      new Effect((): Yield => new Faith(CITY_FAITH, 'religion'))
-    ),
+    // A city following a religion produces faith.
     new CityYield(
       'religion:city/yield/following-faith',
       new Criterion((city: City): boolean => state.majority(city) !== null),
@@ -390,6 +438,8 @@ export const register = (game: Game): void => {
           );
 
         state.cities(player).forEach((city) => {
+          fade(city);
+
           const follows = state.majority(city);
 
           // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
@@ -442,20 +492,10 @@ export const register = (game: Game): void => {
       )
     ),
 
-    // The Shrine: built once its player has a pantheon; gathers faith in its city; lost whenever the city is taken, as
-    //  Civ1's Temple is, retaken by its founder or not.
+    // The Shrine: any city can build it, as Civilization V's needs only Pottery, and it's the first faith a player has,
+    //  as no city gathers any of its own; gathers faith in its city; lost whenever the city is taken, as Civ1's Temple
+    //  is, retaken by its founder or not.
     ...buildCost(Shrine, SHRINE_COST, 'religion:city/build-cost'),
-    new BuildRule(
-      'religion:city/build/shrine-needs-a-pantheon',
-      Shrine,
-      new Criterion(
-        (city: City, BuildItem: unknown): boolean => BuildItem === Shrine
-      ),
-      new Effect(
-        (city: City) =>
-          new Criterion((): boolean => state.belief(city.player()) !== null)
-      )
-    ),
     new BuildPriority(
       'religion:city/build-priority/shrine',
       new Criterion(
@@ -551,9 +591,11 @@ export const register = (game: Game): void => {
       'religion:unit/spread/missionary',
       new Criterion((unit: Unit): boolean => unit instanceof Missionary),
       new Effect((unit: Unit, city: City, religion: FoundedReligion): void => {
-        state
-          .pressures()
-          .add(city, religion, state.pressureOf(unit as Missionary));
+        const pressure = state.pressureOf(unit as Missionary);
+
+        // What it spreads lasts: only the pressure of the cities near it fades.
+        state.pressures().add(city, religion, pressure);
+        game.extension(lastingPressures).add(city, religion, pressure);
         state.refresh(city);
 
         const spreads = game.extension(missionarySpreads),
@@ -578,6 +620,7 @@ export const register = (game: Game): void => {
         const majorities = game.extension(cityMajorities);
 
         state.pressures().forget(city);
+        game.extension(lastingPressures).forget(city);
         majorities.unregister(
           ...majorities.entries().filter((majority) => majority.city() === city)
         );
@@ -611,6 +654,26 @@ export const register = (game: Game): void => {
         )
     )
   );
+
+  // A hut can hold faith, as one more of the outcomes a hut picks from evenly, where the rule set's huts pick among the
+  //  outcomes offered (Civ1's, through `Action` rules): only where the set's own would give the unit something, so a
+  //  Barbarian or an aircraft, which scatters a hut, still gets nothing.
+  const hutFaith: GoodyHutActionRule = new GoodyHutActionRule(
+    'religion:goody-hut/action/faith',
+    new Criterion((goodyHut: GoodyHut, unit: Unit): boolean =>
+      game.rules
+        .get(GoodyHutActionRule)
+        .some((rule) => rule !== hutFaith && rule.validate(goodyHut, unit))
+    ),
+    new Effect(
+      (goodyHut: GoodyHut, unit: Unit): FaithGoodyHut =>
+        state.founded().byFounder(unit.player()) === null
+          ? new FaithGoodyHut(goodyHut, unit, state, state.pantheonCost())
+          : new ProphetRumoursGoodyHut(goodyHut, unit, state, GOODY_HUT_FAITH)
+    )
+  );
+
+  game.rules.register(hutFaith);
 
   // The religious Wonders.
   registerWonders(game, state);

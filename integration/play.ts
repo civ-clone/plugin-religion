@@ -76,6 +76,10 @@ const counted = {
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
   unconverted: [] as string[],
+  // Huts that offered anything, and of them, those that didn't offer faith among it; and huts that gave faith.
+  hutsOffering: 0,
+  hutsWithoutFaith: 0,
+  hutFaith: 0,
 };
 
 // How often each Great Prophet spread its religion.
@@ -206,7 +210,8 @@ const count = async (): Promise<void> => {
   ) {
     const city = this.city(),
       religion = this.religion(),
-      before = pressureOn(city, religion);
+      before = pressureOn(city, religion),
+      lastingBefore = lastingOn(city, religion);
 
     if (
       !this.unit()
@@ -245,15 +250,59 @@ const count = async (): Promise<void> => {
       counted.overspent++;
     }
 
+    const spread =
+      unit.constructor.name === 'GreatProphet'
+        ? GREAT_PROPHET_PRESSURE
+        : MISSIONARY_PRESSURE;
+
+    // What it spreads lasts, as the rest of the city's pressure doesn't.
     if (
       religion.founder() !== this.unit().player() ||
-      pressureOn(city, religion) - before !==
-        (unit.constructor.name === 'GreatProphet'
-          ? GREAT_PROPHET_PRESSURE
-          : MISSIONARY_PRESSURE)
+      pressureOn(city, religion) - before !== spread ||
+      lastingOn(city, religion) - lastingBefore !== spread
     ) {
       counted.misspread++;
     }
+  };
+};
+
+// Whether the huts opened are the harness's own, at the end, which aren't counted.
+let probingHuts = false;
+
+// What each hut offers, and the faith huts give: imported here, not before the add-on is in the game.
+const countHuts = async (): Promise<void> => {
+  const { default: GoodyHut } = await import(
+      '@civ-clone/core-goody-hut/GoodyHut'
+    ),
+    { FaithGoodyHut } = await import('@civ-clone/religion/GoodyHuts'),
+    actions = GoodyHut.prototype.actions,
+    perform = FaithGoodyHut.prototype.perform;
+
+  GoodyHut.prototype.actions = function (
+    this: InstanceType<typeof GoodyHut>,
+    ...args: Parameters<typeof actions>
+  ) {
+    const offered = actions.apply(this, args);
+
+    if (offered.length > 0 && !probingHuts) {
+      counted.hutsOffering++;
+
+      if (!offered.some((action) => action instanceof FaithGoodyHut)) {
+        counted.hutsWithoutFaith++;
+      }
+    }
+
+    return offered;
+  };
+
+  FaithGoodyHut.prototype.perform = function (
+    this: InstanceType<typeof FaithGoodyHut>
+  ) {
+    if (!probingHuts) {
+      counted.hutFaith++;
+    }
+
+    return perform.call(this);
   };
 };
 
@@ -277,7 +326,7 @@ GreatProphet.build = function (
 };
 
 // Each city's Shrine as a city on Auto ranks what it can build: whether it can build one, and whether the ranking has
-//  it. Only one large enough, of a player with a pantheon and no Shrine yet, can and should.
+//  it. Only one large enough, with no Shrine yet, should.
 const shrineRanking = (): {
   offered: boolean;
   ranked: boolean;
@@ -295,9 +344,6 @@ const shrineRanking = (): {
           ({ buildItem }) => buildItem.item() === Shrine
         ),
         wanted =
-          registry('core-religion:pantheons').some(
-            (pantheon) => pantheon.player() === city.player()
-          ) &&
           defaultGame.cityGrowth.getByCity(city).size() >= SHRINE_FROM_SIZE &&
           !defaultGame.cityImprovements
             .getByCity(city)
@@ -347,6 +393,18 @@ const pressureOn = (city: any, religion: any): number =>
     )
     .reduce((sum, pressure) => sum + pressure.value(), 0);
 
+// How much of it lasts: what Missionaries and Great Prophets have spread there.
+const lastingOn = (city: any, religion: any): number =>
+  registry('religion:lasting-pressure')
+    .filter(
+      (lasting) => lasting.city() === city && lasting.religion() === religion
+    )
+    .reduce((sum, lasting) => sum + lasting.value(), 0);
+
+// Told as the worker says a load has finished, before the game plays on from it: the automated person may act at
+//  once, as buying a Missionary with their faith.
+let onLoaded: (() => void) | null = null;
+
 const receivers = new Map<string, (data: any, meta?: any) => void>(),
   // What listens for one answer: a person's choice from a list, which `page` answers with the first.
   onceReceivers = new Map<string, (data: any) => void>(),
@@ -369,6 +427,14 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
     request: () => new Promise(() => {}),
     send: (channel: string, data: any) => {
       sent.push({ channel, data });
+
+      if (
+        channel === 'notification' &&
+        typeof data === 'string' &&
+        data.startsWith('loaded')
+      ) {
+        onLoaded?.();
+      }
 
       // A person asked to choose from a list (a hut's gift, say) chooses the first, as the page would be answered.
       if (channel === 'chooseFromList' && scenario === 'page') {
@@ -495,7 +561,7 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       )
       .map((shrine) => String(shrine.city().player().id())),
     // Each city's Shrine as a city on Auto ranks what it can build: whether it can build one, and whether the ranking
-    //  has it. Only one large enough, of a player with a pantheon and no Shrine yet, can and should.
+    //  has it. Only one large enough, with no Shrine yet, should.
     shrineRanking: shrineRanking(),
     pantheons: registry('core-religion:pantheons').map((pantheon) => ({
       player: String(pantheon.player().id()),
@@ -692,7 +758,14 @@ const page = async (): Promise<void> => {
     [person, ...others] = defaultGame.players
       .entries()
       .filter((player) => state.cities(player).length > 0),
-    other = others[0]!,
+    // One who hasn't founded yet: the game may have played on past turn 3, as the person, automated, while the worker
+    //  was busy, and computer players may have founded by then.
+    other = others.find((player) => state.founded().byFounder(player) === null),
+    // The religions founded before these two, whoever founded them.
+    religionsBefore = state.founded().entries().length,
+    asking = defaultGame.extension(
+      extensionNamed('religion:founding-asked')!
+    ) as any,
     pantheons = defaultGame.extension(
       extensionNamed('core-religion:pantheons')!
     ) as any,
@@ -717,6 +790,20 @@ const page = async (): Promise<void> => {
     .entries()
     .filter((pantheon: any) => [person, other].includes(pantheon.player()))
     .forEach((pantheon: any) => pantheons.unregister(pantheon));
+
+  if (other === undefined) {
+    throw new Error('every other player had founded a religion by turn 3');
+  }
+
+  // Nor been asked, as the automated person may have been while the game played on.
+  asking
+    .entries()
+    .filter((asked: any) => asked.player() === person)
+    .forEach((asked: any) => asking.unregister(asked));
+
+  if (state.founded().byFounder(person) !== null) {
+    throw new Error('the person founded a religion while automated');
+  }
 
   state.store(other).add(1000);
   state.foundPantheon(other, state.pantheonBeliefsFor(other)![0]!);
@@ -808,7 +895,8 @@ const page = async (): Promise<void> => {
             own: religionReportSent.religions.filter(
               (religion: any) => religion.own
             ).length,
-            religions: religionReportSent.religions.length,
+            // Theirs and the other player's, beside any founded before them.
+            religions: religionReportSent.religions.length - religionsBefore,
           },
     asked: ['PantheonOffered', 'ReligionOffered'].map((name) =>
       asked.includes(name)
@@ -845,6 +933,7 @@ const page = async (): Promise<void> => {
     if (scenario === 'ticked') {
       await ask('choosePluginSet', { id: SET, addOns: ['religion'] });
       await count();
+      await countHuts();
     }
 
     Object.entries({
@@ -899,15 +988,70 @@ const page = async (): Promise<void> => {
 
     writeFileSync(file, JSON.stringify(written));
 
+    // A hut opened by each player's units, as the game's own huts are, whatever the game's luck left in them: whether
+    //  each that the set's huts give anything offers faith, and whether performing it adds its amount to the store.
+    //  After the save is written, as it changes the game.
+    const religionAtSave = religion(),
+      countedAtSave = { ...counted };
+
+    probingHuts = true;
+
+    const hutProbe = await (async () => {
+      const { default: GoodyHut } = await import(
+          '@civ-clone/core-goody-hut/GoodyHut'
+        ),
+        { FaithGoodyHut } = await import('@civ-clone/religion/GoodyHuts'),
+        state = stateOf(defaultGame);
+
+      if (state === null) {
+        return null;
+      }
+
+      return defaultGame.units
+        .entries()
+        .filter((unit) => !unit.destroyed())
+        .map((unit) => {
+          const offered = new GoodyHut(unit.tile()).actions(unit),
+            faith = offered.find(
+              (action) => action instanceof FaithGoodyHut
+            ) as InstanceType<typeof FaithGoodyHut> | undefined;
+
+          if (offered.length === 0) {
+            return 'nothing';
+          }
+
+          if (faith === undefined) {
+            return 'no faith';
+          }
+
+          const store = state.store(unit.player()),
+            before = store.value();
+
+          faith.perform();
+
+          return store.value() === before + faith.amount() && faith.amount() > 0
+            ? 'faith'
+            : 'wrong amount';
+        })
+        .reduce(
+          (counts, outcome) => ({
+            ...counts,
+            [outcome]: (counts[outcome] ?? 0) + 1,
+          }),
+          {} as { [outcome: string]: number }
+        );
+    })();
+
     report({
       offered: (offered.addOns ?? []).map(({ id }: { id: string }) => id),
       offeredFor:
         pluginSets.addOns.find(({ id }) => id === 'religion')?.sets ?? [],
       set: SET,
       present: present(),
-      religion: religion(),
+      religion: religionAtSave,
       majorities: scenario === 'ticked' ? await majorities() : {},
-      counted,
+      counted: countedAtSave,
+      hutProbe,
       // Each Great Prophet's birth turn and how often it spread.
       // Each Great Prophet's birth turn, how often it spread, and, if it lives, how many cities on its land it could
       //  still spread to.
@@ -959,6 +1103,12 @@ const page = async (): Promise<void> => {
 
   const read = JSON.parse(readFileSync(file, 'utf8'));
 
+  let loadedAs: ReturnType<typeof religion> | null = null;
+
+  onLoaded = () => {
+    loadedAs ??= religion();
+  };
+
   receivers.get('load')!({ data: JSON.stringify(read) });
 
   await until(loadFinished);
@@ -971,7 +1121,7 @@ const page = async (): Promise<void> => {
     return;
   }
 
-  const atLoad = religion(),
+  const atLoad = loadedAs ?? religion(),
     turnsAtLoad = turns;
 
   // Each change of religion after the load must start from what the city followed before it, as saved: a record that

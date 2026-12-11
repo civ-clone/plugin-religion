@@ -10,7 +10,7 @@ const CityBuild_1 = __importDefault(require("@civ-clone/core-city-build/CityBuil
 const Shrine_1 = __importDefault(require("../Shrine"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
 /**
- * A computer player with a pantheon builds a Shrine in each city of theirs once it has grown to `SHRINE_FROM_SIZE`,
+ * A computer player builds a Shrine in each city of theirs once it has grown to `SHRINE_FROM_SIZE`,
  *  when it next chooses what to build, while a unit stands in it: one with none builds its defender first, as the
  *  computer players' own choice has it. The cheap checks come first, and what the city can build, which asks the
  *  rules, last.
@@ -28,8 +28,7 @@ class BuildShrine extends Strategy_1.default {
             return false;
         }
         const cityBuild = action.value(), city = cityBuild.city();
-        return (this._state.belief(city.player()) !== null &&
-            this._cityGrowths.getByCity(city).size() >= numbers_1.SHRINE_FROM_SIZE &&
+        return (this._cityGrowths.getByCity(city).size() >= numbers_1.SHRINE_FROM_SIZE &&
             this._units.getByTile(city.tile()).length > 0 &&
             !this._cityImprovements
                 .getByCity(city)

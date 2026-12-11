@@ -5,7 +5,9 @@ import {
 import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
+import Missionary from './Missionary';
 import Player from '@civ-clone/core-player/Player';
+import { missionarySpreads } from './MissionarySpreads';
 import { PRESSURE_PER_CITIZEN } from './numbers';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import { cityPressures } from '@civ-clone/core-religion/CityPressure';
@@ -28,6 +30,31 @@ export type CityReligion = {
   beliefs: string[];
   /** How many of its citizens follow each religion, most first. */
   followers: { religion: string; count: number }[];
+};
+
+/** How many times a Missionary or a Great Prophet can still spread its religion, of how many it could. */
+export type UnitSpreads = { left: number; of: number };
+
+/** How many times a Missionary or a Great Prophet can still spread its religion, of how many it could. */
+export const unitSpreads = (
+  unit: Missionary,
+  game: Game = defaultGame
+): UnitSpreads | null => {
+  const state = stateOf(game);
+
+  if (state === null) {
+    return null;
+  }
+
+  const of = state.spreadsOf(unit),
+    used =
+      game
+        .extension(missionarySpreads)
+        .entries()
+        .find((spreads) => spreads.unit() === unit)
+        ?.used() ?? 0;
+
+  return { left: Math.max(of - used, 0), of };
 };
 
 /** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
@@ -67,8 +94,8 @@ export const cityReligion = (
 };
 
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase`, or null; each player's pantheon, as `pantheon`, the belief it holds by its class's
- *  name, or null; and what their Religion report shows, as `religionReport`. */
+ *  faith, as `faithPurchase`, or null; how many times each Missionary and Great Prophet can still spread its religion,
+ *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
@@ -90,6 +117,12 @@ export const getAdditionalData = (
             cost: purchase.cost(),
           };
     }
+  ),
+  // A Great Prophet's too, which is a Missionary.
+  new AdditionalData(
+    Missionary,
+    'spreads',
+    (unit: Missionary): UnitSpreads | null => unitSpreads(unit, game)
   ),
   new AdditionalData(Player, 'pantheon', (player: Player): string | null => {
     const belief = game.extension(pantheons).beliefOf(player);
