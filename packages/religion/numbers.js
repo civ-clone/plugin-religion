@@ -3,21 +3,20 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = exports.CITY_FAITH = void 0;
+exports.GOODY_HUT_FAITH = exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIMAGE_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.PRESSURE_FADE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = void 0;
 /**
- * The faith every city produces a turn: a simplification, standing in for the pantheon and early beliefs that make
- *  Civilization V's first religions in the turn 40s to 60s, which this has only a few of. Civilization V has none, as
- *  its faith comes from buildings: here the Shrine and Temple add theirs.
+ * The faith a city following any religion produces: the first benefit, standing in for beliefs. A city that follows
+ *  none produces none of its own, as in Civilization V, whose faith comes from buildings: here the Shrine, Temple and
+ *  Cathedral, and the religious Wonders.
  */
-exports.CITY_FAITH = 3;
-/** The faith a city following any religion produces besides: the first benefit, standing in for beliefs. */
 exports.FOLLOWING_CITY_FAITH = 1;
 /**
- * What founding the first religion costs, and how much more each one after: Civilization V's Great Prophet's
+ * What founding the first religion costs, and how much more each one after: after Civilization V's Great Prophet's
  *  (RELIGION_MIN_FAITH_FIRST_PROPHET 200, RELIGION_FAITH_DELTA_NEXT_PROPHET 100), spent at once to found, as no
- *  Prophet is born here.
+ *  Prophet is born here. The first costs less, as a Civ1 city grows more slowly than a Civilization V one, and so
+ *  builds its Shrine later.
  */
-exports.FIRST_FOUNDING_COST = 200;
+exports.FIRST_FOUNDING_COST = 150;
 exports.NEXT_FOUNDING_COST = 100;
 /**
  * How many religions a game can have: half the players, and one more, as Civilization V's world sizes come to (2 for a
@@ -35,8 +34,15 @@ exports.NEIGHBOUR_PRESSURE = 60;
 exports.NEIGHBOUR_DISTANCE = 10;
 /** ...and how many times as hard a religion's holy city presses (RELIGION_PER_TURN_FOUNDING_CITY_PRESSURE). */
 exports.HOLY_CITY_MULTIPLIER = 5;
+/**
+ * The share of a city's pressure from its neighbours that fades each turn, so that it levels out where what they press
+ *  on it a turn is as much as fades: a neighbour's at NEIGHBOUR_PRESSURE / PRESSURE_FADE, a holy city's five times
+ *  that. Civilization V's pressure doesn't build up either: it is worked out afresh each turn. What a Missionary or a
+ *  Great Prophet spreads, and a holy city's own religion there, don't fade (`LastingPressure`).
+ */
+exports.PRESSURE_FADE = 0.1;
 /** What a Missionary's spreading presses on a city (its ReligiousStrength), and how many times it can (ReligionSpreads). */
-exports.MISSIONARY_PRESSURE = 1000;
+exports.MISSIONARY_PRESSURE = 2000;
 exports.MISSIONARY_SPREADS = 2;
 /** What a Missionary costs, in shields, as Settlers do. */
 exports.MISSIONARY_COST = 30;
@@ -82,11 +88,12 @@ exports.PILGRIMAGE_CITIES = 2;
 exports.SANCTUARY_PERCENT = 25;
 /**
  * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40
- *  production and gives 1 faith; Civ1's Temple costs 40 shields, so a Shrine a little less. It has no upkeep, as the
- *  rule sets each charge upkeep their own way.
+ *  production and gives 1 faith; Civ1's Temple costs 40 shields, so a Shrine a little less. It gives 2, as no city
+ *  gathers faith of its own and the Shrine is the first a player has. It has no upkeep, as the rule sets each charge
+ *  upkeep their own way.
  */
 exports.SHRINE_COST = 30;
-exports.SHRINE_FAITH = 1;
+exports.SHRINE_FAITH = 2;
 /**
  * The faith a city's Temple gathers each turn, besides what the rule set has it do: Civilization V's gives 2. It is
  *  the rule set's own Temple, whichever rule set it is (`@civ-clone/base-city-improvement-temple`).
@@ -104,7 +111,7 @@ exports.CATHEDRAL_FAITH = 3;
  *  it). Below what a city needs to grow or keep order, which score 1 or more, as ties go to the cheaper item and a
  *  Shrine is cheap; above what the sets build when nothing is needed (0.1).
  */
-exports.SHRINE_FROM_SIZE = 3;
+exports.SHRINE_FROM_SIZE = 2;
 exports.SHRINE_PRIORITY = 0.5;
 /**
  * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when
@@ -114,7 +121,7 @@ exports.SHRINE_PRIORITY = 0.5;
  */
 exports.GREAT_PROPHET_FAITH = 200;
 exports.GREAT_PROPHET_SPREADS = 4;
-exports.GREAT_PROPHET_PRESSURE = 2000;
+exports.GREAT_PROPHET_PRESSURE = 4000;
 // The religious Wonders (`registerWonders`): Civilization V's effects, adapted; their costs in Civ1's shields, beside
 //  its Wonders (the Colossus 200, the Oracle and the Pyramids 300), which Civilization II's match, so the same in any
 //  set.
@@ -150,4 +157,9 @@ exports.RELIGIOUS_WONDER_UNWANTED = -1.5;
  *  (Brave New World, before any belief or later advance adds to it).
  */
 exports.HOLY_SITE_FAITH = 6;
+/**
+ * A hut's faith for a player who has founded a religion: before they have, it gives as much as a pantheon costs then.
+ *  One of the outcomes a hut picks from where the rule set's huts pick among them all, as Civ1's do.
+ */
+exports.GOODY_HUT_FAITH = 50;
 //# sourceMappingURL=numbers.js.map

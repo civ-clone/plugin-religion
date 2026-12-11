@@ -180,7 +180,7 @@ const checks = [
     true,
   ],
   [
-    'a city on Auto ranks a Shrine where it is wanted, during the game and at its end, and offers none where it is built or has no pantheon',
+    'a city on Auto ranks a Shrine where it is wanted, during the game and at its end, and offers none where it is built',
     [
       ticked.shrineSamples.wanted > 0,
       ticked.shrineSamples.mismatched,
@@ -225,19 +225,14 @@ const checks = [
     religion.destroyedCityRecords,
     0,
   ],
-  // Faith gathered, held or spent: a store made and never added to has none.
+  // Faith comes from Shrines, Temples, Cathedrals, Wonders and cities following a religion, not from every city: a
+  //  player who has built none may have none yet. Someone has gathered it, as everything else here needs it.
   [
-    'every player with a store who has held a city for two turns gathers faith: each has some, or has spent it founding a religion or a pantheon',
-    Object.entries(religion.faith)
-      .filter(
-        ([id, faith]) =>
-          faith === 0 &&
-          (religion.seated[id] ?? 0) >= 2 &&
-          !religion.founded.some(({ founder }) => founder === id) &&
-          !religion.pantheons.some(({ player }) => player === id)
-      )
-      .map(([id]) => id),
-    [],
+    'players gather faith: someone has some, or has spent it founding a religion or a pantheon',
+    Object.values(religion.faith).some((faith) => faith > 0) ||
+      religion.founded.length > 0 ||
+      religion.pantheons.length > 0,
+    true,
   ],
   [
     'computer players found religions, each one, each a different religion, in a city of their own',
@@ -298,8 +293,13 @@ const checks = [
     [],
   ],
   [
-    'cities are won over by their neighbours, and each change of religion is told to the rules',
-    [ticked.counted.byNeighbours > 0, ticked.counted.majorityChanges > 0],
+    // By neighbours or by Missionaries: now that neighbours' pressure fades, whether one wins a city over in a game
+    //  this long is luck (the rules' tests show it can).
+    'cities are won over, and each change of religion is told to the rules',
+    [
+      ticked.counted.byNeighbours + ticked.counted.spreads > 0,
+      ticked.counted.majorityChanges > 0,
+    ],
     [true, true],
   ],
   [
@@ -322,6 +322,8 @@ const checks = [
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']
           : []),
+        // What Missionaries have spread, which lasts.
+        ...(ticked.counted.spreads > 0 ? ['religion:lasting-pressure'] : []),
       ].every((name) => ticked.saved.includes(name)),
     ],
     [['religion'], true, true],
@@ -378,22 +380,37 @@ const checks = [
     [true, religion.founded, true, true, 0],
   ],
   [
+    // Civ2's sets choose a hut's outcome their own way, not from what the rules offer, so they have no faith in them.
+    //  Whether a hut in the game gave faith is luck, so a hut is opened by each unit at the end as well.
+    'a hut holds faith as one more of what it gives, wherever its set picks among what huts offer, and gives it',
+    [
+      [ticked, ...otherSets.map(([, report]) => report)]
+        .filter(({ counted }) => counted.hutsOffering > 0)
+        .every(({ counted }) => counted.hutsWithoutFaith === 0),
+      (ticked.hutProbe?.faith ?? 0) > 0,
+      [ticked, ...otherSets.map(([, report]) => report)]
+        .map(({ hutProbe }) => hutProbe ?? {})
+        .some((probe) => 'no faith' in probe || 'wrong amount' in probe),
+    ],
+    [true, true, false],
+  ],
+  [
     'it is offered for other sets too, and they are played',
     otherSets.length > 0,
     true,
   ],
   ...otherSets.map(([set, report]) => [
-    `on ${set} too, religions are founded and spread, with no worker errors`,
+    `on ${set} too, pantheons or religions are founded, each spread is at its strength, and there are no worker errors`,
     [
       report.present.missionary,
-      report.religion.founded.length > 0,
-      // A city won over outside a holy city, by neighbours or a Missionary, at some point: which of them, and whether
-      //  it still follows at the end, is the game's luck in one this long.
-      report.counted.byNeighbours + report.counted.spreads > 0,
+      // A pantheon at least: when a set's first religion comes is luck in a game this long, as it is in Civ1's.
+      report.religion.founded.length + report.religion.pantheons.length > 0,
+      // Not that a city is won over: with no faith of a city's own and pressure that fades, a game this long may found
+      //  its first religion late enough that none is yet. The default set's game checks that they are.
       report.counted.misspread,
       report.workerErrors,
     ],
-    [true, true, true, 0, []],
+    [true, true, 0, []],
   ]),
   [
     // Each offer is made afresh once another player has founded: the page has only a reference to it, so it sends the
@@ -470,8 +487,14 @@ process.stdout.write(
   `\n${failed === 0 ? 'PASS' : 'FAIL'} religion in web-renderer (${
     checks.length - failed
   }/${checks.length}; ${religion.founded
-    .map(({ religion }) => religion)
-    .join(', ')}; ${ticked.counted.spreads} spreads; ${
+    .map(({ religion, turn }) => `${religion} on turn ${turn}`)
+    .join(', ')}; first pantheon on turn ${Math.min(
+    ...religion.pantheons.map(({ turn }) => turn)
+  )}; ${ticked.counted.spreads} spreads; ${
+    ticked.counted.byNeighbours
+  } won by neighbours; ${ticked.counted.hutFaith} of ${
+    ticked.counted.hutsOffering
+  } huts gave faith; ${
     Object.values(ticked.majorities).filter((name) => name !== null).length
   } of ${Object.keys(ticked.majorities).length} cities following)\n`
 );

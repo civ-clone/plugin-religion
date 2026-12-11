@@ -21,6 +21,8 @@ i18next.addResources('en', 'unit', {
   'Missionary.name': 'Missionary',
   'GreatProphet.name': 'Great Prophet',
   'Action.SpreadReligion.name': 'Spread religion',
+  'Unit.spreads.label': 'Spreads',
+  'Unit.spreads.value': '{{left}} of {{of}}',
   'Action.SpreadReligion.icon': 'R',
   'Action.BuildHolySite.name': 'Build a Holy Site',
   'Action.BuildHolySite.icon': 'H',
@@ -111,19 +113,19 @@ i18next.addResources('en', 'default', {
     'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
-    'Every city produces faith, and one following a religion more; a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city. Gathered into your store, it founds a religion: 200 for the first in the world, and 100 more for each after it.',
+    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion: 150 for the first in the world, and 100 more for each after it.',
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon':
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half its players and one. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard. A Missionary spreads its religion to a city it stands in or beside, twice.',
+    'Each player may found one religion, and a game has room for half its players and one. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once.',
   'Civilopedia.text.HolySite':
     'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':
-    'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city that doesn’t follow your religion can spread it there, pressing it as hard as a size 1 city’s citizens. Spreading takes its turn, and after two it is used up.',
+    'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city that doesn’t follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
   'Civilopedia.text.Stonehenge':
     'A ring of standing stones, raised to the heavens. Its city gathers 5 more faith a turn.',
   'Civilopedia.text.GreatMosqueOfDjenne':
@@ -149,6 +151,14 @@ i18next.addResources('en', 'default', {
 
 // A founding the player chose and couldn't make: it's no longer offered as it was, or they no longer have the faith.
 i18next.addResources('en', 'notification', {
+  // A hut's faith: before the player has founded a religion, as much as a pantheon costs; after, with a hint of a Great
+  //  Prophet to come.
+  'GoodyHut.action-performed.FaithGoodyHut.title': 'Exploration',
+  'GoodyHut.action-performed.FaithGoodyHut.body':
+    'You have found an old shrine, its offerings still tended: {{amount, number}} Faith.',
+  'GoodyHut.action-performed.ProphetRumoursGoodyHut.title': 'Exploration',
+  'GoodyHut.action-performed.ProphetRumoursGoodyHut.body':
+    'Your explorers hear rumours of a great prophet, and the faithful are stirred: {{amount, number}} Faith.',
   'Religion.not-founded.pantheon.title': 'No pantheon founded',
   'Religion.not-founded.pantheon.body':
     'Our pantheon wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',

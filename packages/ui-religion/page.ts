@@ -31,6 +31,9 @@ import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
+import { neighbourOrders } from '@civ-clone/ui-client/lib/unitActions';
+import { unitDetailRows } from '@civ-clone/ui-client/lib/unitDetailRows';
+import { unitActionIcons } from '@civ-clone/ui-assets/lib/unitActionIcon';
 import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
@@ -105,8 +108,9 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  *  - the first time the player can found a pantheon, or a religion, it's a question in the Next Turn queue, which they
  *    must answer before the turn ends, as choosing research is: found it, or not now. After that it's a button beside
  *    End Turn while they can, as Revolution is. Each shows the beliefs to choose from;
- *  - a Missionary spreads its religion in the city it stands in with R, as its button there says. Beside a city, the
- *    spread is the order towards that city's square;
+ *  - a Missionary spreads its religion with R, or its button, in the city it stands in or one beside it, choosing
+ *    which where there are more. Moving it into a city beside it asks whether to spread there, rather than doing it
+ *    without a word. Its button's picture is faith's own, and its details say how many spreads it has left;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple;
  *  - on the 3D map, a Holy Site is a small temple on its square;
@@ -167,6 +171,34 @@ export default (scope: GameScope): void => {
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
   scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
+  // Spread religion is offered beside a city, as the order towards its square: its own button and key, and moving into
+  //  the city asks first, rather than spreading without a word. Its picture is faith's own.
+  scope.register(neighbourOrders, 'SpreadReligion', true);
+  scope.register(unitActionIcons, 'SpreadReligion', () => [
+    { type: 'image', path: 'city/faith', interface: true },
+  ]);
+  // How many times a Missionary or a Great Prophet can still spread its religion (`spreads`, which `religion` sends
+  //  with the unit), under its square.
+  scope.register(unitDetailRows, 'religion-spreads', {
+    order: 10,
+    row: (unit) => {
+      const spreads = (unit as { spreads?: { left?: unknown; of?: unknown } })
+        .spreads;
+
+      return spreads &&
+        typeof spreads.left === 'number' &&
+        typeof spreads.of === 'number'
+        ? {
+            label: t('Unit.spreads.label', { ns: 'unit' }),
+            value: t('Unit.spreads.value', {
+              ns: 'unit',
+              left: spreads.left,
+              of: spreads.of,
+            }),
+          }
+        : null;
+    },
+  });
   // On the 3D map, the Missionary and the Great Prophet are each one figure on foot, a pack and staff in hand, as the
   //  Explorer is, where the model set has no model of its own for them; not a squad of spearmen.
   scope.register(unitLooks, 'Missionary', {

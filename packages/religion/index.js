@@ -14,11 +14,13 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getAdditionalData = exports.cityReligion = void 0;
+exports.unitSpreads = exports.getAdditionalData = exports.cityReligion = void 0;
 __exportStar(require("./BuildHolySite"), exports);
 __exportStar(require("./FoundingAsked"), exports);
+__exportStar(require("./GoodyHuts"), exports);
 __exportStar(require("./GreatProphet"), exports);
 __exportStar(require("./HolySite"), exports);
+__exportStar(require("./LastingPressure"), exports);
 __exportStar(require("./Missionary"), exports);
 __exportStar(require("./MissionarySpreads"), exports);
 __exportStar(require("./numbers"), exports);
@@ -26,5 +28,6 @@ __exportStar(require("./registerRules"), exports);
 var registerAdditionalData_1 = require("./registerAdditionalData");
 Object.defineProperty(exports, "cityReligion", { enumerable: true, get: function () { return registerAdditionalData_1.cityReligion; } });
 Object.defineProperty(exports, "getAdditionalData", { enumerable: true, get: function () { return registerAdditionalData_1.getAdditionalData; } });
+Object.defineProperty(exports, "unitSpreads", { enumerable: true, get: function () { return registerAdditionalData_1.unitSpreads; } });
 __exportStar(require("./Wonders"), exports);
 //# sourceMappingURL=index.js.map
