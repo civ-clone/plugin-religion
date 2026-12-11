@@ -88,6 +88,13 @@ const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnSt
 const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroyed"));
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
+const Converted_1 = __importStar(require("./Converted"));
+const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
+const Gold_1 = __importDefault(require("@civ-clone/base-city-yield-gold/Gold"));
+const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
+const Research_1 = __importDefault(require("@civ-clone/core-science/Yields/Research"));
+const numbers_2 = require("./numbers");
+const Beliefs_3 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const registerBeliefRules_1 = __importDefault(require("./registerBeliefRules"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
@@ -133,7 +140,11 @@ const register = (game) => {
                 .filter((majority) => majority.religion() === religion &&
                 !majority.city().destroyed()).length / numbers_1.PILGRIM_ROADS_CITIES);
     }, pressureOn = (city, source, religion, follows) => Math.round(numbers_1.NEIGHBOUR_PRESSURE *
-        (religion.holyCity() === source ? numbers_1.HOLY_CITY_MULTIPLIER : 1) *
+        (religion.holyCity() === source
+            ? state.holds(religion, Beliefs_3.ShiningSeatBelief)
+                ? numbers_2.SHINING_SEAT_MULTIPLIER
+                : numbers_1.HOLY_CITY_MULTIPLIER
+            : 1) *
         (state.belief(source.player()) === Beliefs_2.SacredFlameBelief
             ? 1 + numbers_1.SACRED_FLAME_PERCENT / 100
             : 1) *
@@ -165,19 +176,27 @@ const register = (game) => {
     }, 
     // Each turn PRESSURE_FADE of each religion's pressure on `city` above what lasts fades, so a neighbour's levels out
     //  rather than building up for ever. The last of it goes too, and a religion with none left is forgotten there.
-    fade = (city) => state
-        .pressures()
-        .forCity(city)
-        .forEach((pressure) => {
-        const lasting = lastingOn(city, pressure.religion()), above = pressure.value() - lasting;
-        if (above <= 0) {
-            return;
-        }
-        pressure.add(-Math.ceil(above * numbers_1.PRESSURE_FADE));
-        if (pressure.value() <= 0) {
-            state.pressures().unregister(pressure);
-        }
-    }), strategies = [
+    fade = (city) => {
+        const follows = state.majority(city), 
+        // Deep Roots: the religion the city follows fades more slowly there.
+        rootedIn = state.holds(follows, Beliefs_3.DeepRootsBelief) ? follows : null;
+        state
+            .pressures()
+            .forCity(city)
+            .forEach((pressure) => {
+            const lasting = lastingOn(city, pressure.religion()), above = pressure.value() - lasting;
+            if (above <= 0) {
+                return;
+            }
+            pressure.add(-Math.ceil(above *
+                (pressure.religion() === rootedIn
+                    ? numbers_2.DEEP_ROOTS_FADE
+                    : numbers_1.PRESSURE_FADE)));
+            if (pressure.value() <= 0) {
+                state.pressures().unregister(pressure);
+            }
+        });
+    }, strategies = [
         new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
         new AnswerFoundingQuestion_1.default(game.rules, state),
@@ -186,7 +205,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
+    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // A city following a religion produces faith.
@@ -325,7 +344,16 @@ const register = (game) => {
     //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
     //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
     new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, to, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {
-        const pressure = state.pressureOf(unit);
+        const pressure = state.spreadPressure(unit, city, religion), followed = state.majority(city);
+        // Scholars' Exchange: research for the founder, for spreading into a city following another religion.
+        if (unit.player() === religion.founder() &&
+            followed !== null &&
+            followed !== religion &&
+            state.holds(religion, Beliefs_3.ScholarsExchangeBelief)) {
+            game.playerResearch
+                .getByPlayer(religion.founder())
+                .add(new Research_1.default(numbers_2.SCHOLARS_EXCHANGE_RESEARCH, 'religion:ScholarsExchangeBelief'));
+        }
         // What it spreads lasts: only the pressure of the cities near it fades.
         state.pressures().add(city, religion, pressure);
         game.extension(LastingPressure_1.lastingPressures).add(city, religion, pressure);
@@ -338,12 +366,35 @@ const register = (game) => {
             unit.destroy();
         }
     })), 
+    // Welcome Gifts and Convert Offerings: a city first following a religion, other than its holy city as it's founded,
+    //  gives its founder gold and faith.
+    new MajorityChanged_1.default('religion:city/majority-changed/converted', new Effect_1.default((city, before, now) => {
+        if (now === null ||
+            now.holyCity() === city ||
+            !game.extension(Converted_1.converted).convert(city, now)) {
+            return;
+        }
+        const founder = now.founder();
+        if (state.holds(now, Beliefs_3.WelcomeGiftsBelief)) {
+            game.playerTreasuries
+                .getByPlayerAndType(founder, Gold_1.default)
+                .add(numbers_2.WELCOME_GIFTS_GOLD);
+        }
+        if (state.holds(now, Beliefs_3.ConvertOfferingsBelief)) {
+            state.store(founder).add(numbers_2.CONVERT_OFFERINGS_FAITH);
+        }
+    })), 
+    // First Mission: a Missionary in the holy city as the religion is founded.
+    new Founded_1.default('religion:religion/founded/first-mission', new Criterion_1.default((religion) => state.holds(religion, Beliefs_3.FirstMissionBelief)), new Effect_1.default((religion) => {
+        Missionary_1.default.build(religion.holyCity(), game.rules);
+    })), 
     // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
     new Destroyed_1.default('religion:city/destroyed', new Effect_1.default((city) => {
         state.refresh(city);
         const majorities = game.extension(CityMajority_1.cityMajorities);
         state.pressures().forget(city);
         game.extension(LastingPressure_1.lastingPressures).forget(city);
+        game.extension(Converted_1.converted).forget(city);
         majorities.unregister(...majorities.entries().filter((majority) => majority.city() === city));
     })), 
     // A Missionary destroyed, its spreads are forgotten.

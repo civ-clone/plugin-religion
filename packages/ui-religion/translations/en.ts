@@ -211,6 +211,18 @@ i18next.addResources('en', 'default', {
     'The religion’s holy city gathers 2 more food and makes 1 more shield a turn.',
   'Belief.name.ShrineBuildersBelief': 'Shrine Builders',
   'Belief.text.ShrineBuildersBelief': 'Your Shrines cost 30% fewer shields.',
+  'Belief.name.WelcomeGiftsBelief': 'Welcome Gifts',
+  'Belief.text.WelcomeGiftsBelief':
+    'You are given 20 gold each time a city first follows the religion.',
+  'Belief.name.ConvertOfferingsBelief': 'Convert Offerings',
+  'Belief.text.ConvertOfferingsBelief':
+    'You are given 10 faith each time a city first follows the religion.',
+  'Belief.name.ScholarsExchangeBelief': 'Scholars’ Exchange',
+  'Belief.text.ScholarsExchangeBelief':
+    'You are given 20 research each time your Missionary or Great Prophet spreads the religion to a city following another.',
+  'Belief.name.FirstMissionBelief': 'First Mission',
+  'Belief.text.FirstMissionBelief':
+    'A Missionary appears in the holy city as the religion is founded.',
   'Belief.name.ShrineKeepersBelief': 'Shrine Keepers',
   'Belief.text.ShrineKeepersBelief':
     'A Shrine in a city following the religion gathers 1 more faith a turn.',
@@ -283,6 +295,21 @@ i18next.addResources('en', 'default', {
   'Belief.name.ChosenVoiceBelief': 'Chosen Voice',
   'Belief.text.ChosenVoiceBelief':
     'The founder’s Great Prophets are born at 150 faith, not 200, and spread the religion a quarter as hard again.',
+  'Belief.name.RetoldTalesBelief': 'Retold Tales',
+  'Belief.text.RetoldTalesBelief':
+    'Your Missionaries can spread the religion once more each.',
+  'Belief.name.ProphetsChorusBelief': 'Prophets’ Chorus',
+  'Belief.text.ProphetsChorusBelief':
+    'Your Great Prophets can spread the religion twice more each.',
+  'Belief.name.DeepRootsBelief': 'Deep Roots',
+  'Belief.text.DeepRootsBelief':
+    'The religion’s pressure on the cities following it fades half as fast.',
+  'Belief.name.ShiningSeatBelief': 'Shining Seat',
+  'Belief.text.ShiningSeatBelief':
+    'The holy city presses the religion 7 times as hard as other cities following it, not 5.',
+  'Belief.name.WatchfulEldersBelief': 'Watchful Elders',
+  'Belief.text.WatchfulEldersBelief':
+    'Other religions’ Missionaries and Great Prophets spread a quarter less hard in the cities following the religion.',
   'City.religion.belief': 'Belief: {{belief}}',
   'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
   'City.religion.buyTitle': 'Buy with faith',

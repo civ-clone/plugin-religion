@@ -94,6 +94,26 @@ import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
+import Converted, { converted } from './Converted';
+import Founded from '@civ-clone/core-religion/Rules/Founded';
+import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
+import Research from '@civ-clone/core-science/Yields/Research';
+import {
+  CONVERT_OFFERINGS_FAITH,
+  DEEP_ROOTS_FADE,
+  SCHOLARS_EXCHANGE_RESEARCH,
+  SHINING_SEAT_MULTIPLIER,
+  WELCOME_GIFTS_GOLD,
+} from './numbers';
+import {
+  ConvertOfferingsBelief,
+  DeepRootsBelief,
+  FirstMissionBelief,
+  ScholarsExchangeBelief,
+  ShiningSeatBelief,
+  WelcomeGiftsBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
 import registerBeliefRules from './registerBeliefRules';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
@@ -159,7 +179,11 @@ export const register = (game: Game): void => {
     ): number =>
       Math.round(
         NEIGHBOUR_PRESSURE *
-          (religion.holyCity() === source ? HOLY_CITY_MULTIPLIER : 1) *
+          (religion.holyCity() === source
+            ? state.holds(religion, ShiningSeatBelief)
+              ? SHINING_SEAT_MULTIPLIER
+              : HOLY_CITY_MULTIPLIER
+            : 1) *
           (state.belief(source.player()) === SacredFlameBelief
             ? 1 + SACRED_FLAME_PERCENT / 100
             : 1) *
@@ -198,7 +222,11 @@ export const register = (game: Game): void => {
     },
     // Each turn PRESSURE_FADE of each religion's pressure on `city` above what lasts fades, so a neighbour's levels out
     //  rather than building up for ever. The last of it goes too, and a religion with none left is forgotten there.
-    fade = (city: City): void =>
+    fade = (city: City): void => {
+      const follows = state.majority(city),
+        // Deep Roots: the religion the city follows fades more slowly there.
+        rootedIn = state.holds(follows, DeepRootsBelief) ? follows : null;
+
       state
         .pressures()
         .forCity(city)
@@ -210,12 +238,20 @@ export const register = (game: Game): void => {
             return;
           }
 
-          pressure.add(-Math.ceil(above * PRESSURE_FADE));
+          pressure.add(
+            -Math.ceil(
+              above *
+                (pressure.religion() === rootedIn
+                  ? DEEP_ROOTS_FADE
+                  : PRESSURE_FADE)
+            )
+          );
 
           if (pressure.value() <= 0) {
             state.pressures().unregister(pressure);
           }
-        }),
+        });
+    },
     strategies: Strategy[] = [
       new FoundPantheonNow(game.rules, state),
       new FoundReligionNow(game.rules, state),
@@ -259,6 +295,7 @@ export const register = (game: Game): void => {
     GreatProphet,
     LastingPressure,
     Missionary,
+    Converted,
     MissionarySpreads,
     ProphetRumoursGoodyHut,
     Shrine
@@ -658,7 +695,29 @@ export const register = (game: Game): void => {
       'religion:unit/spread/missionary',
       new Criterion((unit: Unit): boolean => unit instanceof Missionary),
       new Effect((unit: Unit, city: City, religion: FoundedReligion): void => {
-        const pressure = state.pressureOf(unit as Missionary);
+        const pressure = state.spreadPressure(
+            unit as Missionary,
+            city,
+            religion
+          ),
+          followed = state.majority(city);
+
+        // Scholars' Exchange: research for the founder, for spreading into a city following another religion.
+        if (
+          unit.player() === religion.founder() &&
+          followed !== null &&
+          followed !== religion &&
+          state.holds(religion, ScholarsExchangeBelief)
+        ) {
+          game.playerResearch
+            .getByPlayer(religion.founder())
+            .add(
+              new Research(
+                SCHOLARS_EXCHANGE_RESEARCH,
+                'religion:ScholarsExchangeBelief'
+              )
+            );
+        }
 
         // What it spreads lasts: only the pressure of the cities near it fades.
         state.pressures().add(city, religion, pressure);
@@ -678,6 +737,49 @@ export const register = (game: Game): void => {
       })
     ),
 
+    // Welcome Gifts and Convert Offerings: a city first following a religion, other than its holy city as it's founded,
+    //  gives its founder gold and faith.
+    new MajorityChanged(
+      'religion:city/majority-changed/converted',
+      new Effect(
+        (
+          city: City,
+          before: FoundedReligion | null,
+          now: FoundedReligion | null
+        ): void => {
+          if (
+            now === null ||
+            now.holyCity() === city ||
+            !game.extension(converted).convert(city, now)
+          ) {
+            return;
+          }
+
+          const founder = now.founder();
+
+          if (state.holds(now, WelcomeGiftsBelief)) {
+            game.playerTreasuries
+              .getByPlayerAndType(founder, Gold)
+              .add(WELCOME_GIFTS_GOLD);
+          }
+
+          if (state.holds(now, ConvertOfferingsBelief)) {
+            state.store(founder).add(CONVERT_OFFERINGS_FAITH);
+          }
+        }
+      )
+    ),
+    // First Mission: a Missionary in the holy city as the religion is founded.
+    new Founded(
+      'religion:religion/founded/first-mission',
+      new Criterion((religion: FoundedReligion): boolean =>
+        state.holds(religion, FirstMissionBelief)
+      ),
+      new Effect((religion: FoundedReligion): void => {
+        Missionary.build(religion.holyCity(), game.rules);
+      })
+    ),
+
     // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
     new CityDestroyed(
       'religion:city/destroyed',
@@ -688,6 +790,7 @@ export const register = (game: Game): void => {
 
         state.pressures().forget(city);
         game.extension(lastingPressures).forget(city);
+        game.extension(converted).forget(city);
         majorities.unregister(
           ...majorities.entries().filter((majority) => majority.city() === city)
         );

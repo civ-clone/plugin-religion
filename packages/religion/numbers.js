@@ -4,7 +4,7 @@
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.HOLY_GRANARIES_SHIELDS = exports.HOLY_GRANARIES_FOOD = exports.COPYISTS_HALLS_CITIES = exports.MOTHER_SHRINE_FAITH = exports.FAR_FLOCKS_CITIES = exports.HOME_FIRES_FAITH = exports.TEMPLE_LANDS_GOLD = exports.ALMS_BOWLS_CITIES = exports.CRADLE_SONGS_FOOD = exports.CRADLE_SONGS_SIZE = exports.FIRST_HEARTH_FAITH = exports.COIN_SPIRITS_GOLD = exports.COIN_SPIRITS_SIZE = exports.ELDER_COUNCILS_RESEARCH = exports.ELDER_COUNCILS_SIZE = exports.STONE_RAISERS_PERCENT = exports.SMITHS_FIRE_SHIELDS = exports.SMITHS_FIRE_SIZE = exports.SPRING_KEEPERS_FAITH = exports.TERRAIN_BELIEF_BONUS = exports.CHOSEN_VOICE_PERCENT = exports.CHOSEN_VOICE_FAITH = exports.BURNING_ZEAL_PERCENT = exports.HUMBLE_ORDERS_PERCENT = exports.LONG_ROADS_DISTANCE = exports.SANCTUARY_PERCENT = exports.PILGRIM_ROADS_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.PRESSURE_FADE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = void 0;
-exports.GOODY_HUT_FAITH = exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.BELIEF_WEIGHTS = exports.BELIEF_WEIGHT = exports.TERRAIN_BELIEF_WEIGHT = exports.FEAST_DAYS_GOLD = exports.NIGHT_VIGILS_FAITH = exports.LARGE_CITY_SIZE = exports.HARVEST_PRAYERS_FOOD = exports.HARVEST_PRAYERS_SIZE = exports.MARVEL_HYMNS_FAITH = exports.ALMSHOUSES_CITIZENS = exports.CLOISTER_SCHOLARS_CITIZENS = exports.WORKING_FAITH_CITIZENS = exports.CATHEDRAL_CHOIRS_FAITH = exports.BUILDING_BELIEF_BONUS = exports.SHRINE_BUILDERS_PERCENT = void 0;
+exports.GOODY_HUT_FAITH = exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.BELIEF_WEIGHTS = exports.BELIEF_WEIGHT = exports.TERRAIN_BELIEF_WEIGHT = exports.WATCHFUL_ELDERS_PERCENT = exports.SHINING_SEAT_MULTIPLIER = exports.DEEP_ROOTS_FADE = exports.PROPHETS_CHORUS_SPREADS = exports.RETOLD_TALES_SPREADS = exports.SCHOLARS_EXCHANGE_RESEARCH = exports.CONVERT_OFFERINGS_FAITH = exports.WELCOME_GIFTS_GOLD = exports.FEAST_DAYS_GOLD = exports.NIGHT_VIGILS_FAITH = exports.LARGE_CITY_SIZE = exports.HARVEST_PRAYERS_FOOD = exports.HARVEST_PRAYERS_SIZE = exports.MARVEL_HYMNS_FAITH = exports.ALMSHOUSES_CITIZENS = exports.CLOISTER_SCHOLARS_CITIZENS = exports.WORKING_FAITH_CITIZENS = exports.CATHEDRAL_CHOIRS_FAITH = exports.BUILDING_BELIEF_BONUS = exports.SHRINE_BUILDERS_PERCENT = void 0;
 /**
  * The faith a city following any religion produces: the first benefit, standing in for beliefs. A city that follows
  *  none produces none of its own, as in Civilization V, whose faith comes from buildings: here the Shrine, Temple and
@@ -161,6 +161,20 @@ exports.HARVEST_PRAYERS_FOOD = 1;
 exports.LARGE_CITY_SIZE = 8;
 exports.NIGHT_VIGILS_FAITH = 2;
 exports.FEAST_DAYS_GOLD = 2;
+/** Welcome Gifts and Convert Offerings: the gold and the faith the founder is given when a city first follows it. */
+exports.WELCOME_GIFTS_GOLD = 20;
+exports.CONVERT_OFFERINGS_FAITH = 10;
+/** Scholars' Exchange: the research the founder is given for each spread into a city following another religion. */
+exports.SCHOLARS_EXCHANGE_RESEARCH = 20;
+/** Retold Tales and Prophets' Chorus: how many more times a Missionary and a Great Prophet can spread it. */
+exports.RETOLD_TALES_SPREADS = 1;
+exports.PROPHETS_CHORUS_SPREADS = 2;
+/** Deep Roots: the share of the religion's pressure on the cities following it that fades each turn, not PRESSURE_FADE. */
+exports.DEEP_ROOTS_FADE = 0.05;
+/** Shining Seat: how many times as hard the holy city presses it, not HOLY_CITY_MULTIPLIER. */
+exports.SHINING_SEAT_MULTIPLIER = 7;
+/** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */
+exports.WATCHFUL_ELDERS_PERCENT = 25;
 /** How much a computer player wants a terrain belief, for each square its cities work that the belief gives more on. */
 exports.TERRAIN_BELIEF_WEIGHT = 0.5;
 /**

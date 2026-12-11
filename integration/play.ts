@@ -234,6 +234,14 @@ const count = async (): Promise<void> => {
       counted.unaskable++;
     }
 
+    // As hard as its religion's beliefs and the city's have it (Burning Zeal, Chosen Voice, Watchful Elders), as the
+    //  city follows before the spread.
+    const spread = stateOf(defaultGame)!.spreadPressure(
+      this.unit(),
+      city,
+      religion
+    );
+
     spreading = true;
 
     try {
@@ -262,9 +270,6 @@ const count = async (): Promise<void> => {
     if (used > allowed || unit.destroyed() !== (used === allowed)) {
       counted.overspent++;
     }
-
-    // As hard as its religion's beliefs have it (Burning Zeal, Chosen Voice).
-    const spread = stateOf(defaultGame)!.pressureOf(unit);
 
     // What it spreads lasts, as the rest of the city's pressure doesn't.
     if (
