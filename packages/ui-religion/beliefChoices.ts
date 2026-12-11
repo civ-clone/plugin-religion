@@ -69,6 +69,7 @@ export const beliefChoices = (
       return {
         name,
         beliefs,
+        nth,
         html:
           beliefs.length === 0
             ? ''

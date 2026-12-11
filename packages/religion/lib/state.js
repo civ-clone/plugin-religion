@@ -412,7 +412,12 @@ class ReligionState {
     /** The unit `player` has set out to enhance their religion with, until they answer or it no longer can. */
     enhancing(player) {
         var _a;
-        return (_a = this._enhancing.get(player)) !== null && _a !== void 0 ? _a : null;
+        const unit = (_a = this._enhancing.get(player)) !== null && _a !== void 0 ? _a : null;
+        if (unit !== null && !this.canEnhance(unit)) {
+            this.declineEnhancement(player);
+            return null;
+        }
+        return unit;
     }
     /** `unit` sets out to enhance its player's religion, if it can: its player is then asked what with. */
     requestEnhancement(unit) {
