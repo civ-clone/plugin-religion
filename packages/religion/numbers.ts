@@ -126,6 +126,91 @@ export const BURNING_ZEAL_PERCENT = 25;
 export const CHOSEN_VOICE_FAITH = 150;
 export const CHOSEN_VOICE_PERCENT = 25;
 
+// What the beliefs that change a city's food, shields, gold, research or faith do (registerBeliefRules), from the
+//  beliefs proposal's numbers where it has them. Civilization V gives +1 or +2 for a square; a Civ1 square gives 1 to 3,
+//  so +1.
+
+/** The more a matching square gives, of whatever a terrain belief gives (Grove Keepers, Fishers' Chapels and the rest). */
+export const TERRAIN_BELIEF_BONUS = 1;
+
+/** Spring Keepers: the faith an oasis gives besides, as an oasis is rare. */
+export const SPRING_KEEPERS_FAITH = 2;
+
+/** Smith's Fire: the shields a city of this size or more makes besides (Civilization V's God of Craftsmen: 3). */
+export const SMITHS_FIRE_SIZE = 3;
+export const SMITHS_FIRE_SHIELDS = 1;
+
+/** Stone Raisers: how many more shields, in percent, a city makes while it builds a Wonder (Monument to the Gods). */
+export const STONE_RAISERS_PERCENT = 25;
+
+/** Elder Councils: the research a city of this size or more makes besides. */
+export const ELDER_COUNCILS_SIZE = 5;
+export const ELDER_COUNCILS_RESEARCH = 1;
+
+/** Coin Spirits: the gold a city of this size or more makes besides. */
+export const COIN_SPIRITS_SIZE = 4;
+export const COIN_SPIRITS_GOLD = 1;
+
+/** First Hearth: the faith the player's oldest city gathers besides. */
+export const FIRST_HEARTH_FAITH = 2;
+
+/** Cradle Songs: the food a city of this size or less gathers besides. */
+export const CRADLE_SONGS_SIZE = 3;
+export const CRADLE_SONGS_FOOD = 1;
+
+/** Alms Bowls: the holy city makes 1 more gold for each of these many cities following its religion, anywhere. */
+export const ALMS_BOWLS_CITIES = 4;
+
+/** Temple Lands and Home Fires: the gold and the faith each of the founder's own cities following it makes besides. */
+export const TEMPLE_LANDS_GOLD = 1;
+export const HOME_FIRES_FAITH = 1;
+
+/** Far Flocks: the holy city makes 1 more research for each of these many other players' cities following it. */
+export const FAR_FLOCKS_CITIES = 2;
+
+/** Mother Shrine: the faith the holy city gathers besides. */
+export const MOTHER_SHRINE_FAITH = 3;
+
+/** Copyists' Halls: the holy city makes 1 more research for each of these many cities following its religion. */
+export const COPYISTS_HALLS_CITIES = 4;
+
+/** Holy Granaries: the food and shields the holy city gathers besides. */
+export const HOLY_GRANARIES_FOOD = 2;
+export const HOLY_GRANARIES_SHIELDS = 1;
+
+/** Shrine Builders: how many fewer shields, in percent, the founder's Shrines cost. */
+export const SHRINE_BUILDERS_PERCENT = 30;
+
+/**
+ * What a building in a city following the religion gives besides, by the beliefs that name one: Shrine Keepers
+ *  (faith), Common Table (food, for a Shrine and a Temple each), Temple Scribes (research), Temple Workshops and Lay
+ *  Brothers (shields) and Shrine Markets (gold).
+ */
+export const BUILDING_BELIEF_BONUS = 1;
+
+/** Cathedral Choirs: the faith a Cathedral gathers besides. */
+export const CATHEDRAL_CHOIRS_FAITH = 2;
+
+/** Working Faith, Cloister Scholars and Almshouses: 1 shield, research or gold for each of these many followers. */
+export const WORKING_FAITH_CITIZENS = 4;
+export const CLOISTER_SCHOLARS_CITIZENS = 4;
+export const ALMSHOUSES_CITIZENS = 4;
+
+/** Marvel Hymns: the faith each Wonder in the city gathers besides (Civilization V's Divine Inspiration: 2). */
+export const MARVEL_HYMNS_FAITH = 2;
+
+/** Harvest Prayers: the food a city of this size or more gathers besides. */
+export const HARVEST_PRAYERS_SIZE = 5;
+export const HARVEST_PRAYERS_FOOD = 1;
+
+/** Night Vigils and Feast Days: the faith and gold a city of this size or more gathers besides. */
+export const LARGE_CITY_SIZE = 8;
+export const NIGHT_VIGILS_FAITH = 2;
+export const FEAST_DAYS_GOLD = 2;
+
+/** How much a computer player wants a terrain belief, for each square its cities work that the belief gives more on. */
+export const TERRAIN_BELIEF_WEIGHT = 0.5;
+
 /**
  * How much a computer player wants each belief, when it chooses among those offered: the highest of each kind. A
  *  belief's own weight, or this where it has none. Which beliefs suit a computer player best is for play to show.

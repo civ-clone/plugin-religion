@@ -107,6 +107,7 @@ export type FoundingRefusal =
   | 'faith';
 
 export class ReligionState {
+  private _beliefNeeds = new Map<BeliefType, string[]>();
   private _beliefWeights = new Map<BeliefType, (player: Player) => number>();
   private _enhancementOffers = new WeakMap<Player, EnhancementOffer>();
   private _enhancing = new WeakMap<Player, Unit>();
@@ -319,15 +320,41 @@ export class ReligionState {
     return FIRST_PANTHEON_COST + NEXT_PANTHEON_COST * this.pantheons().length;
   }
 
-  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+  /**
+   * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
+   *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
+   */
+  needs(belief: BeliefType, features: string[]): void {
+    this._beliefNeeds.set(belief, features);
+  }
+
+  /**
+   * Whether `belief` does something in this game: it needs nothing, or the game has a terrain feature it needs. A game
+   *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
+   */
+  available(belief: BeliefType): boolean {
+    const needs = this._beliefNeeds.get(belief),
+      features = this._game.availableTerrainFeatures
+        .entries()
+        .map((Feature) => typeNameOf(Feature as never));
+
+    return (
+      needs === undefined ||
+      features.length === 0 ||
+      needs.some((name) => features.includes(name))
+    );
+  }
+
+  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on, of those that do something. */
   private pantheonBeliefsLeft(): BeliefType[] {
     return this._game
       .extension(pantheonBeliefs)
       .entries()
       .filter(
         (belief) =>
-          !PANTHEON_BELIEFS_EXCLUSIVE ||
-          this.pantheons().byBelief(belief).length === 0
+          this.available(belief) &&
+          (!PANTHEON_BELIEFS_EXCLUSIVE ||
+            this.pantheons().byBelief(belief).length === 0)
       );
   }
 
@@ -425,14 +452,14 @@ export class ReligionState {
     return this._game.extension(heldBeliefs);
   }
 
-  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with, of those that do something. */
   religionBeliefsLeft(): BeliefType[] {
     const held = this.heldBeliefs();
 
     return this._game
       .extension(religionBeliefs)
       .entries()
-      .filter((belief) => !held.isHeld(belief));
+      .filter((belief) => !held.isHeld(belief) && this.available(belief));
   }
 
   /**

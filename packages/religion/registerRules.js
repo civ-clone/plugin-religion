@@ -88,6 +88,7 @@ const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnSt
 const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroyed"));
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
+const registerBeliefRules_1 = __importDefault(require("./registerBeliefRules"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const registerHolySite_1 = __importDefault(require("./registerHolySite"));
@@ -378,6 +379,8 @@ const register = (game) => {
     game.rules.register(hutFaith);
     // The religious Wonders.
     (0, registerWonders_1.default)(game, state);
+    // What the beliefs that change what a city makes do.
+    (0, registerBeliefRules_1.default)(game, state);
     game.strategies.register(...strategies);
     // A Great Prophet enhances its religion before the Missionary's strategy would have it spread.
     const enhanceReligionNow = new EnhanceReligionNow_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, state);

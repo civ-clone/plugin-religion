@@ -31,6 +31,7 @@ export type FoundingRefusal =
   | 'none-left'
   | 'faith';
 export declare class ReligionState {
+  private _beliefNeeds;
   private _beliefWeights;
   private _enhancementOffers;
   private _enhancing;
@@ -102,7 +103,17 @@ export declare class ReligionState {
   missionarySpreads(player: Player): number;
   /** What founding the next pantheon costs. */
   pantheonCost(): number;
-  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+  /**
+   * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
+   *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
+   */
+  needs(belief: BeliefType, features: string[]): void;
+  /**
+   * Whether `belief` does something in this game: it needs nothing, or the game has a terrain feature it needs. A game
+   *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
+   */
+  available(belief: BeliefType): boolean;
+  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on, of those that do something. */
   private pantheonBeliefsLeft;
   /**
    * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
@@ -122,7 +133,7 @@ export declare class ReligionState {
   /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
   foundPantheon(player: Player, belief: BeliefType): Pantheon | null;
   heldBeliefs(): HeldBeliefRegistry;
-  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+  /** The religion beliefs no religion holds yet, which a religion founded now may be founded with, of those that do something. */
   religionBeliefsLeft(): BeliefType[];
   /**
    * The religion beliefs a religion founded now may be founded with: those no religion holds yet, but enhancer beliefs,

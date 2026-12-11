@@ -5,6 +5,7 @@ import { PlayerAction } from '@civ-clone/ui-protocol/types';
 import Transport from '@civ-clone/ui-client/Transport';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
 import missionary from './art/missionary.png';
+import beliefChoices, { beliefName } from './beliefChoices';
 import offerId from './offerId';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
@@ -29,13 +30,12 @@ type FoundPantheonOffer = PlayerAction & {
   offer?: string;
 };
 
-/** A belief's name, as the add-on's translations have it. */
-export const beliefName = (belief: string): string =>
-  t(`Belief.name.${belief}`, { defaultValue: belief });
+// A belief's name, as the add-on's translations have it: where it's always been imported from.
+export { beliefName };
 
 /**
- * A button beside End Turn while the player can found a pantheon: it shows the beliefs they may choose from, what
- *  each does, and what founding costs, and sends the one chosen. The first time they can, it's a question they must
+ * A button beside End Turn while the player can found a pantheon: it shows the beliefs they may choose from, a radio
+ *  button for each with what it does, and what founding costs, and sends the one chosen. The first time they can, it's a question they must
  *  answer (`PantheonOffered`), in the Next Turn queue: its window also has Not now, which leaves it as a standing
  *  offer.
  */
@@ -54,42 +54,44 @@ export class FoundPantheonAction extends Action {
   }
 
   override activate(): void {
-    const beliefs = (this.#action.beliefs ?? []).map(({ _ }) => _),
-      // Each belief, and what it does.
+    // A radio button for each belief, with what it does, as there may be many.
+    const beliefs = beliefChoices(
+        {
+          beliefs: this.#action.beliefs ?? [],
+          picks: [null],
+        },
+        // The window's own words ask for it.
+        null
+      ),
       body = s(
         `<div class="religion-window"><p>${escape(
           t('Actions.FoundPantheon.body', { cost: this.#action.cost ?? 0 })
-        )}</p><dl class="pantheon-beliefs">${beliefs
-          .map(
-            (belief) =>
-              `<dt>${escape(beliefName(belief))}</dt><dd>${escape(
-                t(`Belief.text.${belief}`, { defaultValue: '' })
-              )}</dd>`
-          )
-          .join('')}</dl></div>`
+        )}</p>${beliefs.html}</div>`
       );
 
     new ActionWindow(t('Actions.FoundPantheon.title'), body, {
       actions: {
-        ...Object.fromEntries(
-          beliefs.map((belief, index) => [
-            index === 0 ? 'primary' : belief,
-            {
-              label: beliefName(belief),
-              variant: 'secondary' as const,
-              action: (window) => {
-                this.transport().send('action', {
-                  name: this.#question() ? 'PantheonOffered' : 'FoundPantheon',
-                  id: offerId(this.#action),
-                  chosen: belief,
-                });
+        primary: {
+          label: t('Actions.FoundPantheon.confirm'),
+          action: (window) => {
+            // Read before the window closes (web-renderer#1939).
+            const [belief] = beliefs.chosen(body);
 
-                window.close();
-                this.complete();
-              },
-            },
-          ])
-        ),
+            window.close();
+
+            if (belief === undefined) {
+              return;
+            }
+
+            this.transport().send('action', {
+              name: this.#question() ? 'PantheonOffered' : 'FoundPantheon',
+              id: offerId(this.#action),
+              chosen: belief,
+            });
+
+            this.complete();
+          },
+        },
         ...(this.#question()
           ? {
               later: {

@@ -94,6 +94,7 @@ import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
+import registerBeliefRules from './registerBeliefRules';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import registerHolySite from './registerHolySite';
@@ -757,6 +758,8 @@ export const register = (game: Game): void => {
 
   // The religious Wonders.
   registerWonders(game, state);
+  // What the beliefs that change what a city makes do.
+  registerBeliefRules(game, state);
 
   game.strategies.register(...strategies);
 

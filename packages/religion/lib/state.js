@@ -73,6 +73,7 @@ const stateOf = (game) => { var _a; return (_a = states.get(game)) !== null && _
 exports.stateOf = stateOf;
 class ReligionState {
     constructor(game, turn) {
+        this._beliefNeeds = new Map();
         this._beliefWeights = new Map();
         this._enhancementOffers = new WeakMap();
         this._enhancing = new WeakMap();
@@ -219,13 +220,33 @@ class ReligionState {
     pantheonCost() {
         return numbers_1.FIRST_PANTHEON_COST + numbers_1.NEXT_PANTHEON_COST * this.pantheons().length;
     }
-    /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+    /**
+     * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
+     *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
+     */
+    needs(belief, features) {
+        this._beliefNeeds.set(belief, features);
+    }
+    /**
+     * Whether `belief` does something in this game: it needs nothing, or the game has a terrain feature it needs. A game
+     *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
+     */
+    available(belief) {
+        const needs = this._beliefNeeds.get(belief), features = this._game.availableTerrainFeatures
+            .entries()
+            .map((Feature) => (0, DataObject_1.typeNameOf)(Feature));
+        return (needs === undefined ||
+            features.length === 0 ||
+            needs.some((name) => features.includes(name)));
+    }
+    /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on, of those that do something. */
     pantheonBeliefsLeft() {
         return this._game
             .extension(BeliefRegistry_1.pantheonBeliefs)
             .entries()
-            .filter((belief) => !numbers_1.PANTHEON_BELIEFS_EXCLUSIVE ||
-            this.pantheons().byBelief(belief).length === 0);
+            .filter((belief) => this.available(belief) &&
+            (!numbers_1.PANTHEON_BELIEFS_EXCLUSIVE ||
+                this.pantheons().byBelief(belief).length === 0));
     }
     /**
      * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
@@ -295,13 +316,13 @@ class ReligionState {
     heldBeliefs() {
         return this._game.extension(HeldBelief_1.heldBeliefs);
     }
-    /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+    /** The religion beliefs no religion holds yet, which a religion founded now may be founded with, of those that do something. */
     religionBeliefsLeft() {
         const held = this.heldBeliefs();
         return this._game
             .extension(BeliefRegistry_1.religionBeliefs)
             .entries()
-            .filter((belief) => !held.isHeld(belief));
+            .filter((belief) => !held.isHeld(belief) && this.available(belief));
     }
     /**
      * The religion beliefs a religion founded now may be founded with: those no religion holds yet, but enhancer beliefs,
