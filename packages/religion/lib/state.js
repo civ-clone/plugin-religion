@@ -73,6 +73,8 @@ const stateOf = (game) => { var _a; return (_a = states.get(game)) !== null && _
 exports.stateOf = stateOf;
 class ReligionState {
     constructor(game, turn) {
+        this._beliefNeeds = new Map();
+        this._beliefsChanged = [];
         this._beliefWeights = new Map();
         this._enhancementOffers = new WeakMap();
         this._enhancing = new WeakMap();
@@ -219,13 +221,42 @@ class ReligionState {
     pantheonCost() {
         return numbers_1.FIRST_PANTHEON_COST + numbers_1.NEXT_PANTHEON_COST * this.pantheons().length;
     }
-    /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+    /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
+    whenBeliefsChange(listener) {
+        this._beliefsChanged.push(listener);
+    }
+    beliefsChanged() {
+        this._beliefsChanged.forEach((listener) => listener());
+    }
+    /**
+     * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
+     *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
+     */
+    needs(belief, features) {
+        this._beliefNeeds.set(belief, features);
+    }
+    /**
+     * Whether `belief` does something in this game: it needs nothing, or the game has a terrain feature it needs. A game
+     *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
+     */
+    available(belief) {
+        const needs = this._beliefNeeds.get(belief);
+        if (needs === undefined) {
+            return true;
+        }
+        const features = this._game.availableTerrainFeatures
+            .entries()
+            .map((Feature) => (0, DataObject_1.typeNameOf)(Feature));
+        return (features.length === 0 || needs.some((name) => features.includes(name)));
+    }
+    /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on, of those that do something. */
     pantheonBeliefsLeft() {
         return this._game
             .extension(BeliefRegistry_1.pantheonBeliefs)
             .entries()
-            .filter((belief) => !numbers_1.PANTHEON_BELIEFS_EXCLUSIVE ||
-            this.pantheons().byBelief(belief).length === 0);
+            .filter((belief) => this.available(belief) &&
+            (!numbers_1.PANTHEON_BELIEFS_EXCLUSIVE ||
+                this.pantheons().byBelief(belief).length === 0));
     }
     /**
      * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
@@ -290,18 +321,19 @@ class ReligionState {
         const registry = this.pantheons(), pantheon = new Pantheon_1.default(player, belief, this._turn(), registry);
         registry.register(pantheon);
         this._pantheonOffers.delete(player);
+        this.beliefsChanged();
         return pantheon;
     }
     heldBeliefs() {
         return this._game.extension(HeldBelief_1.heldBeliefs);
     }
-    /** The religion beliefs no religion holds yet, which a religion founded now may be founded with. */
+    /** The religion beliefs no religion holds yet, which a religion founded now may be founded with, of those that do something. */
     religionBeliefsLeft() {
         const held = this.heldBeliefs();
         return this._game
             .extension(BeliefRegistry_1.religionBeliefs)
             .entries()
-            .filter((belief) => !held.isHeld(belief));
+            .filter((belief) => !held.isHeld(belief) && this.available(belief));
     }
     /**
      * The religion beliefs a religion founded now may be founded with: those no religion holds yet, but enhancer beliefs,
@@ -464,6 +496,7 @@ class ReligionState {
         const religion = offer.religion(), held = this.heldBeliefs(), registry = this.enhancements(), enhancement = new Enhancement_1.default(religion, this._turn(), registry);
         beliefs.forEach((belief) => held.register(new HeldBelief_1.default(religion, belief, held)));
         registry.register(enhancement);
+        this.beliefsChanged();
         this.declineEnhancement(player);
         offer.unit().destroy();
         return enhancement;
@@ -593,6 +626,7 @@ class ReligionState {
         }
         // Founded first, so a rule told of the holy city's change of religion has already heard of the religion.
         this._game.rules.process(Founded_1.default, foundedReligion);
+        this.beliefsChanged();
         this.refresh(holyCity);
         return foundedReligion;
     }

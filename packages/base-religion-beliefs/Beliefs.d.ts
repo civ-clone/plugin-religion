@@ -10,10 +10,66 @@ import {
 export declare class PilgrimRoadsBelief extends FounderBelief {
   static readonly aliases: string[];
 }
+/** The religion's holy city makes more gold for the cities following it, wherever they are. */
+export declare class AlmsBowlsBelief extends FounderBelief {}
+/** Each of the founder's own cities following the religion makes more gold. */
+export declare class TempleLandsBelief extends FounderBelief {}
+/** The religion's holy city makes more research for other players' cities following it. */
+export declare class FarFlocksBelief extends FounderBelief {}
+/** The religion's holy city gathers more faith. */
+export declare class MotherShrineBelief extends FounderBelief {}
+/** Each of the founder's own cities following the religion gathers more faith. */
+export declare class HomeFiresBelief extends FounderBelief {}
+/** The religion's holy city makes more research for the cities following it, wherever they are. */
+export declare class CopyistsHallsBelief extends FounderBelief {}
+/** The religion's holy city gathers more food and shields. */
+export declare class HolyGranariesBelief extends FounderBelief {}
+/** The founder's Shrines cost fewer shields. */
+export declare class ShrineBuildersBelief extends FounderBelief {}
 /** Each city following the religion gathers more faith. */
 export declare class DevotionBelief extends FollowerBelief {
   static readonly aliases: string[];
 }
+/** A Shrine in a city following the religion gathers more faith. */
+export declare class ShrineKeepersBelief extends FollowerBelief {}
+/** A Shrine and a Temple in a city following the religion each gather more food. */
+export declare class CommonTableBelief extends FollowerBelief {}
+/** A city following the religion makes more shields for the citizens following it. */
+export declare class WorkingFaithBelief extends FollowerBelief {}
+/** A city following the religion gathers more faith for each Wonder in it. */
+export declare class MarvelHymnsBelief extends FollowerBelief {}
+/** A Temple in a city following the religion makes research. */
+export declare class TempleScribesBelief extends FollowerBelief {}
+/** A city following the religion gathers more food from the Ocean squares it works. */
+export declare class FishersChapelsBelief extends FollowerBelief {}
+/** A city following the religion gathers more shields from the Forest squares it works. */
+export declare class WoodwrightsRiteBelief extends FollowerBelief {}
+/** A city following the religion gathers more food from the Hills squares it works. */
+export declare class TerracePsalmsBelief extends FollowerBelief {}
+/** A city following the religion gathers more food from the Desert squares it works. */
+export declare class WaysideWellsBelief extends FollowerBelief {}
+/** A city following the religion makes research for the Mountains squares it works. */
+export declare class MountainHermitsBelief extends FollowerBelief {}
+/** A larger city following the religion gathers more food. */
+export declare class HarvestPrayersBelief extends FollowerBelief {}
+/** A city following the religion makes research for the citizens following it. */
+export declare class CloisterScholarsBelief extends FollowerBelief {}
+/** A city following the religion makes gold for the citizens following it. */
+export declare class AlmshousesBelief extends FollowerBelief {}
+/** A Cathedral in a city following the religion gathers more faith. */
+export declare class CathedralChoirsBelief extends FollowerBelief {}
+/** A Temple in a city following the religion makes shields. */
+export declare class TempleWorkshopsBelief extends FollowerBelief {}
+/** A Shrine in a city following the religion makes gold. */
+export declare class ShrineMarketsBelief extends FollowerBelief {}
+/** A large city following the religion gathers more faith. */
+export declare class NightVigilsBelief extends FollowerBelief {}
+/** A large city following the religion makes more gold. */
+export declare class FeastDaysBelief extends FollowerBelief {}
+/** A Shrine in a city following the religion makes shields. */
+export declare class LayBrothersBelief extends FollowerBelief {}
+/** A city following the religion gathers more food from the Plains squares it works. */
+export declare class FieldBlessingsBelief extends FollowerBelief {}
 /** Cities following the religion press it harder on the cities near them. */
 export declare class FervourBelief extends EnhancerBelief {
   static readonly aliases: string[];

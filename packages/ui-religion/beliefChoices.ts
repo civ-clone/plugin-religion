@@ -1,6 +1,9 @@
-import { beliefName } from './FoundPantheonAction';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
 import { t } from 'i18next';
+
+/** A belief's name, as the add-on's translations have it. */
+export const beliefName = (belief: string): string =>
+  t(`Belief.name.${belief}`, { defaultValue: belief });
 
 /** A belief's kind, as the worker sends a choice's picks: null for a belief of none, as before beliefs had kinds. */
 export type BeliefKind = 'founder' | 'follower' | 'enhancer' | null;
@@ -54,7 +57,15 @@ export const picksOf = (action: BeliefChoiceAction): BeliefKind[] =>
  *  unchecks it (web-renderer#1939).
  */
 export const beliefChoices = (
-  action: BeliefChoiceAction
+  action: BeliefChoiceAction,
+  // What each group is headed with: by its kind, or none, where the window's own words ask for the belief.
+  legend: ((kind: BeliefKind, again: boolean) => string) | null = (
+    kind,
+    again
+  ) =>
+    t(`Actions.ChooseBelief.${kind ?? 'any'}`, {
+      context: again ? 'again' : undefined,
+    })
 ): { html: string; chosen: (body: HTMLElement) => string[] } => {
   const picks = picksOf(action),
     id = ++choices,
@@ -73,11 +84,15 @@ export const beliefChoices = (
         html:
           beliefs.length === 0
             ? ''
-            : `<fieldset class="religion-belief-choices"><legend>${escape(
-                t(`Actions.ChooseBelief.${kind ?? 'any'}`, {
-                  context: nth > 0 ? 'again' : undefined,
-                })
-              )}</legend>${beliefs
+            : `<fieldset class="religion-belief-choices"${
+                legend === null
+                  ? ` aria-label="${escape(t('Actions.ChooseBelief.label'))}"`
+                  : ''
+              }>${
+                legend === null
+                  ? ''
+                  : `<legend>${escape(legend(kind, nth > 0))}</legend>`
+              }${beliefs
                 .map(
                   (belief, beliefIndex) =>
                     `<label class="religion-belief-choice"><input type="radio" name="${name}" value="${escape(
