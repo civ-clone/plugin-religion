@@ -5,7 +5,7 @@ import FoundedReligion, { FoundedReligionRegistry } from '../FoundedReligion';
 import FoundingOffer from '../FoundingOffer';
 import HeldBelief, { HeldBeliefRegistry } from '../HeldBelief';
 import City from '@civ-clone/core-city/City';
-import Religion from '../Religion';
+import Religion, { ReligionType } from '../Religion';
 import PantheonOffer from '../PantheonOffer';
 import Player from '@civ-clone/core-player/Player';
 import { expect } from 'chai';
@@ -13,6 +13,8 @@ import { expect } from 'chai';
 class First extends Belief {}
 class Second extends Belief {}
 class FirstReligion extends Religion {}
+class SecondReligion extends Religion {}
+class ThirdReligion extends Religion {}
 
 // Only what the registry reads of a player: its identity.
 const one = {} as Player,
@@ -97,6 +99,30 @@ describe('FoundReligion', (): void => {
     expect(action.choose(null)).to.equal(false);
     expect(action.choose(First)).to.equal(true);
     expect(found).to.eql([First]);
+  });
+
+  it('should found the religion chosen, only one offered, and the first where none is named', (): void => {
+    const found: ReligionType[] = [],
+      action = new FoundReligion(
+        one,
+        new FoundingOffer([FirstReligion, SecondReligion], 200, [First]),
+        (player, religion) => {
+          found.push(religion);
+
+          return true;
+        }
+      );
+
+    expect(action.religions()).to.eql([FirstReligion, SecondReligion]);
+    expect(action.value().religionNamed('SecondReligion')).to.equal(
+      SecondReligion
+    );
+    expect(action.value().religionNamed('ThirdReligion')).to.equal(null);
+    expect(action.choose(First, ThirdReligion)).to.equal(false);
+    expect(action.choose(Second, SecondReligion)).to.equal(false);
+    expect(action.choose(First, SecondReligion)).to.equal(true);
+    expect(action.choose(First)).to.equal(true);
+    expect(found).to.eql([SecondReligion, FirstReligion]);
   });
 
   it('should found with no belief where none is offered', (): void => {

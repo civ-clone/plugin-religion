@@ -395,13 +395,13 @@ export class ReligionState {
   }
 
   /**
-   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
-   *  stay the same: a client tells an offer that has changed by its id.
+   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and
+   *  beliefs stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null {
-    const religion = this.offerFor(player);
+    const religions = this.religionsFor(player);
 
-    if (religion === null) {
+    if (religions.length === 0) {
       this._offers.delete(player);
 
       return null;
@@ -409,19 +409,21 @@ export class ReligionState {
 
     const cost = this.foundingCost(),
       beliefs = this.religionBeliefsLeft(),
-      known = this._offers.get(player);
+      known = this._offers.get(player),
+      same = <T>(list: T[], other: T[]): boolean =>
+        list.length === other.length &&
+        list.every((item, index) => item === other[index]);
 
     if (
       known !== undefined &&
-      known.religion() === religion &&
       known.cost() === cost &&
-      known.beliefs().length === beliefs.length &&
-      known.beliefs().every((belief, index) => belief === beliefs[index])
+      same(known.religions(), religions) &&
+      same(known.beliefs(), beliefs)
     ) {
       return known;
     }
 
-    const offer = new FoundingOffer(religion, cost, beliefs);
+    const offer = new FoundingOffer(religions, cost, beliefs);
 
     this._offers.set(player, offer);
 
@@ -493,27 +495,35 @@ export class ReligionState {
   }
 
   /**
-   * The religion `player` would found now, or null when they can't (`foundingRefusal`): one each, while there are
-   *  religions left, and none for the barbarians.
+   * The religions `player` may choose from to found now, in the order the game has them, or none when they can't
+   *  (`foundingRefusal`): every one not yet founded, one each, while the world has room for more, and none for the
+   *  barbarians.
    */
-  offerFor(player: Player): ReligionType | null {
+  religionsFor(player: Player): ReligionType[] {
     if (this.foundingRefusal(player) !== null) {
-      return null;
+      return [];
     }
 
     const founded = this.founded();
 
-    return (
-      this._game
-        .extension(religions)
-        .entries()
-        .find((religion) => founded.byReligion(religion) === null) ?? null
-    );
+    return this._game
+      .extension(religions)
+      .entries()
+      .filter((religion) => founded.byReligion(religion) === null);
   }
 
   /**
-   * Founds `religion` for `player` with `belief`, if they still can: spends the faith, and converts their oldest city
-   *  standing, its holy city. Where religion beliefs are left, `belief` must be one of them; where none are, none.
+   * The first religion `player` may found now (`religionsFor`), which a computer player founds, or null when they
+   *  can't.
+   */
+  offerFor(player: Player): ReligionType | null {
+    return this.religionsFor(player)[0] ?? null;
+  }
+
+  /**
+   * Founds `religion` for `player` with `belief`, if they still can and it's one they may choose (`religionsFor`): spends
+   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `belief` must
+   *  be one of them; where none are, none.
    */
   found(
     player: Player,
@@ -523,7 +533,7 @@ export class ReligionState {
     const left = this.religionBeliefsLeft();
 
     if (
-      this.offerFor(player) !== religion ||
+      !this.religionsFor(player).includes(religion) ||
       (belief === null ? left.length > 0 : !left.includes(belief))
     ) {
       return null;

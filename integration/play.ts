@@ -777,7 +777,8 @@ const lastSent = (name: string): any => {
 //  religion only after another player has founded, as an offer is made afresh each time one is: each offer goes to the
 //  page as it would, and the page answers from what it was sent, as `ui-religion` reads it. Each is first a question
 //  they must answer: the pantheon's not now, and then founded from the standing offer; the religion founded from the
-//  question, after a choice it doesn't hold is refused and the player told so.
+//  question, the last of those it offers, after a belief and a religion it doesn't hold are refused and the player
+//  told so.
 const page = async (): Promise<void> => {
   const { offerId } = await import('@civ-clone/ui-religion/offerId');
 
@@ -875,6 +876,17 @@ const page = async (): Promise<void> => {
   );
   state.store(person).add(1000);
 
+  // What the person may choose from: every religion not yet founded, as the game has them.
+  const unfounded = (
+      defaultGame.extension(extensionNamed('core-religion:religions')!) as any
+    )
+      .entries()
+      .filter((religion: any) => state.founded().byReligion(religion) === null)
+      .map((religion: any) => typeNameOf(religion)),
+    otherReligion = typeNameOf(
+      state.founded().byFounder(other)!.religion() as never
+    );
+
   // Anything the page sends is followed by the player's actions, as they are now.
   await act({ name: 'ReassignWorkers', id: 'nothing' });
 
@@ -960,12 +972,30 @@ const page = async (): Promise<void> => {
       )
     );
 
+  // A religion the offer doesn't hold, the one the other player has just founded: refused too.
+  await act({
+    name: 'ReligionOffered',
+    id: offerId(religionQuestion ?? {}),
+    religion: otherReligion,
+    chosen: religionQuestion?.beliefs?.[0]?._,
+  });
+
+  const refusedFounded = state.founded().byFounder(person) === null,
+    offeredReligions: string[] = (religionQuestion?.religions ?? []).map(
+      ({ _ }: { _: string }) => _
+    ),
+    // Not the first, which is all a person could found before they chose.
+    chosenReligion = offeredReligions[offeredReligions.length - 1];
+
   // The religion, from the question itself.
   await act({
     name: 'ReligionOffered',
     id: offerId(religionQuestion ?? {}),
+    religion: chosenReligion,
     chosen: religionQuestion?.beliefs?.[0]?._,
   });
+
+  const personFounded = state.founded().byFounder(person);
 
   // The Religion report the page is sent with the player: theirs, as it is now.
   await act({ name: 'ReassignWorkers', id: 'nothing' });
@@ -1019,6 +1049,14 @@ const page = async (): Promise<void> => {
     ),
     refusedNotice,
     offerKeys,
+    religionChoice: {
+      offered: JSON.stringify(offeredReligions) === JSON.stringify(unfounded),
+      many: offeredReligions.length > 1,
+      refusedFounded,
+      founded:
+        personFounded !== null &&
+        typeNameOf(personFounded.religion() as never) === chosenReligion,
+    },
     workerErrors: workerErrors(),
   });
 };

@@ -203,13 +203,23 @@ const register = (game) => {
     new Action_3.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null), new Effect_1.default((player) => state
         .purchases(player)
         .map((purchase) => new BuyWithFaith_1.default(player, purchase, (buyer, bought) => state.buy(buyer, bought) !== null)))), 
-    // Founding: offered while the player has the faith, there's a religion left, and they've founded none. The first
-    //  time, it's a question they must answer before their turn ends; once they have, a standing offer.
-    new Action_3.default('religion:player/action/religion-offered', new Criterion_1.default((player) => !state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => [
-        new ReligionOffered_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null, (asked) => state.answered(asked, 'religion')),
-    ])), new Action_3.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => [
-        new FoundReligion_1.default(player, state.offer(player), (founder, religion, belief) => state.found(founder, religion, belief) !== null),
-    ])), 
+    // Founding: offered while the player has the faith, there's a religion left, and they've founded none, with every
+    //  religion not yet founded to choose from. The first time, it's a question they must answer before their turn
+    //  ends; once they have, a standing offer. Only while it's the offer standing now: one held since another player
+    //  founded, which changes what's left and what it costs, is refused.
+    new Action_3.default('religion:player/action/religion-offered', new Criterion_1.default((player) => !state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => {
+        const offer = state.offer(player);
+        return [
+            new ReligionOffered_1.default(player, offer, (founder, religion, belief) => state.offer(founder) === offer &&
+                state.found(founder, religion, belief) !== null, (asked) => state.answered(asked, 'religion')),
+        ];
+    })), new Action_3.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => {
+        const offer = state.offer(player);
+        return [
+            new FoundReligion_1.default(player, offer, (founder, religion, belief) => state.offer(founder) === offer &&
+                state.found(founder, religion, belief) !== null),
+        ];
+    })), 
     // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:
     //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
     new TurnStart_1.default('religion:player/turn-start/great-prophet', new Effect_1.default((player) => {

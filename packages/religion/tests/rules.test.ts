@@ -70,6 +70,7 @@ import Effect from '@civ-clone/core-rule/Effect';
 
 class TestReligion extends Religion {}
 class RivalReligion extends Religion {}
+class ThirdReligion extends Religion {}
 
 let ids = 0;
 
@@ -1023,6 +1024,92 @@ describe('religion rules', (): void => {
       expect(
         player.actions().some((action) => action instanceof PantheonOffered)
       ).to.equal(false);
+    });
+
+    it('should offer every religion not yet founded, and found the one chosen', (): void => {
+      const { game, player, state } = offered();
+
+      game.extension(religions).register(RivalReligion);
+
+      const question = player
+        .actions()
+        .find(
+          (action): action is ReligionOffered =>
+            action instanceof ReligionOffered
+        )!;
+
+      expect(question.religions()).to.eql([TestReligion, RivalReligion]);
+      expect(question.choose(Devotion, RivalReligion)).to.equal(true);
+      expect(state.founded().byFounder(player)?.religion()).to.equal(
+        RivalReligion
+      );
+      expect(state.founded().byReligion(TestReligion)).to.equal(null);
+    });
+
+    it('should refuse a religion the offer doesn’t hold, and spend nothing', (): void => {
+      const { player, state } = offered(),
+        question = player
+          .actions()
+          .find(
+            (action): action is ReligionOffered =>
+              action instanceof ReligionOffered
+          )!,
+        faith = state.store(player).value();
+
+      expect(question.choose(Devotion, RivalReligion)).to.equal(false);
+      expect(state.founded().byFounder(player)).to.equal(null);
+      expect(state.store(player).value()).to.equal(faith);
+    });
+
+    it('should refuse an offer held since another player founded, even for a religion still unfounded', (): void => {
+      const { add, game, player, state } = offered(),
+        rival = new Player(game.rules);
+
+      // Two players holding a city: room for two religions, so one is left after the rival's.
+      add(cityOf(rival));
+      game.players.register(player, rival);
+      game.extension(religions).register(RivalReligion, ThirdReligion);
+      game.extension(religionBeliefs).register(Fervour);
+      state.store(rival).add(FIRST_FOUNDING_COST);
+      // Faith enough for what founding costs after the rival's, so only the offer's having gone refuses it.
+      state.store(player).add(FIRST_FOUNDING_COST * 10);
+
+      // Not now, so it stands as an offer, which the player holds.
+      player
+        .actions()
+        .find(
+          (action): action is ReligionOffered =>
+            action instanceof ReligionOffered
+        )!
+        .decline();
+
+      const held = player
+          .actions()
+          .find(
+            (action): action is FoundReligion => action instanceof FoundReligion
+          )!,
+        faith = state.store(player).value();
+
+      expect(held.religions()).to.eql([
+        TestReligion,
+        RivalReligion,
+        ThirdReligion,
+      ]);
+      expect(state.found(rival, RivalReligion, Fervour)).not.to.equal(null);
+      expect(held.choose(Devotion, ThirdReligion)).to.equal(false);
+      expect(state.founded().byFounder(player)).to.equal(null);
+      expect(state.store(player).value()).to.equal(faith);
+
+      // The offer standing now founds it.
+      const now = player
+        .actions()
+        .find(
+          (action): action is FoundReligion => action instanceof FoundReligion
+        )!;
+
+      expect(now.offer()).not.to.equal(held.offer());
+      expect(now.religions()).to.eql([TestReligion, ThirdReligion]);
+      expect(now.choose(Devotion, ThirdReligion)).to.equal(true);
     });
 
     it('should be answered by a computer player, founding where it can', (): void => {

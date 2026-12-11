@@ -8,8 +8,8 @@ const PantheonOffered_1 = __importDefault(require("@civ-clone/core-religion/Pant
 const ReligionOffered_1 = __importDefault(require("@civ-clone/core-religion/ReligionOffered"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
 /**
- * A computer player asked whether to found a pantheon or a religion founds it, on the first belief offered, as
- *  `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now. Either way the
+ * A computer player asked whether to found a pantheon or a religion founds it, on the first belief offered, and the
+ *  first religion, as `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now. Either way the
  *  question is answered: a computer player's turn ends at the first one no strategy answers.
  */
 class AnswerFoundingQuestion extends Strategy_1.default {
@@ -29,8 +29,8 @@ class AnswerFoundingQuestion extends Strategy_1.default {
             return true;
         }
         if (action instanceof ReligionOffered_1.default) {
-            const [belief = null] = action.beliefs();
-            if (!action.choose(belief)) {
+            const [belief = null] = action.beliefs(), [religion] = action.religions();
+            if (religion === undefined || !action.choose(belief, religion)) {
                 action.decline();
             }
             return true;
