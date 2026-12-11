@@ -9,3 +9,5 @@ export declare class CommonRitesContent extends Unhappiness {}
 export declare class QuietRoomsContent extends Unhappiness {}
 /** Great Halls: a Temple's, in a city following the religion. */
 export declare class GreatHallsContent extends Unhappiness {}
+/** A Gathering Hall's, in its city. */
+export declare class GatheringHallContent extends Unhappiness {}

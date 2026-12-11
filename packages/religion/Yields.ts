@@ -19,7 +19,11 @@ export class QuietRoomsContent extends Unhappiness {}
 /** Great Halls: a Temple's, in a city following the religion. */
 export class GreatHallsContent extends Unhappiness {}
 
+/** A Gathering Hall's, in its city. */
+export class GatheringHallContent extends Unhappiness {}
+
 [
+  GatheringHallContent,
   KindredFiresContent,
   RiverBlessingContent,
   CommonRitesContent,

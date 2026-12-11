@@ -89,6 +89,7 @@ const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroye
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
 const Converted_1 = __importStar(require("./Converted"));
+const GatheringHall_1 = __importDefault(require("./GatheringHall"));
 const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
 const Gold_1 = __importDefault(require("@civ-clone/base-city-yield-gold/Gold"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
@@ -205,7 +206,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
+    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // A city following a religion produces faith.
@@ -319,6 +320,15 @@ const register = (game) => {
         subject: Shrine_1.default,
         yield: Faith_1.default,
         value: numbers_1.SHRINE_FAITH,
+    })), 
+    // A Gathering Hall gathers faith, wherever it stands.
+    new Yield_1.default('religion:city/yield/gathering-hall', new Criterion_1.default((city) => game.cityImprovements
+        .getByCity(city)
+        .some((improvement) => improvement instanceof GatheringHall_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.GATHERING_HALL_FAITH, 'religion:gathering-hall')), new Description_1.default({
+        type: 'city_yield',
+        subject: GatheringHall_1.default,
+        yield: Faith_1.default,
+        value: numbers_1.GATHERING_HALL_FAITH,
     })), 
     // The rule set's own Temple gathers faith too, besides what the rule set has it do.
     new Yield_1.default('religion:city/yield/temple', new Criterion_1.default((city) => game.cityImprovements

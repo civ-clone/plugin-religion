@@ -8,6 +8,7 @@ i18next.addResources('en', 'addon', {
 
 i18next.addResources('en', 'city', {
   'Improvement.Shrine.name': 'Shrine',
+  'Improvement.GatheringHall.name': 'Gathering Hall',
 });
 
 i18next.addResources('en', 'wonder', {
@@ -337,6 +338,9 @@ i18next.addResources('en', 'default', {
   'Belief.name.OpenDoorsBelief': 'Open Doors',
   'Belief.text.OpenDoorsBelief':
     'A city following the religion can buy its Temple with 80 faith, once it could build one, and then its Cathedral with 140.',
+  'Belief.name.GatheringHallsBelief': 'Gathering Halls',
+  'Belief.text.GatheringHallsBelief':
+    'A city following the religion can buy a Gathering Hall with 100 faith, which gathers 2 faith a turn and makes 1 unhappy citizen content.',
   'Belief.name.GuardianVowsBelief': 'Guardian Vows',
   'Belief.text.GuardianVowsBelief':
     'Units defending their own city, where it follows the religion, are a fifth stronger.',
@@ -344,6 +348,7 @@ i18next.addResources('en', 'default', {
   'Belief.text.ZealousRanksBelief':
     'The founder’s units attacking a city following another religion are a fifth stronger.',
   // Which belief made a citizen content, in the city's happiness.
+  'City.Happiness.reason.GatheringHallContent': 'Gathering Hall',
   'City.Happiness.reason.KindredFiresContent': 'Kindred Fires',
   'City.Happiness.reason.RiverBlessingContent': 'River Blessing',
   'City.Happiness.reason.CommonRitesContent': 'Common Rites',

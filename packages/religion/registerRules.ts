@@ -20,6 +20,7 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
+  GATHERING_HALL_FAITH,
   SHRINE_FROM_SIZE,
   SHRINE_PRIORITY,
   TEMPLE_FAITH,
@@ -95,6 +96,7 @@ import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
 import Converted, { converted } from './Converted';
+import GatheringHall from './GatheringHall';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
@@ -297,6 +299,7 @@ export const register = (game: Game): void => {
     LastingPressure,
     Missionary,
     Converted,
+    GatheringHall,
     MissionarySpreads,
     ProphetRumoursGoodyHut,
     Shrine
@@ -625,6 +628,24 @@ export const register = (game: Game): void => {
         subject: Shrine,
         yield: Faith,
         value: SHRINE_FAITH,
+      })
+    ),
+    // A Gathering Hall gathers faith, wherever it stands.
+    new CityYield(
+      'religion:city/yield/gathering-hall',
+      new Criterion((city: City): boolean =>
+        game.cityImprovements
+          .getByCity(city)
+          .some((improvement): boolean => improvement instanceof GatheringHall)
+      ),
+      new Effect(
+        (): Yield => new Faith(GATHERING_HALL_FAITH, 'religion:gathering-hall')
+      ),
+      new Description({
+        type: 'city_yield',
+        subject: GatheringHall,
+        yield: Faith,
+        value: GATHERING_HALL_FAITH,
       })
     ),
     // The rule set's own Temple gathers faith too, besides what the rule set has it do.

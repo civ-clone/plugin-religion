@@ -12,6 +12,7 @@ import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
+import GatheringHall from '@civ-clone/religion/GatheringHall';
 import Shrine from '@civ-clone/religion/Shrine';
 import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
 import Notification from '@civ-clone/ui-protocol/Notification';
@@ -263,5 +264,7 @@ contribute('@civ-clone/ui-religion', {
     },
     // The Holy Site has its page as a tile improvement, from the rules: its links are added to it.
     { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
+    // The Gathering Hall, which only faith buys, so the rules' build list doesn't bring it.
+    { Item: GatheringHall, kind: 'improvement', links: [Faith] },
   ],
 });

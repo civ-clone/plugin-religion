@@ -238,6 +238,10 @@ export const CONTENT_PRIORITY = 3100;
 export const OPEN_DOORS_TEMPLE_FAITH = 80;
 export const OPEN_DOORS_CATHEDRAL_FAITH = 140;
 
+/** Gathering Halls: the faith a Gathering Hall costs, which only faith buys, and the faith it gathers a turn. */
+export const GATHERING_HALL_COST = 100;
+export const GATHERING_HALL_FAITH = 2;
+
 /** Kindred Fires: the size from which a city has an unhappy citizen content. */
 export const KINDRED_FIRES_SIZE = 6;
 
