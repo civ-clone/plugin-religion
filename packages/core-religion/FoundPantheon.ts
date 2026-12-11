@@ -1,5 +1,6 @@
 import { BeliefType } from './Belief';
 import PantheonOffer from './PantheonOffer';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 
@@ -10,8 +11,10 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
  * Its value is the offer (`PantheonOffer`), whose id stays the same for as long as the beliefs and the cost do, as a
  *  `FoundReligion`'s does. The beliefs and the cost are its keys too, for the page to show.
  */
-export class FoundPantheon extends PlayerAction<PantheonOffer> {
-  static readonly transient = ['_found'];
+export class FoundPantheon extends PlayerAction<OfferId> {
+  static readonly transient = ['_found', '_offer'];
+
+  private _offer: PantheonOffer;
 
   private _found: (player: Player, belief: BeliefType) => boolean;
 
@@ -20,7 +23,9 @@ export class FoundPantheon extends PlayerAction<PantheonOffer> {
     offer: PantheonOffer,
     found: (player: Player, belief: BeliefType) => boolean
   ) {
-    super(player, offer);
+    super(player, new OfferId(offer.id()));
+
+    this._offer = offer;
 
     this._found = found;
 
@@ -28,13 +33,13 @@ export class FoundPantheon extends PlayerAction<PantheonOffer> {
   }
 
   beliefs(): BeliefType[] {
-    return this.value().beliefs();
+    return this._offer.beliefs();
   }
 
   /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
   choose(belief: BeliefType): boolean {
     return (
-      this.value().beliefs().includes(belief) &&
+      this._offer.beliefs().includes(belief) &&
       this._found(this.player(), belief)
     );
   }
@@ -45,11 +50,16 @@ export class FoundPantheon extends PlayerAction<PantheonOffer> {
    *  as one is each time another player founds, so the id goes as a plain key too.
    */
   offer(): string {
-    return this.value().id();
+    return this._offer.id();
   }
 
   cost(): number {
-    return this.value().cost();
+    return this._offer.cost();
+  }
+
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): PantheonOffer {
+    return this._offer;
   }
 }
 

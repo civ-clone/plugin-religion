@@ -82,7 +82,7 @@ const foundReligion = async (
 
   // The beliefs chosen, by their classes' names, where beliefs are offered: only those the offer holds. A page from
   //  before beliefs had kinds sends one, as a name alone.
-  const offer = playerAction.value(),
+  const offer = playerAction.offered(),
     names = namesOf(action.chosen),
     chosen = names?.map((name) => offer.named(name)) ?? null,
     // And the religion, by its class's name: only one the offer holds. A page from before players chose sends none,
@@ -129,7 +129,7 @@ const enhanceReligion = async (
   }
 
   // The beliefs chosen, by their classes' names: only those the offer holds.
-  const offer = playerAction.value(),
+  const offer = playerAction.offered(),
     chosen = namesOf(action.chosen)?.map((name) => offer.named(name)) ?? null;
 
   if (
@@ -167,7 +167,7 @@ const foundPantheon = async (
   }
 
   // The belief chosen, by its class's name: only one the offer holds, so a page can't choose one it wasn't offered.
-  const belief = playerAction.value().named(String(action.chosen ?? ''));
+  const belief = playerAction.offered().named(String(action.chosen ?? ''));
 
   if (belief === null || !playerAction.choose(belief)) {
     console.warn(`pantheon not founded on: ${String(action.chosen)}`);
@@ -204,6 +204,7 @@ contribute('@civ-clone/ui-religion', {
                 .find(
                   (candidate): candidate is BuyWithFaith =>
                     candidate instanceof BuyWithFaith &&
+                    candidate.city() === found.city() &&
                     candidate.offer() === action.offer
                 ) ?? null;
 

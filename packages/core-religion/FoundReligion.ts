@@ -1,5 +1,6 @@
 import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import { ReligionType } from './Religion';
@@ -14,8 +15,10 @@ import { ReligionType } from './Religion';
  *  and a page keeps an action it was sent until one with another value replaces it. The religions, the cost and the
  *  beliefs are its keys too, for the page to show.
  */
-export class FoundReligion extends PlayerAction<FoundingOffer> {
-  static readonly transient = ['_found'];
+export class FoundReligion extends PlayerAction<OfferId> {
+  static readonly transient = ['_found', '_offer'];
+
+  private _offer: FoundingOffer;
 
   private _found: (
     player: Player,
@@ -32,7 +35,9 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
       beliefs: BeliefType[]
     ) => boolean
   ) {
-    super(player, offer);
+    super(player, new OfferId(offer.id()));
+
+    this._offer = offer;
 
     this._found = found;
 
@@ -48,7 +53,7 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
   }
 
   beliefs(): BeliefType[] {
-    return this.value().beliefs();
+    return this._offer.beliefs();
   }
 
   /**
@@ -58,14 +63,14 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
    */
   choose(
     beliefs: BeliefType | BeliefType[] | null,
-    religion: ReligionType = this.value().religion()
+    religion: ReligionType = this._offer.religion()
   ): boolean {
     const chosen =
       beliefs === null ? [] : Array.isArray(beliefs) ? [...beliefs] : [beliefs];
 
     if (
-      !this.value().religions().includes(religion) ||
-      !this.value().accepts(chosen)
+      !this._offer.religions().includes(religion) ||
+      !this._offer.accepts(chosen)
     ) {
       return false;
     }
@@ -75,17 +80,17 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
 
   /** The founder beliefs offered, as a key of their own, for a client to show apart. */
   founderBeliefs(): BeliefType[] {
-    return this.value().founderBeliefs();
+    return this._offer.founderBeliefs();
   }
 
   /** The follower beliefs offered, as a key of their own. */
   followerBeliefs(): BeliefType[] {
-    return this.value().followerBeliefs();
+    return this._offer.followerBeliefs();
   }
 
   /** The kinds of belief chosen, one of each. */
   picks(): (BeliefKind | null)[] {
-    return this.value().picks();
+    return this._offer.picks();
   }
 
   /**
@@ -94,11 +99,11 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
    *  as one is each time another player founds, so the id goes as a plain key too.
    */
   offer(): string {
-    return this.value().id();
+    return this._offer.id();
   }
 
   cost(): number {
-    return this.value().cost();
+    return this._offer.cost();
   }
 
   /** Founds the first religion offered with no belief, where none is offered. */
@@ -112,7 +117,7 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
    * @deprecated The player chooses among every religion offered: see `religions`.
    */
   religion(): ReligionType {
-    return this.value().religion();
+    return this._offer.religion();
   }
 
   /**
@@ -120,7 +125,12 @@ export class FoundReligion extends PlayerAction<FoundingOffer> {
    *  offer made since it was last sent the whole player.
    */
   religions(): ReligionType[] {
-    return this.value().religions();
+    return this._offer.religions();
+  }
+
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): FoundingOffer {
+    return this._offer;
   }
 }
 

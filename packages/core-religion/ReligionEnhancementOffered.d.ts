@@ -1,7 +1,9 @@
 import { BeliefKind, BeliefType } from './Belief';
 import EnhancementOffer from './EnhancementOffer';
 import FoundedReligion from './FoundedReligion';
+import { ReligionType } from './Religion';
 import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 /**
  * A question a religion's founder must answer before their turn ends, once a unit of theirs has set out to enhance it
@@ -11,8 +13,9 @@ import Player from '@civ-clone/core-player/Player';
  *
  * Its value is the offer, and `offer` its id, which a client sends back to answer it, as a `ReligionOffered`'s.
  */
-export declare class ReligionEnhancementOffered extends MandatoryPlayerAction<EnhancementOffer> {
+export declare class ReligionEnhancementOffered extends MandatoryPlayerAction<OfferId> {
   static readonly transient: string[];
+  private _offer;
   private _decline;
   private _enhance;
   constructor(
@@ -39,7 +42,14 @@ export declare class ReligionEnhancementOffered extends MandatoryPlayerAction<En
   /** The offer's id, as a key of its own: see `FoundReligion#offer`. */
   offer(): string;
   picks(): BeliefKind[];
-  /** The founded religion it would enhance, as a key of its own. */
+  /** The founded religion it would enhance. */
   religion(): FoundedReligion;
+  /**
+   * Which religion that is, as a key of its own: a class, which a client is sent by its name, where the founded
+   *  religion would be a reference to something it is never sent.
+   */
+  religionType(): ReligionType;
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): EnhancementOffer;
 }
 export default ReligionEnhancementOffered;

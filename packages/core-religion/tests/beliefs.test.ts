@@ -18,6 +18,11 @@ import City from '@civ-clone/core-city/City';
 import Religion, { ReligionType } from '../Religion';
 import PantheonOffer from '../PantheonOffer';
 import Player from '@civ-clone/core-player/Player';
+import { DataObject } from '@civ-clone/core-data-object/DataObject';
+import FoundPantheon from '../FoundPantheon';
+import PantheonOffered from '../PantheonOffered';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import ReligionOffered from '../ReligionOffered';
 import { expect } from 'chai';
 
 class First extends Belief {}
@@ -130,10 +135,10 @@ describe('FoundReligion', (): void => {
       );
 
     expect(action.religions()).to.eql([FirstReligion, SecondReligion]);
-    expect(action.value().religionNamed('SecondReligion')).to.equal(
+    expect(action.offered().religionNamed('SecondReligion')).to.equal(
       SecondReligion
     );
-    expect(action.value().religionNamed('ThirdReligion')).to.equal(null);
+    expect(action.offered().religionNamed('ThirdReligion')).to.equal(null);
     expect(action.choose(First, ThirdReligion)).to.equal(false);
     expect(action.choose(Second, SecondReligion)).to.equal(false);
     expect(action.choose(First, SecondReligion)).to.equal(true);
@@ -318,5 +323,74 @@ describe('ReligionEnhancementOffered', (): void => {
     expect(
       new EnhancementOffer(religion, unit, [], ['enhancer']).accepts([])
     ).to.equal(false);
+  });
+});
+
+describe('what a client is sent of each question', (): void => {
+  // As the renderer's worker sends a player's actions: each action whole, and anything else the game holds as a
+  //  reference, which a page can only follow to what it has been sent. The objects sent, the action among them.
+  const sent = (action: PlayerAction): string =>
+    JSON.stringify(
+      action.toPlainObject((object: unknown) =>
+        object instanceof PlayerAction || !(object instanceof DataObject)
+          ? object
+          : { '#ref': object.id() }
+      ).objects
+    );
+
+  it('should hold no reference to the offer, nor to anything the offer holds', (): void => {
+    const founded = new FoundedReligionRegistry(),
+      religion = new FoundedReligion(
+        FirstReligion,
+        one,
+        {} as City,
+        1,
+        founded
+      ),
+      unit = {} as Unit,
+      pantheonOffer = new PantheonOffer([First], 10),
+      foundingOffer = new FoundingOffer(FirstReligion, 200, [First]),
+      enhancementOffer = new EnhancementOffer(
+        religion,
+        unit,
+        [Enhancer],
+        ['enhancer']
+      ),
+      questions = [
+        new FoundPantheon(one, pantheonOffer, () => true),
+        new PantheonOffered(
+          one,
+          pantheonOffer,
+          () => true,
+          () => {}
+        ),
+        new FoundReligion(one, foundingOffer, () => true),
+        new ReligionOffered(
+          one,
+          foundingOffer,
+          () => true,
+          () => {}
+        ),
+        new ReligionEnhancementOffered(
+          one,
+          enhancementOffer,
+          () => true,
+          () => {}
+        ),
+      ];
+
+    questions.forEach((question) => {
+      const plain = sent(question);
+
+      expect(plain).to.not.include('#ref');
+      expect(plain).to.include(question.offer());
+      // And the question names its offer by its value's id, as a page's answer is found.
+      expect(question.value().id()).to.equal(question.offer());
+    });
+
+    // The religion it would enhance, by its name.
+    expect(sent(questions[4]!)).to.include(
+      '"religionType":{"_":"FirstReligion"'
+    );
   });
 });

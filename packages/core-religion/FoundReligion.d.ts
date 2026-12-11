@@ -1,5 +1,6 @@
 import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import { ReligionType } from './Religion';
@@ -13,8 +14,9 @@ import { ReligionType } from './Religion';
  *  and a page keeps an action it was sent until one with another value replaces it. The religions, the cost and the
  *  beliefs are its keys too, for the page to show.
  */
-export declare class FoundReligion extends PlayerAction<FoundingOffer> {
+export declare class FoundReligion extends PlayerAction<OfferId> {
   static readonly transient: string[];
+  private _offer;
   private _found;
   constructor(
     player: Player,
@@ -61,5 +63,7 @@ export declare class FoundReligion extends PlayerAction<FoundingOffer> {
    *  offer made since it was last sent the whole player.
    */
   religions(): ReligionType[];
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): FoundingOffer;
 }
 export default FoundReligion;

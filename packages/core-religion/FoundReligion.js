@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FoundReligion = void 0;
+const OfferId_1 = __importDefault(require("./OfferId"));
 const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAction"));
 /**
  * A standing offer to found a religion, which the player takes when they choose (`choose`, with one of the offered
@@ -17,37 +18,38 @@ const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAct
  */
 class FoundReligion extends PlayerAction_1.default {
     constructor(player, offer, found) {
-        super(player, offer);
+        super(player, new OfferId_1.default(offer.id()));
+        this._offer = offer;
         this._found = found;
         this.addKey('beliefs', 'founderBeliefs', 'followerBeliefs', 'picks', 'religions', 'cost', 'offer');
     }
     beliefs() {
-        return this.value().beliefs();
+        return this._offer.beliefs();
     }
     /**
      * Founds `religion`, one of those offered, with `beliefs`, one of each kind offered (`picks`), or with none where none
      *  are: whether it was founded. A single belief, or null, is taken as a list of it, or of none, as a choice was made
      *  before beliefs had kinds. With no religion named, the first offered.
      */
-    choose(beliefs, religion = this.value().religion()) {
+    choose(beliefs, religion = this._offer.religion()) {
         const chosen = beliefs === null ? [] : Array.isArray(beliefs) ? [...beliefs] : [beliefs];
-        if (!this.value().religions().includes(religion) ||
-            !this.value().accepts(chosen)) {
+        if (!this._offer.religions().includes(religion) ||
+            !this._offer.accepts(chosen)) {
             return false;
         }
         return this._found(this.player(), religion, chosen);
     }
     /** The founder beliefs offered, as a key of their own, for a client to show apart. */
     founderBeliefs() {
-        return this.value().founderBeliefs();
+        return this._offer.founderBeliefs();
     }
     /** The follower beliefs offered, as a key of their own. */
     followerBeliefs() {
-        return this.value().followerBeliefs();
+        return this._offer.followerBeliefs();
     }
     /** The kinds of belief chosen, one of each. */
     picks() {
-        return this.value().picks();
+        return this._offer.picks();
     }
     /**
      * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
@@ -55,10 +57,10 @@ class FoundReligion extends PlayerAction_1.default {
      *  as one is each time another player founds, so the id goes as a plain key too.
      */
     offer() {
-        return this.value().id();
+        return this._offer.id();
     }
     cost() {
-        return this.value().cost();
+        return this._offer.cost();
     }
     /** Founds the first religion offered with no belief, where none is offered. */
     perform() {
@@ -70,17 +72,21 @@ class FoundReligion extends PlayerAction_1.default {
      * @deprecated The player chooses among every religion offered: see `religions`.
      */
     religion() {
-        return this.value().religion();
+        return this._offer.religion();
     }
     /**
      * The religions the player may choose from, as a key of its own, as `offer` is: the page can't follow the value to an
      *  offer made since it was last sent the whole player.
      */
     religions() {
-        return this.value().religions();
+        return this._offer.religions();
+    }
+    /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+    offered() {
+        return this._offer;
     }
 }
 exports.FoundReligion = FoundReligion;
-FoundReligion.transient = ['_found'];
+FoundReligion.transient = ['_found', '_offer'];
 exports.default = FoundReligion;
 //# sourceMappingURL=FoundReligion.js.map

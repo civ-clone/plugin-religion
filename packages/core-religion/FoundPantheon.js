@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FoundPantheon = void 0;
+const OfferId_1 = __importDefault(require("./OfferId"));
 const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAction"));
 /**
  * A standing offer to found a pantheon on one of the offered beliefs, which the player takes when they choose one
@@ -14,16 +15,17 @@ const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAct
  */
 class FoundPantheon extends PlayerAction_1.default {
     constructor(player, offer, found) {
-        super(player, offer);
+        super(player, new OfferId_1.default(offer.id()));
+        this._offer = offer;
         this._found = found;
         this.addKey('beliefs', 'cost', 'offer');
     }
     beliefs() {
-        return this.value().beliefs();
+        return this._offer.beliefs();
     }
     /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
     choose(belief) {
-        return (this.value().beliefs().includes(belief) &&
+        return (this._offer.beliefs().includes(belief) &&
             this._found(this.player(), belief));
     }
     /**
@@ -32,13 +34,17 @@ class FoundPantheon extends PlayerAction_1.default {
      *  as one is each time another player founds, so the id goes as a plain key too.
      */
     offer() {
-        return this.value().id();
+        return this._offer.id();
     }
     cost() {
-        return this.value().cost();
+        return this._offer.cost();
+    }
+    /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+    offered() {
+        return this._offer;
     }
 }
 exports.FoundPantheon = FoundPantheon;
-FoundPantheon.transient = ['_found'];
+FoundPantheon.transient = ['_found', '_offer'];
 exports.default = FoundPantheon;
 //# sourceMappingURL=FoundPantheon.js.map

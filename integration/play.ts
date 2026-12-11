@@ -767,6 +767,36 @@ const lastSent = (name: string): any => {
   return found;
 };
 
+// The references in the last of the player's actions named `name` the page was sent that it can't follow, as it was
+//  never sent what they name: each one a page logs as missing, and leaves out of what it shows.
+const danglingIn = (name: string): string[] => {
+  const ids = sentIds(),
+    refs: string[] = [];
+  let found: any = null;
+
+  sent
+    .filter(({ channel }) => channel === 'gameDataPatch')
+    .forEach(({ data }) =>
+      JSON.stringify(data, (key, value) => {
+        if (value !== null && typeof value === 'object' && value._ === name) {
+          found = value;
+        }
+
+        return value;
+      })
+    );
+
+  JSON.stringify(found, (key, value) => {
+    if (key === '#ref' && typeof value === 'string' && !ids.has(value)) {
+      refs.push(value);
+    }
+
+    return value;
+  });
+
+  return refs;
+};
+
 // The page's part (`page`): a game a few turns in, its first player a person's, who is offered a pantheon and a
 //  religion only after another player has founded, as an offer is made afresh each time one is: each offer goes to the
 //  page as it would, and the page answers from what it was sent, as `ui-religion` reads it. Each is first a question
@@ -1054,6 +1084,11 @@ const page = async (): Promise<void> => {
     return {
       offered: setOut !== undefined,
       sent: question !== null && typeof question.offer === 'string',
+      // With nothing in it the page can't follow, and naming the religion it would enhance.
+      dangling: danglingIn('ReligionEnhancementOffered'),
+      named:
+        question?.religionType?._ ===
+        typeNameOf(personFounded.religion() as never),
       chosen: chosen.length > 0,
       enhanced: (
         defaultGame.extension(
@@ -1160,6 +1195,13 @@ const page = async (): Promise<void> => {
       religionQuestion: religionQuestion !== null,
       standingBefore,
       pantheon: pantheonAction !== null,
+      // Nothing in either question the page can't follow.
+      dangling: [
+        ...danglingIn('PantheonOffered'),
+        ...danglingIn('ReligionOffered'),
+        ...danglingIn('FoundPantheon'),
+        ...danglingIn('FoundReligion'),
+      ],
     },
     afterDeclining: afterDeclining.includes('PantheonOffered'),
     pantheonFounded: state.belief(person) !== null,

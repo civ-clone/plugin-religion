@@ -1,5 +1,6 @@
 import { BeliefType } from './Belief';
 import PantheonOffer from './PantheonOffer';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 /**
@@ -9,8 +10,9 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
  * Its value is the offer (`PantheonOffer`), whose id stays the same for as long as the beliefs and the cost do, as a
  *  `FoundReligion`'s does. The beliefs and the cost are its keys too, for the page to show.
  */
-export declare class FoundPantheon extends PlayerAction<PantheonOffer> {
+export declare class FoundPantheon extends PlayerAction<OfferId> {
   static readonly transient: string[];
+  private _offer;
   private _found;
   constructor(
     player: Player,
@@ -27,5 +29,7 @@ export declare class FoundPantheon extends PlayerAction<PantheonOffer> {
    */
   offer(): string;
   cost(): number;
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): PantheonOffer;
 }
 export default FoundPantheon;

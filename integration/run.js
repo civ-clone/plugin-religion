@@ -458,7 +458,7 @@ const checks = [
     [true, true, []],
   ],
   [
-    'the first time, each is a question the person must answer, sent to the page; not now leaves it beside End Turn, and nothing is asked again',
+    'the first time, each is a question the person must answer, sent to the page with nothing it cannot follow; not now leaves it beside End Turn, and nothing is asked again',
     [
       asPerson.asked,
       asPerson.sent,
@@ -472,6 +472,7 @@ const checks = [
         religionQuestion: true,
         standingBefore: false,
         pantheon: true,
+        dangling: [],
       },
       false,
       [],
@@ -499,11 +500,13 @@ const checks = [
     { offered: true, many: true, refusedFounded: true, founded: true },
   ],
   [
-    'a Great Prophet in the holy city sets out to enhance the religion, and the person enhances it from the question the page is sent, using it up',
+    'a Great Prophet in the holy city sets out to enhance the religion, and the person enhances it from the question the page is sent, which names the religion and holds nothing the page cannot follow, using it up',
     asPerson.enhancement,
     {
       offered: true,
       sent: true,
+      dangling: [],
+      named: true,
       chosen: true,
       enhanced: true,
       prophetUsed: true,

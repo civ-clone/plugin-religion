@@ -25,11 +25,11 @@ declare global {
 }
 
 // What the worker sends of a `ReligionEnhancementOffered`: the beliefs of each kind and the picks, the religion it
-//  would enhance, as classes are sent, and the offer's id.
+//  would enhance (`religionType`), as classes are sent, and the offer's id.
 type EnhancementQuestion = PlayerAction &
   BeliefChoiceAction & {
     offer?: string;
-    religion?: { religion?: { _: string } } | null;
+    religionType?: { _: string } | null;
   };
 
 /**
@@ -57,7 +57,7 @@ export class EnhanceReligionAction extends Action {
   }
 
   override activate(): void {
-    const religion = this.#action.religion?.religion?._,
+    const religion = this.#action.religionType?._,
       beliefs = beliefChoices(this.#action),
       body = s(
         `<div class="religion-window"><p>${escape(
