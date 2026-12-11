@@ -165,7 +165,7 @@ describe('the religions’ icons', (): void => {
 
       expect([rows[0].length, rows.length]).to.deep.equal([11, 11]);
       expect(drawn).not.to.deep.equal([]);
-      // Clear of the disc's edge, which rings a holy city's: within five pixels of the middle.
+      // Inside the disc, round as it is: each pixel within five pixels of the middle.
       expect(
         drawn.filter(([x, y]) => Math.hypot(x - 5, y - 5) > 5)
       ).to.deep.equal([]);

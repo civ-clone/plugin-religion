@@ -14,9 +14,8 @@ const religionName = (religion: string): string =>
 /**
  * Each city's religion on its plate on the map, beside its size on the banner and after its name on the classic label:
  *  a disc in the religion's colour with its icon, the faith's own symbol, or its initial where the art has no icon for
- *  it, ringed in white for that religion's holy city. A city that follows
- *  none has none; another player's city shows what it followed when last seen. The tooltip says which, and whether
- *  it's a holy city, of that religion or another.
+ *  it, ringed in white for that religion's holy city. A city that follows none has none; another player's city shows
+ *  what it followed when last seen. The tooltip says which, and whether it's a holy city, of that religion or another.
  */
 export const religionBadge: CityPlateBadge = {
   order: 1,

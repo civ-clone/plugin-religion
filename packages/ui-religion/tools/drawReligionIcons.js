@@ -2,7 +2,8 @@
 //  disc in the religion's colour (`religions.json`): original art, made by this script, MIT licensed with the package.
 //  Each is the faith's own traditional public symbol, drawn plainly enough to read at the badge's size, inside the
 //  disc's circle, so its corners are clear. The renderer draws it at the largest whole multiple of its size that fits
-//  the disc, 11 pixels across on the pixel-art packs' smallest map and 22 or 33 larger, so it's drawn to read at 11.
+//  the disc, 11 pixels across on the pixel-art packs' smallest map and 22 or 33 larger, so it's drawn to read at 11;
+//  smaller, on an imported set's smaller labels, it's smoothed down.
 //
 // Each is drawn in one ink, white, or near black on the yellows, and the yin-yang in both.
 //
