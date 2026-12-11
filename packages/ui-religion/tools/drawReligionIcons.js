@@ -1,8 +1,8 @@
 // Draws each religion's icon (11 by 11), `art/religion/<religion>.png`, as its badge on a city's plate shows it, on a
 //  disc in the religion's colour (`religions.json`): original art, made by this script, MIT licensed with the package.
 //  Each is the faith's own traditional public symbol, drawn plainly enough to read at the badge's size, inside the
-//  disc's circle, so its corners are clear. The renderer draws it at a whole multiple of its size, 11 pixels across on
-//  the smallest map and 22 or 33 larger, so it's drawn to read at 11.
+//  disc's circle, so its corners are clear. The renderer draws it at the largest whole multiple of its size that fits
+//  the disc, 11 pixels across on the pixel-art packs' smallest map and 22 or 33 larger, so it's drawn to read at 11.
 //
 // Each is drawn in one ink, white, or near black on the yellows, and the yin-yang in both.
 //
@@ -202,7 +202,8 @@ const icons = {
 const WHITE = [0xff, 0xff, 0xff],
   BLACK = [0x1c, 0x1c, 0x24];
 
-// How light `rgb` is, as the renderer measures a disc for its glyph's ink (`inkOn`).
+// How light `rgb` is, as the renderer measures a disc for its glyph's ink (`inkOn`). Its threshold here is higher than
+//  the renderer's, so that white, which reads best on a symbol, is kept on all but the yellows.
 const luminance = (rgb) => {
   const [r, g, b] = rgb.map((value) => {
     const channel = value / 255;

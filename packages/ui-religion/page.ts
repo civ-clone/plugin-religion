@@ -112,9 +112,9 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
  *    the pixel-art packs, square, hexagonal and isometric. Civilization's and Civilization II's imported sets show
- *    Faith's initial, and draw the units as markers. The religions' icons are in every pack, and Civilization's
- *    imported set; elsewhere a badge shows the religion's initial. On the 3D map, Faith's candle is drawn in code, as the map's own
- *    yields are (`drawFaith.ts`).
+ *    Faith's initial, and draw the units as markers. The religions' icons are in each pixel-art pack and Civilization's
+ *    imported set, which the interface draws its icons from; with any other interface art, a badge shows the religion's
+ *    initial. On the 3D map, Faith's candle is drawn in code, as the map's own yields are (`drawFaith.ts`).
  * Everything is registered through `scope`, so it goes when the game is left.
  */
 export default (scope: GameScope): void => {
