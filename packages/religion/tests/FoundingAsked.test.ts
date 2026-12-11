@@ -8,6 +8,15 @@ import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
+import City from '@civ-clone/core-city/City';
+import { FIRST_PANTHEON_COST } from '../numbers';
+import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
+import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
+import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
+import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
+import { stateOf } from '../lib/state';
 
 const PLUGINS = { '@civ-clone/religion': 'test' };
 
@@ -50,6 +59,55 @@ describe('FoundingAsked', (): void => {
     expect(loadedState.asked(restoredPlayer, 'pantheon')).to.equal(true);
     // Asked about one, not the other.
     expect(loadedState.asked(restoredPlayer, 'religion')).to.equal(false);
+  });
+
+  it('should leave a loaded player who said not now the standing offer, not the question', (): void => {
+    const game = gameToSave(),
+      state = new ReligionState(game, () => 1),
+      player = new Player(game.rules);
+
+    state.answered(player, 'pantheon');
+
+    const file = save(game, { name: 'test', createdAt: 0 }),
+      loaded = gameForLoad(game);
+
+    hydrate(file, loaded);
+    register(loaded);
+
+    const restoredPlayer = loaded
+        .extension(foundingAsked)
+        .entries()[0]
+        .player(),
+      loadedState = stateOf(loaded) as ReligionState,
+      stranger = new Player(loaded.rules),
+      // A city, and the faith: everything else a pantheon needs.
+      ready = (owner: Player): void => {
+        loaded.cities.register(
+          Object.assign(Object.create(City.prototype), {
+            destroyed: (): boolean => false,
+            id: (): string => `City-${loaded.cities.length}`,
+            player: (): Player => owner,
+            tile: (): object => ({}),
+          }) as City
+        );
+        loadedState.store(owner).add(FIRST_PANTHEON_COST);
+      },
+      offered = (to: Player): string[] =>
+        loaded.rules
+          .get(PlayerActionRule)
+          .filter((rule) => rule.validate(to))
+          .flatMap((rule) => rule.process(to) as PlayerAction[])
+          .map((action) => action.constructor.name);
+
+    loaded.extension(pantheonBeliefs).register(WanderingTeachers);
+    ready(restoredPlayer);
+    ready(stranger);
+
+    expect(offered(restoredPlayer)).to.include(FoundPantheon.name);
+    expect(offered(restoredPlayer)).not.to.include(PantheonOffered.name);
+    // Whereas a player never asked is asked.
+    expect(offered(stranger)).to.include(PantheonOffered.name);
+    expect(offered(stranger)).not.to.include(FoundPantheon.name);
   });
 
   it('should keep one record for each player and kind', (): void => {

@@ -1,5 +1,7 @@
 import {
   CATHEDRAL_FAITH,
+  DEVOTION_FAITH,
+  FERVOUR_PERCENT,
   FOUNDING_PRESSURE,
   GREAT_PROPHET_FAITH,
   GOODY_HUT_FAITH,
@@ -7,7 +9,9 @@ import {
   MISSIONARY_PRESSURE,
   NEIGHBOUR_PRESSURE,
   PRESSURE_FADE,
+  PILGRIMAGE_CITIES,
   PRESSURE_PER_CITIZEN,
+  SANCTUARY_PERCENT,
   SHRINE_FAITH,
   TEMPLE_FAITH,
 } from '../numbers';
@@ -41,7 +45,13 @@ import {
   religionBeliefs,
 } from '@civ-clone/core-religion/BeliefRegistry';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
-import { Devotion } from '@civ-clone/base-religion-beliefs/Beliefs';
+import {
+  Devotion,
+  Fervour,
+  Pilgrimage,
+  Sanctuary,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import HeldBelief, { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { FIRST_FOUNDING_COST, FIRST_PANTHEON_COST } from '../numbers';
 import { expect } from 'chai';
 import { keysChanged } from '@civ-clone/core-registry/keysChanged';
@@ -153,6 +163,23 @@ describe('religion rules', (): void => {
       captured.process(city, new Player(game.rules), player, null);
 
       expect(shrine.destroyed()).to.equal(true);
+      expect(faith.validate(city, [])).to.equal(false);
+    });
+
+    it('should gather no more faith once it is sold', (): void => {
+      const { add, game, player, rule } = setUp(),
+        city = cityOf(player),
+        faith = rule(CityYield, 'religion:city/yield/shrine'),
+        shrine = new Shrine(city, game.rules);
+
+      add(city);
+      game.cityImprovements.register(shrine);
+
+      expect(faith.validate(city, [])).to.equal(true);
+
+      // As selling it does.
+      shrine.destroy();
+
       expect(faith.validate(city, [])).to.equal(false);
     });
 
@@ -520,6 +547,141 @@ describe('religion rules', (): void => {
       );
       expect(state.majority(holy)).to.equal(founded);
     });
+
+    it('should press harder for a religion holding Fervour', (): void => {
+      const plain = pressing(3, [1]),
+        fervent = pressing(3, [1]),
+        held = fervent.game.extension(heldBeliefs);
+
+      held.register(new HeldBelief(fervent.founded, Fervour, held));
+      plain.turns(1);
+      fervent.turns(1);
+
+      expect(plain.pressureOf(plain.others[0]!)).to.equal(
+        NEIGHBOUR_PRESSURE * HOLY_CITY_MULTIPLIER
+      );
+      expect(fervent.pressureOf(fervent.others[0]!)).to.equal(
+        Math.round(
+          NEIGHBOUR_PRESSURE *
+            HOLY_CITY_MULTIPLIER *
+            (1 + FERVOUR_PERCENT / 100)
+        )
+      );
+    });
+
+    it('should press less on a city following another religion that holds Sanctuary, and not when it doesn’t', (): void => {
+      const pressed = (sanctuary: boolean): number => {
+        const {
+            game,
+            others: [near],
+            pressureOf,
+            state,
+            turns,
+          } = pressing(3, [1]),
+          rival = new FoundedReligion(
+            RivalReligion,
+            new Player(game.rules),
+            cityOf(new Player(game.rules)),
+            1,
+            game.extension(foundedReligions)
+          ),
+          held = game.extension(heldBeliefs);
+
+        game.extension(foundedReligions).register(rival);
+
+        if (sanctuary) {
+          held.register(new HeldBelief(rival, Sanctuary, held));
+        }
+
+        // The city beside the holy city follows the rival religion, by far.
+        state.pressures().add(near!, rival, 1_000_000);
+        turns(1);
+
+        expect(state.majority(near!)).to.equal(rival);
+
+        return pressureOf(near!);
+      };
+
+      expect(pressed(false)).to.equal(
+        NEIGHBOUR_PRESSURE * HOLY_CITY_MULTIPLIER
+      );
+      expect(pressed(true)).to.equal(
+        Math.round(
+          NEIGHBOUR_PRESSURE *
+            HOLY_CITY_MULTIPLIER *
+            (1 - SANCTUARY_PERCENT / 100)
+        )
+      );
+    });
+  });
+
+  describe('the religions’ beliefs’ faith', (): void => {
+    // A player's holy city, following the religion they founded holding `beliefs`, and `followers` more cities of
+    //  theirs following it, with one following none.
+    const believing = (beliefs: (typeof Devotion)[], followers: number) => {
+      const context = setUp(),
+        { add, game, player, state } = context,
+        holy = cityOf(player),
+        following = Array.from({ length: followers }, () => cityOf(player)),
+        none = cityOf(player),
+        founded = new FoundedReligion(
+          TestReligion,
+          player,
+          holy,
+          1,
+          game.extension(foundedReligions)
+        ),
+        held = game.extension(heldBeliefs);
+
+      [holy, ...following, none].forEach(add);
+      game.extension(foundedReligions).register(founded);
+      beliefs.forEach((belief) =>
+        held.register(new HeldBelief(founded, belief, held))
+      );
+      [holy, ...following].forEach((city) => {
+        state.pressures().add(city, founded, 1_000_000);
+        // As each turn records what it follows.
+        state.refresh(city);
+      });
+
+      return { ...context, following, founded, holy, none };
+    };
+
+    it('should give each city following a religion holding Devotion more, and none other', (): void => {
+      const devout = believing([Devotion], 1),
+        devotion = devout.rule(CityYield, 'religion:city/yield/devotion'),
+        plain = believing([], 1);
+
+      [devout.holy, devout.following[0]!].forEach((city) => {
+        expect(devotion.validate(city, [])).to.equal(true);
+        expect((devotion.process(city, []) as Faith).value()).to.equal(
+          DEVOTION_FAITH
+        );
+      });
+      expect(devotion.validate(devout.none, [])).to.equal(false);
+      expect(
+        plain
+          .rule(CityYield, 'religion:city/yield/devotion')
+          .validate(plain.holy, [])
+      ).to.equal(false);
+    });
+
+    it('should give a holy city whose religion holds Pilgrimage 1 for each so many cities following it, and no other city', (): void => {
+      const few = believing([Pilgrimage], PILGRIMAGE_CITIES - 2),
+        many = believing([Pilgrimage], 2 * PILGRIMAGE_CITIES - 1),
+        plain = believing([], 2 * PILGRIMAGE_CITIES - 1),
+        pilgrimage = (context: typeof few) =>
+          context.rule(CityYield, 'religion:city/yield/pilgrimage');
+
+      // The holy city follows it too: one short of PILGRIMAGE_CITIES gives none, and twice as many, 2.
+      expect(pilgrimage(few).validate(few.holy, [])).to.equal(false);
+      expect(pilgrimage(many).validate(many.holy, [])).to.equal(true);
+      expect(
+        (pilgrimage(many).process(many.holy, []) as Faith).value()
+      ).to.equal(2);
+      expect(pilgrimage(many).validate(many.following[0]!, [])).to.equal(false);
+      expect(pilgrimage(plain).validate(plain.holy, [])).to.equal(false);
+    });
   });
 
   describe('spreading', (): void => {
@@ -571,6 +733,56 @@ describe('religion rules', (): void => {
 
       expect(state.followersOf(city, founded)).to.equal(3);
       expect(offered).to.equal(false);
+    });
+
+    it('should be offered in its own holy city where a citizen doesn’t follow it yet, and not once every one does', (): void => {
+      const { founded, player, rule, state } = standingIn(0),
+        holy = founded.holyCity(),
+        missionary = Object.assign(Object.create(Missionary.prototype), {
+          moves: () => ({ value: (): number => 1 }),
+          player: (): Player => player,
+        }) as Unit,
+        offered = (): boolean =>
+          rule(UnitActionRule, 'religion:unit/action/spread-religion').validate(
+            missionary,
+            holy.tile() as never,
+            holy.tile() as never
+          );
+
+      state.pressures().add(holy, founded, 12000);
+
+      expect(state.majority(holy)).to.equal(founded);
+      expect(state.followersOf(holy, founded)).to.equal(2);
+      expect(offered()).to.equal(true);
+
+      state.pressures().add(holy, founded, 10000000);
+
+      expect(offered()).to.equal(false);
+    });
+
+    it('should be offered in another player’s city following its religion where a citizen doesn’t yet, and not once every one does', (): void => {
+      const { add, founded, game, player, rule, state } = standingIn(0),
+        theirs = cityOf(new Player(game.rules)),
+        missionary = Object.assign(Object.create(Missionary.prototype), {
+          moves: () => ({ value: (): number => 1 }),
+          player: (): Player => player,
+        }) as Unit,
+        offered = (): boolean =>
+          rule(UnitActionRule, 'religion:unit/action/spread-religion').validate(
+            missionary,
+            theirs.tile() as never,
+            theirs.tile() as never
+          );
+
+      add(theirs);
+      state.pressures().add(theirs, founded, 12000);
+
+      expect(state.majority(theirs)).to.equal(founded);
+      expect(offered()).to.equal(true);
+
+      state.pressures().add(theirs, founded, 10000000);
+
+      expect(offered()).to.equal(false);
     });
   });
 

@@ -22,11 +22,32 @@ import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
-import { FIRST_PANTHEON_COST, maxReligions } from '../numbers';
+import {
+  FIRST_FOUNDING_COST,
+  FIRST_PANTHEON_COST,
+  NEXT_PANTHEON_COST,
+  maxReligions,
+} from '../numbers';
+import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
+import HeldBelief, {
+  heldBeliefs as heldBeliefsOf,
+} from '@civ-clone/core-religion/HeldBelief';
+import { HearthSpirits } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import {
+  Devotion,
+  Fervour,
+  Sanctuary,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import { keysChanged } from '@civ-clone/core-registry/keysChanged';
+import { religionBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
 
 class OtherReligion extends Religion {}
 
 class TestReligion extends Religion {}
+
+class ThirdReligion extends Religion {}
+
+class FourthReligion extends Religion {}
 
 let ids = 0;
 
@@ -35,14 +56,20 @@ const cityOf = (
   player: Player,
   size = 3,
   destroyed = false
-): [City, CityGrowth] => {
+): [City & { take(by: Player): void }, CityGrowth] => {
   const id = ++ids,
+    owner = { player },
     city = Object.assign(Object.create(City.prototype), {
       destroyed: (): boolean => destroyed,
       id: (): string => `City-${id}`,
-      player: (): Player => player,
+      player: (): Player => owner.player,
+      // As a capture does: the registries index cities by owner.
+      take: (by: Player): void => {
+        owner.player = by;
+        keysChanged(city);
+      },
       tile: (): object => ({}),
-    }) as City,
+    }) as City & { take(by: Player): void },
     growth = Object.assign(Object.create(CityGrowth.prototype), {
       city: (): City => city,
       destroyed: (): boolean => false,
@@ -155,6 +182,49 @@ describe('ReligionState', (): void => {
 
       expect(state.buy(stranger, purchase)).to.equal(null);
       expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST);
+    });
+
+    it('should refuse a city taken since, to its old player and its new, and spend nothing', (): void => {
+      const { city, game, player, state } = setUp(MISSIONARY_FAITH_COST),
+        purchase = state.purchase(city)!,
+        taker = new Player(game.rules);
+
+      state.store(taker).add(MISSIONARY_FAITH_COST);
+      city.take(taker);
+
+      expect(state.buy(player, purchase)).to.equal(null);
+      expect(state.buy(taker, purchase)).to.equal(null);
+      expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST);
+      expect(state.store(taker).value()).to.equal(MISSIONARY_FAITH_COST);
+    });
+
+    it('should refuse a city that no longer follows the religion, and spend nothing', (): void => {
+      const { city, game, player, state } = setUp(MISSIONARY_FAITH_COST),
+        purchase = state.purchase(city)!,
+        rival = new FoundedReligion(
+          OtherReligion,
+          new Player(game.rules),
+          cityOf(player)[0],
+          1,
+          game.extension(foundedReligions)
+        );
+
+      // Far more of another's than of its own: it follows the other now.
+      state.pressures().add(city, rival, 10_000 * PRESSURE_PER_CITIZEN);
+
+      expect(state.majority(city)).to.equal(rival);
+      expect(state.buy(player, purchase)).to.equal(null);
+      expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST);
+    });
+
+    it('should refuse an offer once the faith has run short, and spend nothing', (): void => {
+      const { city, player, state } = setUp(MISSIONARY_FAITH_COST),
+        purchase = state.purchase(city)!;
+
+      state.store(player).spend(1);
+
+      expect(state.buy(player, purchase)).to.equal(null);
+      expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST - 1);
     });
   });
 
@@ -288,6 +358,238 @@ describe('ReligionState', (): void => {
 
       expect(state.foundingRefusal(player)).to.equal('none-left');
       expect(state.offerFor(player)).to.equal(null);
+    });
+  });
+  describe('pantheons', (): void => {
+    // Two players with a city each, one with `faith` and the other with plenty, and two pantheon beliefs to found on.
+    const pantheonsFor = (faith: number) => {
+      const context = setUp(0),
+        { game, player, state } = context,
+        other = new Player(game.rules),
+        [city, growth] = cityOf(other);
+
+      game.cities.register(city);
+      game.cityGrowth.register(growth);
+      game
+        .extension(pantheonBeliefs)
+        .register(WanderingTeachers, HearthSpirits);
+      state.store(player).add(faith);
+      state.store(other).add(10_000);
+
+      return { ...context, other };
+    };
+
+    it('should cost more for each pantheon founded in the world', (): void => {
+      const { other, player, state } = pantheonsFor(10_000);
+
+      expect(state.pantheonCost()).to.equal(FIRST_PANTHEON_COST);
+
+      state.foundPantheon(player, WanderingTeachers);
+
+      expect(state.pantheonCost()).to.equal(
+        FIRST_PANTHEON_COST + NEXT_PANTHEON_COST
+      );
+
+      state.foundPantheon(other, HearthSpirits);
+
+      expect(state.pantheonCost()).to.equal(
+        FIRST_PANTHEON_COST + 2 * NEXT_PANTHEON_COST
+      );
+    });
+
+    it('should spend the cost, and refuse a second pantheon', (): void => {
+      const { player, state } = pantheonsFor(FIRST_PANTHEON_COST * 3);
+
+      expect(state.foundPantheon(player, WanderingTeachers)).not.to.equal(null);
+      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST * 2);
+      expect(state.foundPantheon(player, HearthSpirits)).to.equal(null);
+      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST * 2);
+    });
+
+    it('should offer no belief another player’s pantheon holds, and refuse it', (): void => {
+      const { other, player, state } = pantheonsFor(10_000);
+
+      state.foundPantheon(other, WanderingTeachers);
+
+      expect(state.pantheonBeliefsFor(player)).to.eql([HearthSpirits]);
+      expect(state.foundPantheon(player, WanderingTeachers)).to.equal(null);
+      expect(state.store(player).value()).to.equal(10_000);
+      expect(state.pantheons().byBelief(WanderingTeachers).length).to.equal(1);
+    });
+
+    it('should refuse a pantheon without the faith, and spend nothing', (): void => {
+      const { player, state } = pantheonsFor(FIRST_PANTHEON_COST - 1);
+
+      expect(state.pantheonBeliefsFor(player)).to.equal(null);
+      expect(state.pantheonOffer(player)).to.equal(null);
+      expect(state.foundPantheon(player, WanderingTeachers)).to.equal(null);
+      expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST - 1);
+      expect(state.pantheons().length).to.equal(0);
+    });
+
+    it('should keep the same offer while its beliefs and cost stay, and make another once they change', (): void => {
+      const { other, player, state } = pantheonsFor(10_000),
+        offer = state.pantheonOffer(player)!;
+
+      expect(offer.beliefs()).to.eql([WanderingTeachers, HearthSpirits]);
+      expect(offer.cost()).to.equal(FIRST_PANTHEON_COST);
+      expect(state.pantheonOffer(player)).to.equal(offer);
+
+      state.foundPantheon(other, WanderingTeachers);
+
+      const changed = state.pantheonOffer(player)!;
+
+      expect(changed).not.to.equal(offer);
+      expect(changed.beliefs()).to.eql([HearthSpirits]);
+      expect(changed.cost()).to.equal(FIRST_PANTHEON_COST + NEXT_PANTHEON_COST);
+      expect(state.pantheonOffer(player)).to.equal(changed);
+    });
+  });
+
+  describe('found', (): void => {
+    // Another player, with a city and the faith to found, and two religion beliefs to found with.
+    const founding = () => {
+      const context = setUp(0),
+        { game, state } = context,
+        other = new Player(game.rules),
+        [city, growth] = cityOf(other);
+
+      game.players.register(context.player, other);
+      game.cities.register(city);
+      game.cityGrowth.register(growth);
+      game.extension(religions).register(TestReligion, OtherReligion);
+      game.extension(religionBeliefs).register(Devotion, Fervour);
+      state.store(other).add(FIRST_FOUNDING_COST * 10);
+
+      return { ...context, holyCity: city, other };
+    };
+
+    it('should found with a belief left, holding it, spending the cost and converting the holy city', (): void => {
+      const { holyCity, other, state } = founding(),
+        cost = state.foundingCost(),
+        founded = state.found(other, OtherReligion, Fervour)!;
+
+      expect(founded.religion()).to.equal(OtherReligion);
+      expect(founded.holyCity()).to.equal(holyCity);
+      expect(state.holds(founded, Fervour)).to.equal(true);
+      expect(state.religionBeliefsLeft()).to.eql([Devotion]);
+      expect(state.store(other).value()).to.equal(
+        FIRST_FOUNDING_COST * 10 - cost
+      );
+      expect(state.majority(holyCity)).to.equal(founded);
+    });
+
+    it('should refuse no belief while beliefs are left, a belief not offered, and another religion than offered', (): void => {
+      const { other, state } = founding();
+
+      expect(state.found(other, OtherReligion, null)).to.equal(null);
+      expect(state.found(other, OtherReligion, Sanctuary)).to.equal(null);
+      expect(state.found(other, TestReligion, Devotion)).to.equal(null);
+      expect(state.founded().byFounder(other)).to.equal(null);
+      expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
+    });
+
+    it('should refuse a belief another religion holds', (): void => {
+      const { other, religion, state } = founding(),
+        held = state.heldBeliefs();
+
+      held.register(new HeldBelief(religion, Devotion, held));
+
+      expect(state.religionBeliefsLeft()).to.eql([Fervour]);
+      expect(state.found(other, OtherReligion, Devotion)).to.equal(null);
+      expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
+    });
+
+    it('should found with no belief once none is left, and refuse one then', (): void => {
+      const { game, other, religion, state } = founding(),
+        held = state.heldBeliefs();
+
+      held.register(
+        new HeldBelief(religion, Devotion, held),
+        new HeldBelief(religion, Fervour, held)
+      );
+
+      expect(state.religionBeliefsLeft()).to.eql([]);
+      expect(state.found(other, OtherReligion, Devotion)).to.equal(null);
+      expect(state.found(other, OtherReligion, null)).not.to.equal(null);
+      expect(
+        game
+          .extension(heldBeliefsOf)
+          .byReligion(state.founded().byFounder(other)!)
+      ).to.eql([]);
+    });
+  });
+
+  describe('refusals for a player who can’t found', (): void => {
+    it('should say a player holding no city has none, and offer them nothing', (): void => {
+      const { game, state } = setUp(0),
+        homeless = new Player(game.rules);
+
+      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(religions).register(TestReligion, OtherReligion);
+      state.store(homeless).add(10_000);
+
+      expect(state.pantheonRefusal(homeless)).to.equal('no-city');
+      expect(state.foundingRefusal(homeless)).to.equal('no-city');
+      expect(state.pantheonBeliefsFor(homeless)).to.equal(null);
+      expect(state.offerFor(homeless)).to.equal(null);
+    });
+
+    it('should say the barbarians found nothing, offer them nothing, and not count them among the players', (): void => {
+      const { game, player, state } = setUp(0),
+        barbarian = new Player(game.rules),
+        [city, growth] = cityOf(barbarian);
+
+      barbarian.setCivilization(
+        Object.create(Barbarian.prototype) as Barbarian
+      );
+      game.players.register(player, barbarian);
+      game.cities.register(city);
+      game.cityGrowth.register(growth);
+      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(religions).register(TestReligion, OtherReligion);
+      state.store(barbarian).add(10_000);
+
+      expect(state.pantheonRefusal(barbarian)).to.equal('barbarian');
+      expect(state.foundingRefusal(barbarian)).to.equal('barbarian');
+      expect(state.pantheonBeliefsFor(barbarian)).to.equal(null);
+      expect(state.pantheonOffer(barbarian)).to.equal(null);
+      expect(state.offerFor(barbarian)).to.equal(null);
+      expect(state.offer(barbarian)).to.equal(null);
+      expect(state.religionsAllowed()).to.equal(maxReligions(1));
+    });
+
+    it('should say the world has all the religions it can have, with religions still unfounded', (): void => {
+      const { game, player, state } = setUp(0),
+        players = [player, new Player(game.rules), new Player(game.rules)];
+
+      players.slice(1).forEach((other) => {
+        const [city, growth] = cityOf(other);
+
+        game.cities.register(city);
+        game.cityGrowth.register(growth);
+        state.store(other).add(10_000);
+      });
+      game.players.register(...players);
+      game
+        .extension(religions)
+        .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
+
+      // Three players holding a city can have two religions: the first player's, and one more.
+      expect(state.religionsAllowed()).to.equal(2);
+      expect(state.found(players[1], OtherReligion, null)).not.to.equal(null);
+
+      expect(state.foundingRefusal(players[2])).to.equal('none-left');
+      expect(state.offerFor(players[2])).to.equal(null);
+      expect(state.religionsLeft()).to.equal(0);
+      expect(
+        game
+          .extension(religions)
+          .entries()
+          .filter((religion) => state.founded().byReligion(religion) === null)
+      ).to.eql([ThirdReligion, FourthReligion]);
     });
   });
 });
