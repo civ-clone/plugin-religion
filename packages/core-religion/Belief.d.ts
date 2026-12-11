@@ -19,8 +19,9 @@ export declare const beliefKinds: BeliefKind[];
 /** The kind of `belief`, or null for one of none, as a religion's beliefs were before they had kinds. */
 export declare const kindOf: (belief: BeliefType) => BeliefKind | null;
 /**
- * What a religion founded with a choice of `beliefs` takes of them: one of each kind they hold, in the order a religion
- *  takes them, then one of no kind, as beliefs were chosen before they had kinds.
+ * What a religion founded with a choice of `beliefs` takes of them: a founder and a follower belief, as Civilization V
+ *  founds with, where they hold any of each; an enhancer belief comes only with enhancing. Where they hold beliefs of no
+ *  kind only, as before beliefs had kinds, one of those.
  */
 export declare const foundingPicks: (
   beliefs: BeliefType[]

@@ -192,6 +192,22 @@ describe('FoundingOffer, by kind', (): void => {
     expect(offer.accepts([Founder, ThirdFollower])).to.equal(false);
   });
 
+  it('should ask for no enhancer, which comes with enhancing, nor a belief of no kind beside kinds', (): void => {
+    const mixed = new FoundingOffer(FirstReligion, 200, [
+      Founder,
+      Follower,
+      Enhancer,
+      First,
+    ]);
+
+    expect(mixed.picks()).to.eql(['founder', 'follower']);
+    expect(mixed.accepts([Founder, Follower])).to.equal(true);
+    expect(mixed.accepts([Founder, Follower, Enhancer])).to.equal(false);
+    expect(new FoundingOffer(FirstReligion, 200, [First]).picks()).to.eql([
+      null,
+    ]);
+  });
+
   it('should ask for none of a kind it has none of left', (): void => {
     const founderOnly = new FoundingOffer(FirstReligion, 200, [Founder]);
 
@@ -298,5 +314,9 @@ describe('ReligionEnhancementOffered', (): void => {
     expect(twice.accepts([Founder, Follower, Enhancer])).to.equal(false);
     expect(short.accepts([Follower])).to.equal(true);
     expect(short.accepts([])).to.equal(false);
+    // Nothing left to choose: nothing fills it, so a unit isn't used up for nothing.
+    expect(
+      new EnhancementOffer(religion, unit, [], ['enhancer']).accepts([])
+    ).to.equal(false);
   });
 });

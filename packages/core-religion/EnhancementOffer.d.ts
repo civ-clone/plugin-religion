@@ -23,7 +23,7 @@ export declare class EnhancementOffer extends DataObject {
   accepts(chosen: BeliefType[]): boolean;
   beliefs(): BeliefType[];
   /** The beliefs offered of `kind`. */
-  beliefsOf(kind: BeliefKind): BeliefType[];
+  beliefsOf(kind: BeliefKind | null): BeliefType[];
   /** The offered belief named `name`, if one is: a client names its choice by the class's name, as it's sent. */
   named(name: string): BeliefType | null;
   /** The kind of each belief to take, one each: a kind twice is two of it. */

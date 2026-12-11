@@ -52,13 +52,19 @@ export class ReligionEnhancementOffered extends MandatoryPlayerAction<Enhancemen
     return this.value().beliefs();
   }
 
-  /** Enhances the religion with `beliefs`, if they fill the offer's picks: whether it was enhanced. */
-  choose(beliefs: BeliefType[]): boolean {
-    if (!this.value().accepts(beliefs)) {
+  /**
+   * Enhances the religion with `beliefs`, if they fill the offer's picks: whether it was enhanced. A single belief, or
+   *  null, is a list of it, or of none.
+   */
+  choose(beliefs: BeliefType | BeliefType[] | null): boolean {
+    const chosen =
+      beliefs === null ? [] : Array.isArray(beliefs) ? [...beliefs] : [beliefs];
+
+    if (!this.value().accepts(chosen)) {
       return false;
     }
 
-    return this._enhance(this.player(), this.value(), [...beliefs]);
+    return this._enhance(this.player(), this.value(), chosen);
   }
 
   /** Not now: the question is answered, and the unit is kept. */
@@ -87,7 +93,7 @@ export class ReligionEnhancementOffered extends MandatoryPlayerAction<Enhancemen
     return this.value().picks();
   }
 
-  /** The religion it would enhance, by its class, as a key of its own. */
+  /** The founded religion it would enhance, as a key of its own. */
   religion(): FoundedReligion {
     return this.value().religion();
   }

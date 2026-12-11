@@ -41,7 +41,7 @@ export class EnhancementOffer extends DataObject {
   }
 
   /** The beliefs offered of `kind`. */
-  beliefsOf(kind: BeliefKind): BeliefType[] {
+  beliefsOf(kind: BeliefKind | null): BeliefType[] {
     return this._beliefs.filter((belief) => kindOf(belief) === kind);
   }
 

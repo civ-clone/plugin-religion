@@ -34,13 +34,18 @@ export const kindOf = (belief: BeliefType): BeliefKind | null =>
     : null;
 
 /**
- * What a religion founded with a choice of `beliefs` takes of them: one of each kind they hold, in the order a religion
- *  takes them, then one of no kind, as beliefs were chosen before they had kinds.
+ * What a religion founded with a choice of `beliefs` takes of them: a founder and a follower belief, as Civilization V
+ *  founds with, where they hold any of each; an enhancer belief comes only with enhancing. Where they hold beliefs of no
+ *  kind only, as before beliefs had kinds, one of those.
  */
-export const foundingPicks = (beliefs: BeliefType[]): (BeliefKind | null)[] =>
-  [...beliefKinds, null].filter((kind) =>
-    beliefs.some((belief) => kindOf(belief) === kind)
-  );
+export const foundingPicks = (beliefs: BeliefType[]): (BeliefKind | null)[] => {
+  const kinds = beliefs.map(kindOf),
+    picks = (['founder', 'follower'] as BeliefKind[]).filter((kind) =>
+      kinds.includes(kind)
+    );
+
+  return picks.length === 0 && kinds.includes(null) ? [null] : picks;
+};
 
 /**
  * Whether `chosen` is a choice from `offered` that fills `picks`: as many beliefs of each kind as `picks` asks for, or
@@ -52,6 +57,8 @@ export const fillsPicks = (
   offered: BeliefType[],
   chosen: BeliefType[]
 ): boolean =>
+  // Something to choose where anything is asked for: a choice of nothing fills no pick.
+  (chosen.length > 0 || picks.length === 0) &&
   new Set(chosen).size === chosen.length &&
   chosen.every((belief) => offered.includes(belief)) &&
   [...new Set([...picks, ...chosen.map(kindOf)])].every(
@@ -59,7 +66,7 @@ export const fillsPicks = (
       chosen.filter((belief) => kindOf(belief) === kind).length ===
       Math.min(
         picks.filter((pick) => pick === kind).length,
-        offered.filter((belief) => kindOf(belief) === kind).length
+        [...new Set(offered)].filter((belief) => kindOf(belief) === kind).length
       )
   );
 

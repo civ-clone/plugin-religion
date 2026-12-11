@@ -26,8 +26,11 @@ export declare class ReligionEnhancementOffered extends MandatoryPlayerAction<En
     decline: (player: Player) => void
   );
   beliefs(): BeliefType[];
-  /** Enhances the religion with `beliefs`, if they fill the offer's picks: whether it was enhanced. */
-  choose(beliefs: BeliefType[]): boolean;
+  /**
+   * Enhances the religion with `beliefs`, if they fill the offer's picks: whether it was enhanced. A single belief, or
+   *  null, is a list of it, or of none.
+   */
+  choose(beliefs: BeliefType | BeliefType[] | null): boolean;
   /** Not now: the question is answered, and the unit is kept. */
   decline(): void;
   enhancerBeliefs(): BeliefType[];
@@ -36,7 +39,7 @@ export declare class ReligionEnhancementOffered extends MandatoryPlayerAction<En
   /** The offer's id, as a key of its own: see `FoundReligion#offer`. */
   offer(): string;
   picks(): BeliefKind[];
-  /** The religion it would enhance, by its class, as a key of its own. */
+  /** The founded religion it would enhance, as a key of its own. */
   religion(): FoundedReligion;
 }
 export default ReligionEnhancementOffered;

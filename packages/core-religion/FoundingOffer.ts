@@ -10,8 +10,8 @@ import { ReligionType } from './Religion';
 
 /**
  * What a player is offered to found: the religions they may choose from, at a cost, and the beliefs it may be founded
- *  with, one of each kind offered (`picks`), as Civilization V founds with a founder and a follower belief; none, where
- *  a game offers no religion beliefs, and one where they have no kind, as before beliefs had kinds. It is a `FoundReligion`'s value,
+ *  with, one of each kind offered (`picks`), as Civilization V founds with a founder and a follower belief; none,
+ *  where a game offers no religion beliefs, and one where they have no kind, as before beliefs had kinds. It is a `FoundReligion`'s value,
  *  and its id names that offer: the rules package keeps one for as long as the religions, the cost and the beliefs
  *  stay the same, and makes another when any changes, so a client holding an older offer can tell that it has gone.
  *  Never saved: an offer is made again from the game's state when the player's actions are next asked for.
