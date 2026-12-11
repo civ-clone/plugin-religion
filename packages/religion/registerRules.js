@@ -213,14 +213,14 @@ const register = (game) => {
     new Action_3.default('religion:player/action/religion-offered', new Criterion_1.default((player) => !state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => {
         const offer = state.offer(player);
         return [
-            new ReligionOffered_1.default(player, offer, (founder, religion, belief) => state.offer(founder) === offer &&
-                state.found(founder, religion, belief) !== null, (asked) => state.answered(asked, 'religion')),
+            new ReligionOffered_1.default(player, offer, (founder, religion, beliefs) => state.offer(founder) === offer &&
+                state.found(founder, religion, beliefs) !== null, (asked) => state.answered(asked, 'religion')),
         ];
     })), new Action_3.default('religion:player/action/found-religion', new Criterion_1.default((player) => state.asked(player, 'religion') && state.offerFor(player) !== null), new Effect_1.default((player) => {
         const offer = state.offer(player);
         return [
-            new FoundReligion_1.default(player, offer, (founder, religion, belief) => state.offer(founder) === offer &&
-                state.found(founder, religion, belief) !== null),
+            new FoundReligion_1.default(player, offer, (founder, religion, beliefs) => state.offer(founder) === offer &&
+                state.found(founder, religion, beliefs) !== null),
         ];
     })), 
     // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:

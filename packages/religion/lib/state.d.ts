@@ -132,14 +132,15 @@ export declare class ReligionState {
    */
   offerFor(player: Player): ReligionType | null;
   /**
-   * Founds `religion` for `player` with `belief`, if they still can and it's one they may choose (`religionsFor`): spends
-   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `belief` must
-   *  be one of them; where none are, none.
+   * Founds `religion` for `player` with `beliefs`, if they still can and it's one they may choose (`religionsFor`): spends
+   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `beliefs` must
+   *  be one of each kind left of them (`foundingPicks`); where none are, none. A single belief, or null, is a list of
+   *  it, or of none.
    */
   found(
     player: Player,
     religion: ReligionType,
-    belief: BeliefType | null
+    beliefs: BeliefType | BeliefType[] | null
   ): FoundedReligion | null;
 }
 export default ReligionState;

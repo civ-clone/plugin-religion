@@ -375,9 +375,9 @@ export const register = (game: Game): void => {
           new ReligionOffered(
             player,
             offer,
-            (founder, religion, belief) =>
+            (founder, religion, beliefs) =>
               state.offer(founder) === offer &&
-              state.found(founder, religion, belief) !== null,
+              state.found(founder, religion, beliefs) !== null,
             (asked) => state.answered(asked, 'religion')
           ),
         ];
@@ -396,9 +396,9 @@ export const register = (game: Game): void => {
           new FoundReligion(
             player,
             offer,
-            (founder, religion, belief) =>
+            (founder, religion, beliefs) =>
               state.offer(founder) === offer &&
-              state.found(founder, religion, belief) !== null
+              state.found(founder, religion, beliefs) !== null
           ),
         ];
       })

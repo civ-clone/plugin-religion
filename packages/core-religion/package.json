@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/core-religion",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Religion's shared concepts for civ-clone: religions, who founded them, their pressure on cities and who follows them, and the actions that found and spread them. No numbers: a rules package brings those.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",

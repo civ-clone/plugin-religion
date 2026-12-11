@@ -1,4 +1,4 @@
-import { BeliefType } from './Belief';
+import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -22,15 +22,25 @@ export declare class FoundReligion extends PlayerAction<FoundingOffer> {
     found: (
       player: Player,
       religion: ReligionType,
-      belief: BeliefType | null
+      beliefs: BeliefType[]
     ) => boolean
   );
   beliefs(): BeliefType[];
   /**
-   * Founds `religion`, one of those offered, with `belief`, if it's offered, or with none where none are: whether it was
-   *  founded. Where beliefs are offered, one must be chosen. With no religion named, the first offered.
+   * Founds `religion`, one of those offered, with `beliefs`, one of each kind offered (`picks`), or with none where none
+   *  are: whether it was founded. A single belief, or null, is taken as a list of it, or of none, as a choice was made
+   *  before beliefs had kinds. With no religion named, the first offered.
    */
-  choose(belief: BeliefType | null, religion?: ReligionType): boolean;
+  choose(
+    beliefs: BeliefType | BeliefType[] | null,
+    religion?: ReligionType
+  ): boolean;
+  /** The founder beliefs offered, as a key of their own, for a client to show apart. */
+  founderBeliefs(): BeliefType[];
+  /** The follower beliefs offered, as a key of their own. */
+  followerBeliefs(): BeliefType[];
+  /** The kinds of belief chosen, one of each. */
+  picks(): (BeliefKind | null)[];
   /**
    * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
    *  to a page only as a reference, which it can't follow to an offer made since it was last sent the whole player,

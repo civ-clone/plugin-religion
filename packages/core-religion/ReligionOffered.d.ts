@@ -1,11 +1,11 @@
-import { BeliefType } from './Belief';
+import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
 import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
 import Player from '@civ-clone/core-player/Player';
 import { ReligionType } from './Religion';
 /**
  * The first time a player can found a religion, a question they must answer before their turn ends: found one (`choose`,
- *  with one of the offered religions and one of the offered beliefs, or none where none are), or not now (`decline`), after which it stands as a
+ *  with one of the offered religions and one of the offered beliefs of each kind, or none where none are), or not now (`decline`), after which it stands as a
  *  `FoundReligion` they can take later. What founding costs and does, and what declining keeps, are the rules
  *  package's, handed in as `found` and `decline`.
  *
@@ -21,16 +21,26 @@ export declare class ReligionOffered extends MandatoryPlayerAction<FoundingOffer
     found: (
       player: Player,
       religion: ReligionType,
-      belief: BeliefType | null
+      beliefs: BeliefType[]
     ) => boolean,
     decline: (player: Player) => void
   );
   beliefs(): BeliefType[];
   /**
-   * Founds `religion`, one of those offered, with `belief`, if it's offered, or with none where none are: whether it was
-   *  founded. Where beliefs are offered, one must be chosen. With no religion named, the first offered.
+   * Founds `religion`, one of those offered, with `beliefs`, one of each kind offered (`picks`), or with none where none
+   *  are: whether it was founded. A single belief, or null, is taken as a list of it, or of none, as a choice was made
+   *  before beliefs had kinds. With no religion named, the first offered.
    */
-  choose(belief: BeliefType | null, religion?: ReligionType): boolean;
+  choose(
+    beliefs: BeliefType | BeliefType[] | null,
+    religion?: ReligionType
+  ): boolean;
+  /** The founder beliefs offered, as a key of their own, for a client to show apart. */
+  founderBeliefs(): BeliefType[];
+  /** The follower beliefs offered, as a key of their own. */
+  followerBeliefs(): BeliefType[];
+  /** The kinds of belief chosen, one of each. */
+  picks(): (BeliefKind | null)[];
   cost(): number;
   /** Not now: the question is answered, and the offer stands for later. */
   decline(): void;

@@ -4,4 +4,35 @@
  */
 export declare class Belief {}
 export type BeliefType = typeof Belief;
+/**
+ * A religion's belief that benefits its founder alone, one of which a religion is founded with. A kind, as Civilization
+ *  V has them: never registered or saved itself, as its beliefs are named by their own classes.
+ */
+export declare class FounderBelief extends Belief {}
+/** A religion's belief that benefits each city following it, one chosen when it's founded and one when enhanced. */
+export declare class FollowerBelief extends Belief {}
+/** A religion's belief that benefits it as a whole, chosen when it's enhanced. */
+export declare class EnhancerBelief extends Belief {}
+/** The kinds of a religion's beliefs, in the order a religion takes them. */
+export type BeliefKind = 'founder' | 'follower' | 'enhancer';
+export declare const beliefKinds: BeliefKind[];
+/** The kind of `belief`, or null for one of none, as a religion's beliefs were before they had kinds. */
+export declare const kindOf: (belief: BeliefType) => BeliefKind | null;
+/**
+ * What a religion founded with a choice of `beliefs` takes of them: one of each kind they hold, in the order a religion
+ *  takes them, then one of no kind, as beliefs were chosen before they had kinds.
+ */
+export declare const foundingPicks: (
+  beliefs: BeliefType[]
+) => (BeliefKind | null)[];
+/**
+ * Whether `chosen` is a choice from `offered` that fills `picks`: as many beliefs of each kind as `picks` asks for, or
+ *  as many as `offered` holds of that kind if fewer, each offered and none twice, and nothing else. A pick of no kind
+ *  (null) takes a belief of no kind.
+ */
+export declare const fillsPicks: (
+  picks: (BeliefKind | null)[],
+  offered: BeliefType[],
+  chosen: BeliefType[]
+) => boolean;
 export default Belief;
