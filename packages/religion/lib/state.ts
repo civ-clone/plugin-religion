@@ -561,7 +561,10 @@ export class ReligionState {
       missionaryCost = this.missionaryFaithCost(player);
 
     // The cheap check first: with too little faith for anything, nothing is worked out.
-    if (faith < Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH)) {
+    if (
+      faith <
+      Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH, GATHERING_HALL_COST)
+    ) {
       return [];
     }
 

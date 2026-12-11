@@ -71,9 +71,11 @@ import {
   OpenDoorsBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import GatheringHall from '../GatheringHall';
+import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import {
   GATHERING_HALL_COST,
   GATHERING_HALL_FAITH,
+  GATHERING_HALL_SHIELDS,
   OPEN_DOORS_CATHEDRAL_FAITH,
   OPEN_DOORS_TEMPLE_FAITH,
 } from '../numbers';
@@ -958,6 +960,20 @@ describe('the beliefs that change what a city makes', (): void => {
       const [hall] = state.purchasesIn(theirs),
         faith = cityYield(Faith, theirs);
 
+      // Offered to them, though they founded nothing.
+      expect(
+        other
+          .actions()
+          .some(
+            (action) =>
+              action instanceof BuyWithFaith && action.purchase() === hall
+          )
+      ).to.equal(true);
+      // And worth its shields, should they sell it.
+      expect(
+        new BuildItem(GatheringHall, theirs, game.rules).cost().value()
+      ).to.equal(GATHERING_HALL_SHIELDS);
+
       expect(hall?.item()).to.equal(GatheringHall);
       expect(hall?.cost()).to.equal(GATHERING_HALL_COST);
       expect(state.buy(other, hall!)).to.be.instanceOf(GatheringHall);
@@ -966,6 +982,31 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(reduceYield(theirs.yields(), GatheringHallContent)).to.equal(-1);
       // One a city.
       expect(state.purchasesIn(theirs)).to.eql([]);
+    });
+
+    it('should calm no citizen where none is unhappy, and offer no hall to a city following no religion holding it', async (): Promise<void> => {
+      const { addCity, city, game, holds, other, state, world } = await setUp(),
+        theirs = addCity(world.get(4, 4), other);
+
+      game.rules.register(
+        new CityImprovementCreated(
+          new Effect((improvement: CityImprovement): void =>
+            game.cityImprovements.register(improvement)
+          )
+        )
+      );
+      state.store(other).add(1000);
+      holds(GatheringHallsBelief);
+
+      expect(state.purchasesIn(theirs)).to.eql([]);
+
+      GatheringHall.build(city, game.rules);
+
+      expect(
+        city
+          .yields()
+          .some((cityYield) => cityYield instanceof GatheringHallContent)
+      ).to.equal(false);
     });
   });
 });

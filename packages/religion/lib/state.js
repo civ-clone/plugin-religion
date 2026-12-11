@@ -383,7 +383,8 @@ class ReligionState {
         }
         const player = city.player(), faith = this.store(player).value(), missionaryCost = this.missionaryFaithCost(player);
         // The cheap check first: with too little faith for anything, nothing is worked out.
-        if (faith < Math.min(missionaryCost, numbers_2.OPEN_DOORS_TEMPLE_FAITH)) {
+        if (faith <
+            Math.min(missionaryCost, numbers_2.OPEN_DOORS_TEMPLE_FAITH, numbers_2.GATHERING_HALL_COST)) {
             return [];
         }
         const follows = this.majority(city), offers = [];

@@ -170,6 +170,8 @@ export declare const OPEN_DOORS_CATHEDRAL_FAITH = 140;
 /** Gathering Halls: the faith a Gathering Hall costs, which only faith buys, and the faith it gathers a turn. */
 export declare const GATHERING_HALL_COST = 100;
 export declare const GATHERING_HALL_FAITH = 2;
+/** What a Gathering Hall costs in shields, which no city builds it for: what it sells for, as a Temple's does. */
+export declare const GATHERING_HALL_SHIELDS = 60;
 /** Kindred Fires: the size from which a city has an unhappy citizen content. */
 export declare const KINDRED_FIRES_SIZE = 6;
 /** Watch Stones and Guardian Vows: how much stronger, in percent, units defending the cities they help are. */
