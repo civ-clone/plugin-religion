@@ -27,6 +27,8 @@ import { wonderBuiltRules } from '@civ-clone/base-wonder/lib/lifecycleRules';
 
 class Plains extends Terrain {}
 
+class OtherReligion extends Religion {}
+
 class TestReligion extends Religion {}
 
 // A world of plains, for real cities to stand on and real units to be made on.
@@ -88,7 +90,24 @@ const setUp = async () => {
 
   founded.register(new FoundedReligion(TestReligion, player, city, 1, founded));
 
-  return { city, cityBuild, game, made, otherBuild, player };
+  return { city, cityBuild, founded, game, made, otherBuild, player };
+};
+
+// As `setUp`, with the second city the holy city of a religion too, so Borobudur is offered there until it's built.
+const setUpTwoHolyCities = async () => {
+  const context = await setUp();
+
+  context.founded.register(
+    new FoundedReligion(
+      OtherReligion,
+      new Player(context.game.rules),
+      context.otherBuild.city(),
+      1,
+      context.founded
+    )
+  );
+
+  return context;
 };
 
 // Whether `cityBuild` is offered `WonderType`.
@@ -111,13 +130,12 @@ describe('religious Wonders, with the sets’ Wonder rules', (): void => {
     ] as [typeof Wonder, typeof Missionary, number][]
   ).forEach(([WonderType, UnitType, count]) =>
     it(`${WonderType.name} should be built once in the world, and make its units in its city, once`, async (): Promise<void> => {
-      const { city, cityBuild, game, made, otherBuild, player } = await setUp();
+      // Both cities holy cities, so each is offered Borobudur until it's built.
+      const { city, cityBuild, game, made, otherBuild, player } =
+        await setUpTwoHolyCities();
 
       expect(offered(cityBuild, WonderType)).to.equal(true);
-      // Borobudur only in the holy city.
-      expect(offered(otherBuild, WonderType)).to.equal(
-        WonderType !== Borobudur
-      );
+      expect(offered(otherBuild, WonderType)).to.equal(true);
 
       const built = complete(cityBuild, WonderType);
 

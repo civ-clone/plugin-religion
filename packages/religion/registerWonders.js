@@ -75,7 +75,7 @@ const registerWonders = (game, state) => {
         .getBy('player', city.player())
         .some((research) => research.completed(target)), 
     // Whether `city` meets `target`: is a holy city, for `holyCity`, or its player has discovered the advance.
-    holds = (city, target) => target === exports.holyCity
+    holds = (city, target) => target instanceof Requirement_1.Condition && target.id === exports.holyCity.id
         ? state
             .founded()
             .entries()
