@@ -139,8 +139,9 @@ export class FoundReligionAction extends Action {
                 .join('')}</dl>`
         }</div>`
       ),
-      // The religion chosen when a button is pressed. Read it before the window closes: closing empties the window,
-      //  and with it the choice, so a later read finds none and falls back to the first religion.
+      // The religion chosen when a button is pressed. Read it before the window closes: the modern chrome's fade-out
+      //  copies the window, radios and all, and the copy's checked radio joins this one's group and unchecks it, so a
+      //  later read finds none and falls back to the first religion.
       chosen = (): string =>
         body.querySelector<HTMLInputElement>(`input[name="${group}"]:checked`)
           ?.value ??
