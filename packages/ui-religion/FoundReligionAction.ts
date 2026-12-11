@@ -139,7 +139,9 @@ export class FoundReligionAction extends Action {
                 .join('')}</dl>`
         }</div>`
       ),
-      // The religion chosen when a button is pressed.
+      // The religion chosen when a button is pressed. Read it before the window closes: the modern chrome's fade-out
+      //  copies the window, radios and all, and the copy's checked radio joins this one's group and unchecks it, so a
+      //  later read finds none and falls back to the first religion.
       chosen = (): string =>
         body.querySelector<HTMLInputElement>(`input[name="${group}"]:checked`)
           ?.value ??
@@ -152,8 +154,10 @@ export class FoundReligionAction extends Action {
               primary: {
                 label: t('Actions.FoundReligion.confirm'),
                 action: (window: { close(): void }) => {
+                  const religion = chosen();
+
                   window.close();
-                  this.#found(chosen(), null);
+                  this.#found(religion, null);
                 },
               },
             }
@@ -164,8 +168,10 @@ export class FoundReligionAction extends Action {
                   label: beliefName(belief),
                   variant: 'secondary' as const,
                   action: (window: { close(): void }) => {
+                    const religion = chosen();
+
                     window.close();
-                    this.#found(chosen(), belief);
+                    this.#found(religion, belief);
                   },
                 },
               ])
