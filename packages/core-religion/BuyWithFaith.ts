@@ -5,9 +5,9 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
 
 /**
  * A standing offer to buy an item in a city with the player's faith, which the player takes when they choose (`buy`).
- *  What buying costs and does is the rules package's, handed in as `buy`. Its value is the city, which a client
- *  already holds, so a client names the offer by the city with the item and the cost it was shown, which must match
- *  `item` and `cost`.
+ *  What buying costs and does is the rules package's, handed in as `buy`. Its value is the city, which a client already
+ *  holds. A city may be offered several, so each is named by its purchase's id as well (`offer`), which a client sends
+ *  back with the city's.
  */
 export class BuyWithFaith extends PlayerAction<City> {
   static readonly transient = ['_buy', '_purchase'];
@@ -25,7 +25,7 @@ export class BuyWithFaith extends PlayerAction<City> {
     this._buy = buy;
     this._purchase = purchase;
 
-    this.addKey('cost', 'item');
+    this.addKey('cost', 'item', 'offer');
   }
 
   /** Buys it: whether it was bought. */
@@ -43,6 +43,11 @@ export class BuyWithFaith extends PlayerAction<City> {
 
   item() {
     return this._purchase.item();
+  }
+
+  /** The id of the purchase it takes, which names it among the city's offers. */
+  offer(): string {
+    return this._purchase.id();
   }
 
   perform(): void {

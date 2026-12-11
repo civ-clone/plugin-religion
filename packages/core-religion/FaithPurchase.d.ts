@@ -1,17 +1,18 @@
 import City from '@civ-clone/core-city/City';
 import { DataObject } from '@civ-clone/core-data-object/DataObject';
-import Unit from '@civ-clone/core-unit/Unit';
+import { IBuildable } from '@civ-clone/core-city-build/Buildable';
 /**
- * What a city is offered to buy with its player's faith: an item (a unit), at a cost, which a `BuyWithFaith` takes.
- *  The rules package keeps one for as long as the item and the cost stay the same. Never saved.
+ * What a city is offered to buy with its player's faith: an item (a unit or a building), at a cost, which a
+ *  `BuyWithFaith` takes. A city may be offered several. The rules package keeps each for as long as its item and cost
+ *  stay the same, so a client names one by its id. Never saved.
  */
 export declare class FaithPurchase extends DataObject {
   private _city;
   private _cost;
   private _item;
-  constructor(city: City, item: typeof Unit, cost: number);
+  constructor(city: City, item: IBuildable, cost: number);
   city(): City;
   cost(): number;
-  item(): typeof Unit;
+  item(): IBuildable;
 }
 export default FaithPurchase;

@@ -191,10 +191,24 @@ contribute('@civ-clone/ui-religion', {
   actionHandlers: [
     [
       BuyWithFaith,
-      async (ctx, action, playerAction: BuyWithFaith): Promise<boolean> => {
-        // Only the offer the page was shown: the same item, at the same cost.
+      async (ctx, action, found: BuyWithFaith): Promise<boolean> => {
+        // The offer the page was shown, by its id among the city's (the first of the city's is what was found by the
+        //  city's id): the same item, at the same cost.
+        const playerAction =
+          found.offer() === action.offer
+            ? found
+            : ctx
+                .player()
+                .actions()
+                .find(
+                  (candidate): candidate is BuyWithFaith =>
+                    candidate instanceof BuyWithFaith &&
+                    candidate.offer() === action.offer
+                ) ?? null;
+
         if (
-          action.item !== typeNameOf(playerAction.item()) ||
+          playerAction === null ||
+          action.item !== typeNameOf(playerAction.item() as never) ||
           action.cost !== playerAction.cost() ||
           !playerAction.buy()
         ) {
@@ -204,12 +218,15 @@ contribute('@civ-clone/ui-religion', {
             )} for ${String(action.cost)}`
           );
 
+          // The city's offers as they stand now, so the page doesn't keep one that has gone.
+          ctx.patches.cities();
+
           return false;
         }
 
-        // The player's faith, and the city, whose offer has changed: the unit itself is sent as any unit made is.
+        // The player's faith, and their cities, whose offers the faith spent changes: a unit made is sent as any is.
         ctx.patches.player();
-        ctx.patches.city(playerAction.city());
+        ctx.patches.cities();
 
         return false;
       },
@@ -235,7 +252,7 @@ contribute('@civ-clone/ui-religion', {
     },
   },
   // What a city could buy with its player's faith is that player's own: a Diplomat investigating it isn't told.
-  ownerOnly: { City: ['faithPurchase'] },
+  ownerOnly: { City: ['faithPurchases'] },
   civilopedia: () => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
     { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },

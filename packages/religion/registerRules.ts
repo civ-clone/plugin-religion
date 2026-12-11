@@ -109,6 +109,7 @@ import {
 import {
   ConvertOfferingsBelief,
   DeepRootsBelief,
+  OpenDoorsBelief,
   FirstMissionBelief,
   ScholarsExchangeBelief,
   ShiningSeatBelief,
@@ -377,12 +378,14 @@ export const register = (game: Game): void => {
       ])
     ),
 
-    // Buying with faith: a Missionary, offered in each city following the religion the player founded, while they have
-    //  the faith.
+    // Buying with faith: a Missionary, offered in each city following the religion the player founded, and a Temple, then a
+    //  Cathedral, in any of their cities following a religion holding Open Doors, while they have the faith.
     new PlayerActionRule(
       'religion:player/action/buy-with-faith',
       new Criterion(
-        (player: Player): boolean => state.founded().byFounder(player) !== null
+        (player: Player): boolean =>
+          state.founded().byFounder(player) !== null ||
+          state.heldBeliefs().isHeld(OpenDoorsBelief)
       ),
       new Effect((player: Player): PlayerAction[] =>
         state

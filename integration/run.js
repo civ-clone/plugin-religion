@@ -194,10 +194,12 @@ const checks = [
   [
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
-      religion.bought.length > 0,
-      religion.bought.every((player) =>
-        religion.founded.some(({ founder }) => founder === player)
-      ),
+      religion.bought.some(({ item }) => item === 'Missionary'),
+      religion.bought
+        .filter(({ item }) => item === 'Missionary')
+        .every(({ player }) =>
+          religion.founded.some(({ founder }) => founder === player)
+        ),
     ],
     [true, true],
   ],
@@ -506,6 +508,11 @@ const checks = [
       enhanced: true,
       prophetUsed: true,
     },
+  ],
+  [
+    'the page is sent what each city can buy with faith, each by its id, and the person buys a Missionary by it',
+    asPerson.purchase,
+    { sent: true, spent: true, made: true },
   ],
   [
     "each question is sent with its offer's id under its own key, the offer standing now, which the page sends back",

@@ -27,16 +27,19 @@ export declare const unitSpreads: (
   unit: Missionary,
   game?: Game
 ) => UnitSpreads | null;
-/** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
- *  back with the city's id to buy it. */
-export type CityFaithPurchase = {
+/**
+ * One thing a city can buy with its player's faith now: the item by its class's name, the cost, and the offer's id,
+ *  which the client sends back with the city's id to buy it.
+ */
+export type CityFaithPurchaseOffer = {
+  id: string;
   item: string;
   cost: number;
 };
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 export declare const cityReligion: (city: City, game?: Game) => CityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase`, or null; how many times each Missionary and Great Prophet can still spread its religion,
+ *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
  *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
 export declare const register: (

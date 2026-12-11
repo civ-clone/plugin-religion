@@ -225,9 +225,10 @@ const register = (game) => {
         state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
         new FoundPantheon_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null),
     ])), 
-    // Buying with faith: a Missionary, offered in each city following the religion the player founded, while they have
-    //  the faith.
-    new Action_3.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null), new Effect_1.default((player) => state
+    // Buying with faith: a Missionary, offered in each city following the religion the player founded, and a Temple, then a
+    //  Cathedral, in any of their cities following a religion holding Open Doors, while they have the faith.
+    new Action_3.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null ||
+        state.heldBeliefs().isHeld(Beliefs_3.OpenDoorsBelief)), new Effect_1.default((player) => state
         .purchases(player)
         .map((purchase) => new BuyWithFaith_1.default(player, purchase, (buyer, bought) => state.buy(buyer, bought) !== null)))), 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none, with every

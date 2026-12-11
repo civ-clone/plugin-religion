@@ -164,6 +164,9 @@ export declare const WATCHFUL_ELDERS_PERCENT = 25;
  *  and Fundamentalism (3500) and the Wonders (4000).
  */
 export declare const CONTENT_PRIORITY = 3100;
+/** Open Doors: the faith a city following the religion pays for its Temple, and then for its Cathedral. */
+export declare const OPEN_DOORS_TEMPLE_FAITH = 80;
+export declare const OPEN_DOORS_CATHEDRAL_FAITH = 140;
 /** Kindred Fires: the size from which a city has an unhappy citizen content. */
 export declare const KINDRED_FIRES_SIZE = 6;
 /** Watch Stones and Guardian Vows: how much stronger, in percent, units defending the cities they help are. */

@@ -26,7 +26,7 @@ import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
 import Shrine from '@civ-clone/religion/Shrine';
 
 // Each purchase with faith that went through, by its player: the page's and the computer players' alike.
-const bought: string[] = [],
+const bought: { player: string; item: string }[] = [],
   buy = ReligionState.prototype.buy;
 
 ReligionState.prototype.buy = function (
@@ -36,7 +36,10 @@ ReligionState.prototype.buy = function (
   const unit = buy.apply(this, args);
 
   if (unit !== null) {
-    bought.push(String(args[0].id()));
+    bought.push({
+      player: String(args[0].id()),
+      item: typeNameOf(args[1].item() as never),
+    });
   }
 
   return unit;
@@ -1061,7 +1064,80 @@ const page = async (): Promise<void> => {
     };
   })();
 
+  // Buying with faith from the page: the holy city's offers, as the page is sent them, each by its id, and the
+  //  Missionary bought by the id the page sends back.
+  const purchase = await (async () => {
+    if (personFounded === null) {
+      return null;
+    }
+
+    const holyCity = personFounded.holyCity();
+
+    // A purchase that can't go through, as the page could send one that has gone: refused, it sends the page the
+    //  player's cities with what each can buy now.
+    state.store(person).add(1000);
+
+    const before = sent.length;
+
+    await act({
+      name: 'BuyWithFaith',
+      id: holyCity.id(),
+      offer: 'gone',
+      item: 'Missionary',
+      cost: 0,
+    });
+
+    let offers: any[] | null = null;
+
+    sent
+      .slice(before)
+      .filter(({ channel }) => channel === 'gameDataPatch')
+      .forEach(({ data }) =>
+        JSON.stringify(data, function (this: any, key, value) {
+          if (
+            key === 'faithPurchases' &&
+            Array.isArray(value) &&
+            this?.id === holyCity.id()
+          ) {
+            offers = value;
+          }
+
+          return value;
+        })
+      );
+
+    const missionary = (offers ?? []).find(
+        (offer: any) => offer.item === 'Missionary'
+      ),
+      faith = state.store(person).value(),
+      units = defaultGame.units.getByPlayer(person);
+
+    if (missionary !== undefined) {
+      await act({
+        name: 'BuyWithFaith',
+        id: holyCity.id(),
+        offer: missionary.id,
+        item: missionary.item,
+        cost: missionary.cost,
+      });
+    }
+
+    const made = defaultGame.units
+      .getByPlayer(person)
+      .filter((unit: any) => !units.includes(unit));
+
+    return {
+      sent: missionary !== undefined,
+      spent: faith - state.store(person).value() === missionary?.cost,
+      made:
+        made.length === 1 &&
+        made[0]!.constructor.name === 'Missionary' &&
+        made[0]!.tile() === holyCity.tile(),
+    };
+  })();
+
   report({
+    purchase,
     enhancement,
     religionReport:
       religionReportSent === null
