@@ -6,8 +6,8 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 
 /**
- * A computer player asked whether to found a pantheon or a religion founds it, on the first belief offered, as
- *  `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now. Either way the
+ * A computer player asked whether to found a pantheon or a religion founds it, on the first belief offered, and the
+ *  first religion, as `FoundPantheonNow` and `FoundReligionNow` do before each turn; or, if it can't, says not now. Either way the
  *  question is answered: a computer player's turn ends at the first one no strategy answers.
  */
 export class AnswerFoundingQuestion extends Strategy {
@@ -37,9 +37,10 @@ export class AnswerFoundingQuestion extends Strategy {
     }
 
     if (action instanceof ReligionOffered) {
-      const [belief = null] = action.beliefs();
+      const [belief = null] = action.beliefs(),
+        [religion] = action.religions();
 
-      if (!action.choose(belief)) {
+      if (religion === undefined || !action.choose(belief, religion)) {
         action.decline();
       }
 

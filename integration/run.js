@@ -479,6 +479,11 @@ const checks = [
     true,
   ],
   [
+    'a person chooses which religion to found, from every one not yet founded, and one already founded is refused',
+    asPerson.religionChoice,
+    { offered: true, many: true, refusedFounded: true, founded: true },
+  ],
+  [
     "each question is sent with its offer's id under its own key, the offer standing now, which the page sends back",
     asPerson.offerKeys,
     [true, true],

@@ -21,8 +21,8 @@ import { setAlsoMet, setSeenCityMeets } from '@civ-clone/religion/lib/report';
 import { hasEmbassy } from '@civ-clone/base-diplomacy/lib/embassy';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 
-// A founding the page asked for and this refused, told to that player, rather than nothing happening: a belief the
-//  offer doesn't hold, or faith they no longer have. The page is sent the player again, with what they're offered now.
+// A founding the page asked for and this refused, told to that player, rather than nothing happening: a religion or a
+//  belief the offer doesn't hold, or faith they no longer have. The page is sent the player again, with what they're offered now.
 //  One for an offer that has gone since the page was sent it is refused by the renderer before it gets here, as any
 //  player action is that no longer stands.
 const NOT_FOUNDED = 'religion:not-founded';
@@ -53,7 +53,7 @@ const refuse = (
 //  answered not now (`decline`) instead.
 const foundReligion = async (
   ctx: ActionContext,
-  action: { chosen?: unknown; decline?: unknown },
+  action: { chosen?: unknown; decline?: unknown; religion?: unknown },
   playerAction: FoundReligion | ReligionOffered
 ): Promise<boolean> => {
   // Not now, which only the question can be: a standing offer just stands.
@@ -67,16 +67,26 @@ const foundReligion = async (
   }
 
   // The belief chosen, by its class's name, where beliefs are offered: only one the offer holds.
-  const chosen =
-    typeof action.chosen === 'string'
-      ? playerAction.value().named(action.chosen)
-      : null;
+  const offer = playerAction.value(),
+    chosen =
+      typeof action.chosen === 'string' ? offer.named(action.chosen) : null,
+    // And the religion, by its class's name: only one the offer holds. A page from before players chose sends none,
+    //  and founds the first, as it said it would.
+    religion =
+      typeof action.religion === 'string'
+        ? offer.religionNamed(action.religion)
+        : offer.religion();
 
   if (
     (typeof action.chosen === 'string' && chosen === null) ||
-    !playerAction.choose(chosen)
+    religion === null ||
+    !playerAction.choose(chosen, religion)
   ) {
-    console.warn(`religion not founded with: ${String(action.chosen)}`);
+    console.warn(
+      `religion not founded: ${String(action.religion)} with ${String(
+        action.chosen
+      )}`
+    );
 
     return refuse(ctx, 'religion');
   }

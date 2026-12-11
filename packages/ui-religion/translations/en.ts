@@ -92,10 +92,11 @@ i18next.addResources('en', 'default', {
   'Actions.ReligionOffered.title': 'Found a religion',
   'Actions.ReligionOffered.later': 'Not now',
   'Actions.FoundReligion.body':
-    'Spend {{cost}} faith to found {{religion}}? Your first city becomes its holy city.',
+    'Spend {{cost}} faith to found a religion of your choice. Your first city becomes its holy city.',
+  'Actions.FoundReligion.religion': 'Choose the religion:',
   'Actions.FoundReligion.confirm': 'Found it',
   'Actions.FoundReligion.choose':
-    'Found {{religion}} for {{cost}} faith, with the belief it holds, which no other religion can hold. Choose it:',
+    'Then choose the belief it holds, which no other religion can hold:',
   'Belief.name.Devotion': 'Devotion',
   'Belief.text.Devotion':
     'Each city following the religion gathers 1 more faith a turn.',
@@ -115,7 +116,7 @@ i18next.addResources('en', 'default', {
     'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
-    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion: 150 for the first in the world, and 100 more for each after it.',
+    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.',
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon':
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",

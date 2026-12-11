@@ -7,8 +7,8 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
 
 - **Faith,** a yield its religious buildings and the cities following a religion produce, gathered into each player's
   store;
-- **founding:** a player with enough faith founds one of the world's religions, which converts their first city, its
-  holy city;
+- **founding:** a player with enough faith founds the one of the world's religions not yet founded that they choose,
+  and it converts their first city, its holy city;
 - **spreading:** each turn, every city following a religion presses it on the cities near it, and a holy city presses
   harder, while part of that pressure fades. A city follows the religion its citizens mostly follow;
 - **the Missionary,** a unit its player can build once they have founded a religion. It spreads that religion to a

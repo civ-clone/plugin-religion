@@ -495,16 +495,28 @@ describe('ReligionState', (): void => {
       expect(state.majority(holyCity)).to.equal(founded);
     });
 
-    it('should refuse no belief while beliefs are left, a belief not offered, and another religion than offered', (): void => {
+    it('should found any religion not yet founded, not only the first', (): void => {
       const { game, other, state } = founding();
 
-      // Unfounded, but not the one offered, which is the first unfounded.
       game.extension(religions).register(ThirdReligion);
 
+      expect(state.religionsFor(other)).to.eql([OtherReligion, ThirdReligion]);
       expect(state.offerFor(other)).to.equal(OtherReligion);
+
+      const founded = state.found(other, ThirdReligion, Devotion)!;
+
+      expect(founded.religion()).to.equal(ThirdReligion);
+      expect(state.founded().byReligion(OtherReligion)).to.equal(null);
+    });
+
+    it('should refuse no belief while beliefs are left, a belief not offered, a religion founded and one the game hasn’t', (): void => {
+      const { other, state } = founding();
+
       expect(state.found(other, OtherReligion, null)).to.equal(null);
       expect(state.found(other, OtherReligion, Sanctuary)).to.equal(null);
+      // Founded already, by the first player.
       expect(state.found(other, TestReligion, Devotion)).to.equal(null);
+      // Not among the game's religions.
       expect(state.found(other, ThirdReligion, Devotion)).to.equal(null);
       expect(state.founded().byFounder(other)).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
@@ -538,6 +550,67 @@ describe('ReligionState', (): void => {
           .extension(heldBeliefsOf)
           .byReligion(state.founded().byFounder(other)!)
       ).to.eql([]);
+    });
+  });
+
+  describe('offer', (): void => {
+    // Four players holding a city, the first of whom founded TestReligion: room for two more religions, with three left
+    //  to found and two religion beliefs to found with.
+    const offering = () => {
+      const context = setUp(0),
+        { game, state } = context,
+        [other, third, fourth] = [
+          new Player(game.rules),
+          new Player(game.rules),
+          new Player(game.rules),
+        ];
+
+      [other, third, fourth].forEach((player) => {
+        const [city, growth] = cityOf(player);
+
+        game.cities.register(city);
+        game.cityGrowth.register(growth);
+        state.store(player).add(FIRST_FOUNDING_COST * 10);
+      });
+      game.players.register(context.player, other, third, fourth);
+      game
+        .extension(religions)
+        .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
+      game.extension(religionBeliefs).register(Devotion, Fervour);
+
+      return { ...context, other, third };
+    };
+
+    it('should offer every religion not yet founded, in the game’s order, at the cost, with the beliefs left', (): void => {
+      const { other, state } = offering(),
+        offer = state.offer(other)!;
+
+      expect(offer.religions()).to.eql([
+        OtherReligion,
+        ThirdReligion,
+        FourthReligion,
+      ]);
+      expect(offer.religion()).to.equal(OtherReligion);
+      expect(offer.religionNamed('FourthReligion')).to.equal(FourthReligion);
+      expect(offer.religionNamed('TestReligion')).to.equal(null);
+      expect(offer.cost()).to.equal(state.foundingCost());
+      expect(offer.beliefs()).to.eql([Devotion, Fervour]);
+    });
+
+    it('should keep the same offer while it stands, and make another once another player founds', (): void => {
+      const { other, state, third } = offering(),
+        offer = state.offer(other)!;
+
+      expect(state.offer(other)).to.equal(offer);
+      expect(state.found(third, ThirdReligion, Fervour)).not.to.equal(null);
+
+      const changed = state.offer(other)!;
+
+      expect(state.religionsLeft()).to.equal(1);
+      expect(changed).not.to.equal(offer);
+      expect(changed.religions()).to.eql([OtherReligion, FourthReligion]);
+      expect(changed.beliefs()).to.eql([Devotion]);
+      expect(state.offer(other)).to.equal(changed);
     });
   });
 

@@ -107,8 +107,8 @@ export declare class ReligionState {
   /** What founding the next religion costs. */
   foundingCost(): number;
   /**
-   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religion and cost
-   *  stay the same: a client tells an offer that has changed by its id.
+   * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and
+   *  beliefs stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
   /** How many religions the game can have: half its players holding a city, rounded up, and one more. */
@@ -121,13 +121,20 @@ export declare class ReligionState {
    */
   foundingRefusal(player: Player): FoundingRefusal | null;
   /**
-   * The religion `player` would found now, or null when they can't (`foundingRefusal`): one each, while there are
-   *  religions left, and none for the barbarians.
+   * The religions `player` may choose from to found now, in the order the game has them, or none when they can't
+   *  (`foundingRefusal`): every one not yet founded, one each, while the world has room for more, and none for the
+   *  barbarians.
+   */
+  religionsFor(player: Player): ReligionType[];
+  /**
+   * The first religion `player` may found now (`religionsFor`), which a computer player founds, or null when they
+   *  can't.
    */
   offerFor(player: Player): ReligionType | null;
   /**
-   * Founds `religion` for `player` with `belief`, if they still can: spends the faith, and converts their oldest city
-   *  standing, its holy city. Where religion beliefs are left, `belief` must be one of them; where none are, none.
+   * Founds `religion` for `player` with `belief`, if they still can and it's one they may choose (`religionsFor`): spends
+   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `belief` must
+   *  be one of them; where none are, none.
    */
   found(
     player: Player,
