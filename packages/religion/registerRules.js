@@ -344,15 +344,16 @@ const register = (game) => {
     //  walk into another player's city. The action is aimed at the city's tile, where it was offered, as a page asks
     //  for an order by the tile it is aimed at (`unit.actions(to)`); the Missionary stays where it stands.
     new Action_1.Action('religion:unit/action/spread-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from || to.isNeighbourOf(from)), new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Criterion_1.default((unit, to) => spreadableAt(unit, to) !== null), new Effect_1.default((unit, to, from) => new SpreadReligion_1.default(from, to, unit, cityAt(to), spreadableAt(unit, to), game.rules))), new Spread_1.default('religion:unit/spread/missionary', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit, city, religion) => {
+        var _a;
         const pressure = state.spreadPressure(unit, city, religion), followed = state.majority(city);
         // Scholars' Exchange: research for the founder, for spreading into a city following another religion.
         if (unit.player() === religion.founder() &&
             followed !== null &&
             followed !== religion &&
             state.holds(religion, Beliefs_3.ScholarsExchangeBelief)) {
-            game.playerResearch
-                .getByPlayer(religion.founder())
-                .add(new Research_1.default(numbers_2.SCHOLARS_EXCHANGE_RESEARCH, 'religion:ScholarsExchangeBelief'));
+            // Through `filter`, as `getByPlayer` throws for a player without research of their own.
+            (_a = game.playerResearch
+                .filter((research) => research.player() === religion.founder())[0]) === null || _a === void 0 ? void 0 : _a.add(new Research_1.default(numbers_2.SCHOLARS_EXCHANGE_RESEARCH, 'religion:ScholarsExchangeBelief'));
         }
         // What it spreads lasts: only the pressure of the cities near it fades.
         state.pressures().add(city, religion, pressure);
@@ -369,6 +370,7 @@ const register = (game) => {
     // Welcome Gifts and Convert Offerings: a city first following a religion, other than its holy city as it's founded,
     //  gives its founder gold and faith.
     new MajorityChanged_1.default('religion:city/majority-changed/converted', new Effect_1.default((city, before, now) => {
+        var _a;
         if (now === null ||
             now.holyCity() === city ||
             !game.extension(Converted_1.converted).convert(city, now)) {
@@ -376,9 +378,9 @@ const register = (game) => {
         }
         const founder = now.founder();
         if (state.holds(now, Beliefs_3.WelcomeGiftsBelief)) {
-            game.playerTreasuries
-                .getByPlayerAndType(founder, Gold_1.default)
-                .add(numbers_2.WELCOME_GIFTS_GOLD);
+            // Through `filter`, as `getByPlayerAndType` throws for a player without a treasury of gold.
+            (_a = game.playerTreasuries
+                .filter((treasury) => treasury.player() === founder && treasury.yield() === Gold_1.default)[0]) === null || _a === void 0 ? void 0 : _a.add(numbers_2.WELCOME_GIFTS_GOLD);
         }
         if (state.holds(now, Beliefs_3.ConvertOfferingsBelief)) {
             state.store(founder).add(numbers_2.CONVERT_OFFERINGS_FAITH);

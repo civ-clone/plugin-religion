@@ -220,7 +220,7 @@ export const RETOLD_TALES_SPREADS = 1;
 export const PROPHETS_CHORUS_SPREADS = 2;
 
 /** Deep Roots: the share of the religion's pressure on the cities following it that fades each turn, not PRESSURE_FADE. */
-export const DEEP_ROOTS_FADE = 0.05;
+export const DEEP_ROOTS_FADE = PRESSURE_FADE / 2;
 
 /** Shining Seat: how many times as hard the holy city presses it, not HOLY_CITY_MULTIPLIER. */
 export const SHINING_SEAT_MULTIPLIER = 7;

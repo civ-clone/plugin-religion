@@ -148,20 +148,6 @@ const count = async (): Promise<void> => {
     { default: Founded } = await import(
       '@civ-clone/core-religion/Rules/Founded'
     ),
-    { GREAT_PROPHET_SPREADS, MISSIONARY_SPREADS, WANDERING_TEACHERS_SPREADS } =
-      await import('@civ-clone/religion/numbers'),
-    // As many as its player may: one more with Wandering Teachers; a Great Prophet's own.
-    spreadsAllowed = (unit: any): number =>
-      unit.constructor.name === 'GreatProphet'
-        ? GREAT_PROPHET_SPREADS
-        : MISSIONARY_SPREADS +
-          (registry('core-religion:pantheons').some(
-            (pantheon) =>
-              pantheon.player() === unit.player() &&
-              typeNameOf(pantheon.belief()) === 'WanderingTeachersBelief'
-          )
-            ? WANDERING_TEACHERS_SPREADS
-            : 0),
     perform = SpreadReligion.prototype.perform,
     spreadsBy = new Map<unknown, number>();
 
@@ -242,6 +228,10 @@ const count = async (): Promise<void> => {
       religion
     );
 
+    // As many as its player may, worked out by the add-on before the spread: Wandering Teachers, Retold Tales, Prophets'
+    //  Chorus and what the rules add.
+    const allowed = stateOf(defaultGame)!.spreadsOf(this.unit());
+
     spreading = true;
 
     try {
@@ -264,8 +254,6 @@ const count = async (): Promise<void> => {
       used = (spreadsBy.get(unit) ?? 0) + 1;
 
     spreadsBy.set(unit, used);
-
-    const allowed = spreadsAllowed(unit);
 
     if (used > allowed || unit.destroyed() !== (used === allowed)) {
       counted.overspent++;

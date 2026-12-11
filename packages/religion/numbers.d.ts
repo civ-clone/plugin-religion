@@ -154,7 +154,7 @@ export declare const SCHOLARS_EXCHANGE_RESEARCH = 20;
 export declare const RETOLD_TALES_SPREADS = 1;
 export declare const PROPHETS_CHORUS_SPREADS = 2;
 /** Deep Roots: the share of the religion's pressure on the cities following it that fades each turn, not PRESSURE_FADE. */
-export declare const DEEP_ROOTS_FADE = 0.05;
+export declare const DEEP_ROOTS_FADE: number;
 /** Shining Seat: how many times as hard the holy city presses it, not HOLY_CITY_MULTIPLIER. */
 export declare const SHINING_SEAT_MULTIPLIER = 7;
 /** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */

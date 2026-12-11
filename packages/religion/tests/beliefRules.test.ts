@@ -404,20 +404,28 @@ describe('the beliefs that change what a city makes', (): void => {
 
   describe('the beliefs that act on events', (): void => {
     it('should give the founder gold and faith the first time a city follows the religion, not its holy city', async (): Promise<void> => {
-      const { addCity, follows, game, holds, player, state, world } =
+      const { addCity, city, follows, game, holds, player, state, world } =
           await setUp(),
         other = addCity(world.get(3, 3)),
         treasury = { value: 0 };
 
-      game.playerTreasuries.getByPlayerAndType = (() => ({
-        add: (value: number) => {
-          treasury.value += value;
+      game.playerTreasuries.filter = (() => [
+        {
+          add: (value: number) => {
+            treasury.value += value;
+          },
         },
-      })) as never;
+      ]) as never;
       holds(WelcomeGiftsBelief);
       holds(ConvertOfferingsBelief);
 
       const faith = state.store(player).value();
+
+      // The holy city following it gives nothing.
+      follows(city, 2);
+
+      expect(treasury.value).to.equal(0);
+      expect(state.store(player).value()).to.equal(faith);
 
       follows(other, 2);
 
@@ -426,12 +434,15 @@ describe('the beliefs that change what a city makes', (): void => {
         CONVERT_OFFERINGS_FAITH
       );
 
-      // Following another and back again isn't the first time.
+      // Following nothing and back again isn't the first time.
       state.pressures().forget(other);
       state.refresh(other);
       follows(other, 2);
 
       expect(treasury.value).to.equal(WELCOME_GIFTS_GOLD);
+      expect(state.store(player).value() - faith).to.equal(
+        CONVERT_OFFERINGS_FAITH
+      );
     });
 
     it('should let Missionaries and Great Prophets spread more times with Retold Tales and Prophets’ Chorus', async (): Promise<void> => {

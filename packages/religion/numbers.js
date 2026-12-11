@@ -170,7 +170,7 @@ exports.SCHOLARS_EXCHANGE_RESEARCH = 20;
 exports.RETOLD_TALES_SPREADS = 1;
 exports.PROPHETS_CHORUS_SPREADS = 2;
 /** Deep Roots: the share of the religion's pressure on the cities following it that fades each turn, not PRESSURE_FADE. */
-exports.DEEP_ROOTS_FADE = 0.05;
+exports.DEEP_ROOTS_FADE = exports.PRESSURE_FADE / 2;
 /** Shining Seat: how many times as hard the holy city presses it, not HOLY_CITY_MULTIPLIER. */
 exports.SHINING_SEAT_MULTIPLIER = 7;
 /** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */

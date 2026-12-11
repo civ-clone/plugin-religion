@@ -709,9 +709,10 @@ export const register = (game: Game): void => {
           followed !== religion &&
           state.holds(religion, ScholarsExchangeBelief)
         ) {
+          // Through `filter`, as `getByPlayer` throws for a player without research of their own.
           game.playerResearch
-            .getByPlayer(religion.founder())
-            .add(
+            .filter((research) => research.player() === religion.founder())[0]
+            ?.add(
               new Research(
                 SCHOLARS_EXCHANGE_RESEARCH,
                 'religion:ScholarsExchangeBelief'
@@ -758,9 +759,13 @@ export const register = (game: Game): void => {
           const founder = now.founder();
 
           if (state.holds(now, WelcomeGiftsBelief)) {
+            // Through `filter`, as `getByPlayerAndType` throws for a player without a treasury of gold.
             game.playerTreasuries
-              .getByPlayerAndType(founder, Gold)
-              .add(WELCOME_GIFTS_GOLD);
+              .filter(
+                (treasury) =>
+                  treasury.player() === founder && treasury.yield() === Gold
+              )[0]
+              ?.add(WELCOME_GIFTS_GOLD);
           }
 
           if (state.holds(now, ConvertOfferingsBelief)) {
