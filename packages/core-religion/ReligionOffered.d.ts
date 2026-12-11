@@ -1,6 +1,7 @@
 import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
 import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import { ReligionType } from './Religion';
 /**
@@ -9,10 +10,12 @@ import { ReligionType } from './Religion';
  *  `FoundReligion` they can take later. What founding costs and does, and what declining keeps, are the rules
  *  package's, handed in as `found` and `decline`.
  *
- * Its value is the offer, as a `FoundReligion`'s is, and `offer` its id, which a client sends back to answer it.
+ * Its value is the offer's id (`OfferId`), as a `FoundReligion`'s is, and `offer` that id too, which a client sends
+ *  back to answer it. The offer itself is `offered()`.
  */
-export declare class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
+export declare class ReligionOffered extends MandatoryPlayerAction<OfferId> {
   static readonly transient: string[];
+  private _offer;
   private _decline;
   private _found;
   constructor(
@@ -57,5 +60,7 @@ export declare class ReligionOffered extends MandatoryPlayerAction<FoundingOffer
    *  offer made since it was last sent the whole player.
    */
   religions(): ReligionType[];
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): FoundingOffer;
 }
 export default ReligionOffered;

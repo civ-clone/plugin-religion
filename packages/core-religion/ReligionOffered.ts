@@ -1,6 +1,7 @@
 import { BeliefKind, BeliefType } from './Belief';
 import FoundingOffer from './FoundingOffer';
 import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 import { ReligionType } from './Religion';
 
@@ -10,10 +11,13 @@ import { ReligionType } from './Religion';
  *  `FoundReligion` they can take later. What founding costs and does, and what declining keeps, are the rules
  *  package's, handed in as `found` and `decline`.
  *
- * Its value is the offer, as a `FoundReligion`'s is, and `offer` its id, which a client sends back to answer it.
+ * Its value is the offer's id (`OfferId`), as a `FoundReligion`'s is, and `offer` that id too, which a client sends
+ *  back to answer it. The offer itself is `offered()`.
  */
-export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
-  static readonly transient = ['_found', '_decline'];
+export class ReligionOffered extends MandatoryPlayerAction<OfferId> {
+  static readonly transient = ['_found', '_decline', '_offer'];
+
+  private _offer: FoundingOffer;
 
   private _decline: (player: Player) => void;
   private _found: (
@@ -32,7 +36,9 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
     ) => boolean,
     decline: (player: Player) => void
   ) {
-    super(player, offer);
+    super(player, new OfferId(offer.id()));
+
+    this._offer = offer;
 
     this._decline = decline;
     this._found = found;
@@ -49,7 +55,7 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
   }
 
   beliefs(): BeliefType[] {
-    return this.value().beliefs();
+    return this._offer.beliefs();
   }
 
   /**
@@ -59,14 +65,14 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
    */
   choose(
     beliefs: BeliefType | BeliefType[] | null,
-    religion: ReligionType = this.value().religion()
+    religion: ReligionType = this._offer.religion()
   ): boolean {
     const chosen =
       beliefs === null ? [] : Array.isArray(beliefs) ? [...beliefs] : [beliefs];
 
     if (
-      !this.value().religions().includes(religion) ||
-      !this.value().accepts(chosen)
+      !this._offer.religions().includes(religion) ||
+      !this._offer.accepts(chosen)
     ) {
       return false;
     }
@@ -76,21 +82,21 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
 
   /** The founder beliefs offered, as a key of their own, for a client to show apart. */
   founderBeliefs(): BeliefType[] {
-    return this.value().founderBeliefs();
+    return this._offer.founderBeliefs();
   }
 
   /** The follower beliefs offered, as a key of their own. */
   followerBeliefs(): BeliefType[] {
-    return this.value().followerBeliefs();
+    return this._offer.followerBeliefs();
   }
 
   /** The kinds of belief chosen, one of each. */
   picks(): (BeliefKind | null)[] {
-    return this.value().picks();
+    return this._offer.picks();
   }
 
   cost(): number {
-    return this.value().cost();
+    return this._offer.cost();
   }
 
   /** Not now: the question is answered, and the offer stands for later. */
@@ -100,7 +106,7 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
 
   /** The offer's id, as a key of its own: see `FoundReligion#offer`. */
   offer(): string {
-    return this.value().id();
+    return this._offer.id();
   }
 
   /**
@@ -109,7 +115,7 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
    * @deprecated The player chooses among every religion offered: see `religions`.
    */
   religion(): ReligionType {
-    return this.value().religion();
+    return this._offer.religion();
   }
 
   /**
@@ -117,7 +123,12 @@ export class ReligionOffered extends MandatoryPlayerAction<FoundingOffer> {
    *  offer made since it was last sent the whole player.
    */
   religions(): ReligionType[] {
-    return this.value().religions();
+    return this._offer.religions();
+  }
+
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): FoundingOffer {
+    return this._offer;
   }
 }
 

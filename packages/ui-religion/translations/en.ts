@@ -184,6 +184,8 @@ i18next.addResources('en', 'default', {
   'Actions.ChooseBelief.any':
     'Choose the belief it holds, which no other religion can hold:',
   'Actions.EnhanceReligion.title': 'Enhance your religion',
+  // The question in the Next Turn queue, once a Great Prophet has set out to enhance the religion.
+  'Actions.ReligionEnhancementOffered.title': 'Enhance your religion',
   'Actions.EnhanceReligion.body':
     'Your Great Prophet would enhance {{religion}}, and is used up doing so. A religion is enhanced once.',
   'Actions.EnhanceReligion.yours': 'your religion',

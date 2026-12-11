@@ -32,8 +32,7 @@ declare global {
 type FoundReligionOffer = PlayerAction &
   BeliefChoiceAction & {
     cost?: number;
-    // The id of the offer, which is sent back to take it: the value is a reference the page can't follow to an offer
-    //  made since it was last sent the whole player.
+    // The id of the offer, which is sent back to take it, as the value (`{ offer }`) holds it too.
     offer?: string;
     // The one religion a worker from before players chose offers.
     religion?: { _: string };

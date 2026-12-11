@@ -767,6 +767,55 @@ const lastSent = (name: string): any => {
   return found;
 };
 
+// The references in the player's actions named `name` that the page couldn't follow when it was sent them, as it hadn't
+//  been sent what they name by then: each one a page logs as missing, and leaves out of what it shows. One never sent
+//  at all is said so, so the check can't pass for want of it.
+const danglingIn = (name: string): string[] => {
+  const ids = new Set<string>(),
+    refs: string[] = [];
+  let found = false;
+
+  sent
+    .filter(
+      ({ channel }) => channel === 'gameData' || channel === 'gameDataPatch'
+    )
+    .forEach(({ data }) => {
+      const actions: any[] = [];
+
+      // What this send holds, which the page has from now on, and the actions named `name` in it.
+      JSON.stringify(data, (key, value) => {
+        if (
+          key === 'objects' &&
+          value !== null &&
+          typeof value === 'object' &&
+          !Array.isArray(value)
+        ) {
+          Object.keys(value).forEach((id) => ids.add(id));
+        }
+
+        if (value !== null && typeof value === 'object' && value._ === name) {
+          actions.push(value);
+        }
+
+        return value;
+      });
+
+      actions.forEach((action) => {
+        found = true;
+
+        JSON.stringify(action, (key, value) => {
+          if (key === '#ref' && typeof value === 'string' && !ids.has(value)) {
+            refs.push(value);
+          }
+
+          return value;
+        });
+      });
+    });
+
+  return found ? refs : [`${name} not sent`];
+};
+
 // The page's part (`page`): a game a few turns in, its first player a person's, who is offered a pantheon and a
 //  religion only after another player has founded, as an offer is made afresh each time one is: each offer goes to the
 //  page as it would, and the page answers from what it was sent, as `ui-religion` reads it. Each is first a question
@@ -1054,6 +1103,11 @@ const page = async (): Promise<void> => {
     return {
       offered: setOut !== undefined,
       sent: question !== null && typeof question.offer === 'string',
+      // With nothing in it the page can't follow, and naming the religion it would enhance.
+      dangling: danglingIn('ReligionEnhancementOffered'),
+      named:
+        question?.religionType?._ ===
+        typeNameOf(personFounded.religion() as never),
       chosen: chosen.length > 0,
       enhanced: (
         defaultGame.extension(
@@ -1160,6 +1214,12 @@ const page = async (): Promise<void> => {
       religionQuestion: religionQuestion !== null,
       standingBefore,
       pantheon: pantheonAction !== null,
+      // Nothing in either question the page can't follow.
+      dangling: [
+        ...danglingIn('PantheonOffered'),
+        ...danglingIn('ReligionOffered'),
+        ...danglingIn('FoundPantheon'),
+      ],
     },
     afterDeclining: afterDeclining.includes('PantheonOffered'),
     pantheonFounded: state.belief(person) !== null,

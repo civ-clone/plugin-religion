@@ -11,6 +11,7 @@ export * from './FoundPantheon';
 export * from './FoundReligion';
 export * from './FoundedReligion';
 export * from './FoundingOffer';
+export * from './OfferId';
 export * from './HeldBelief';
 export * from './Pantheon';
 export * from './PantheonOffer';

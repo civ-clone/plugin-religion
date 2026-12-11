@@ -27,6 +27,7 @@ __exportStar(require("./FoundPantheon"), exports);
 __exportStar(require("./FoundReligion"), exports);
 __exportStar(require("./FoundedReligion"), exports);
 __exportStar(require("./FoundingOffer"), exports);
+__exportStar(require("./OfferId"), exports);
 __exportStar(require("./HeldBelief"), exports);
 __exportStar(require("./Pantheon"), exports);
 __exportStar(require("./PantheonOffer"), exports);

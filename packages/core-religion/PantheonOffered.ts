@@ -1,6 +1,7 @@
 import { BeliefType } from './Belief';
 import MandatoryPlayerAction from '@civ-clone/core-player/MandatoryPlayerAction';
 import PantheonOffer from './PantheonOffer';
+import OfferId from './OfferId';
 import Player from '@civ-clone/core-player/Player';
 
 /**
@@ -9,10 +10,13 @@ import Player from '@civ-clone/core-player/Player';
  *  later. What founding costs and does, and what declining keeps, are the rules package's, handed in as `found` and
  *  `decline`.
  *
- * Its value is the offer, as a `FoundPantheon`'s is, and `offer` its id, which a client sends back to answer it.
+ * Its value is the offer's id (`OfferId`), as a `FoundPantheon`'s is, and `offer` that id too, which a client sends
+ *  back to answer it. The offer itself is `offered()`.
  */
-export class PantheonOffered extends MandatoryPlayerAction<PantheonOffer> {
-  static readonly transient = ['_found', '_decline'];
+export class PantheonOffered extends MandatoryPlayerAction<OfferId> {
+  static readonly transient = ['_found', '_decline', '_offer'];
+
+  private _offer: PantheonOffer;
 
   private _decline: (player: Player) => void;
   private _found: (player: Player, belief: BeliefType) => boolean;
@@ -23,7 +27,9 @@ export class PantheonOffered extends MandatoryPlayerAction<PantheonOffer> {
     found: (player: Player, belief: BeliefType) => boolean,
     decline: (player: Player) => void
   ) {
-    super(player, offer);
+    super(player, new OfferId(offer.id()));
+
+    this._offer = offer;
 
     this._decline = decline;
     this._found = found;
@@ -32,19 +38,19 @@ export class PantheonOffered extends MandatoryPlayerAction<PantheonOffer> {
   }
 
   beliefs(): BeliefType[] {
-    return this.value().beliefs();
+    return this._offer.beliefs();
   }
 
   /** Founds the pantheon on `belief`, if it's offered: whether it was founded. */
   choose(belief: BeliefType): boolean {
     return (
-      this.value().beliefs().includes(belief) &&
+      this._offer.beliefs().includes(belief) &&
       this._found(this.player(), belief)
     );
   }
 
   cost(): number {
-    return this.value().cost();
+    return this._offer.cost();
   }
 
   /** Not now: the question is answered, and the offer stands for later. */
@@ -54,7 +60,12 @@ export class PantheonOffered extends MandatoryPlayerAction<PantheonOffer> {
 
   /** The offer's id, as a key of its own: see `FoundPantheon#offer`. */
   offer(): string {
-    return this.value().id();
+    return this._offer.id();
+  }
+
+  /** The offer it stands for, which stays in the game: its value is only the offer's id (`OfferId`). */
+  offered(): PantheonOffer {
+    return this._offer;
   }
 }
 
