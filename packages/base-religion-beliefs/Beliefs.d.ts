@@ -112,6 +112,8 @@ export declare class QuietRoomsBelief extends FollowerBelief {}
 export declare class GreatHallsBelief extends FollowerBelief {}
 /** A small city following the religion gathers more food. */
 export declare class HumbleHearthsBelief extends FollowerBelief {}
+/** A city following the religion can buy its Temple, then its Cathedral, with faith. */
+export declare class OpenDoorsBelief extends FollowerBelief {}
 /** Units defending a city following the religion are stronger. */
 export declare class GuardianVowsBelief extends EnhancerBelief {}
 /** The founder's units attacking a city following another religion are stronger. */

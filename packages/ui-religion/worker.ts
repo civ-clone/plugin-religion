@@ -194,7 +194,7 @@ contribute('@civ-clone/ui-religion', {
       async (ctx, action, playerAction: BuyWithFaith): Promise<boolean> => {
         // Only the offer the page was shown: the same item, at the same cost.
         if (
-          action.item !== typeNameOf(playerAction.item()) ||
+          action.item !== typeNameOf(playerAction.item() as never) ||
           action.cost !== playerAction.cost() ||
           !playerAction.buy()
         ) {
@@ -207,9 +207,9 @@ contribute('@civ-clone/ui-religion', {
           return false;
         }
 
-        // The player's faith, and the city, whose offer has changed: the unit itself is sent as any unit made is.
+        // The player's faith, and their cities, whose offers the faith spent changes: a unit made is sent as any is.
         ctx.patches.player();
-        ctx.patches.city(playerAction.city());
+        ctx.patches.cities();
 
         return false;
       },
@@ -235,7 +235,7 @@ contribute('@civ-clone/ui-religion', {
     },
   },
   // What a city could buy with its player's faith is that player's own: a Diplomat investigating it isn't told.
-  ownerOnly: { City: ['faithPurchase'] },
+  ownerOnly: { City: ['faithPurchase', 'faithPurchases'] },
   civilopedia: () => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
     { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },

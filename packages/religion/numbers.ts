@@ -234,6 +234,10 @@ export const WATCHFUL_ELDERS_PERCENT = 25;
  */
 export const CONTENT_PRIORITY = 3100;
 
+/** Open Doors: the faith a city following the religion pays for its Temple, and then for its Cathedral. */
+export const OPEN_DOORS_TEMPLE_FAITH = 80;
+export const OPEN_DOORS_CATHEDRAL_FAITH = 140;
+
 /** Kindred Fires: the size from which a city has an unhappy citizen content. */
 export const KINDRED_FIRES_SIZE = 6;
 

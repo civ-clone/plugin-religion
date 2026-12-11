@@ -14,6 +14,7 @@ import City from '@civ-clone/core-city/City';
 import { CityPressureRegistry } from '@civ-clone/core-religion/CityPressure';
 import { FaithStore } from '@civ-clone/base-yield-faith/FaithStore';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
+import { BuildableInstance } from '@civ-clone/core-city-build/Buildable';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -156,18 +157,30 @@ export declare class ReligionState {
   /** Whether `religion` holds `belief`. */
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /**
-   * What `city` is offered to buy with its player's faith, if anything, as the same `FaithPurchase` for as long as its
-   *  item and cost stay the same: a Missionary, in a city following the religion its player founded, while they have
-   *  the faith.
+   * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
+   *  its player founded; and, in any city following a religion holding Open Doors, the set's Temple, then its
+   *  Cathedral, where the set lets the city build it and it has none. Each only while the player has the faith.
    */
+  private offersIn;
+  /** The set's own `Building`: the build item that is it, or extends it, if the set has one. */
+  private setsOwn;
+  /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
+  private canBuild;
+  /**
+   * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item and
+   *  cost stay the same, so a client can name it by its id.
+   */
+  purchasesIn(city: City): FaithPurchase[];
+  /** The Missionary `city` is offered to buy with its player's faith, if any (`purchasesIn`). */
   purchase(city: City): FaithPurchase | null;
-  /** The cities of `player`'s that can buy something with faith now. */
+  /** Everything `player`'s cities can buy with faith now. */
   purchases(player: Player): FaithPurchase[];
   /**
-   * Buys `purchase` for `player`, if it's still the city's offer and the city is still theirs: spends the faith, and the
-   *  item is made in the city, as if built there. The unit made, or null.
+   * Buys `purchase` for `player`, if it's still one of the city's offers and the city is still theirs: spends the
+   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too. What
+   *  was made, or null.
    */
-  buy(player: Player, purchase: FaithPurchase): Unit | null;
+  buy(player: Player, purchase: FaithPurchase): BuildableInstance | null;
   enhancements(): EnhancementRegistry;
   /**
    * What enhancing `religion` takes, one belief each: what completes its set, as Civilization V's has a founder belief,

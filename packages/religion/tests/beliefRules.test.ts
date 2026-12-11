@@ -60,6 +60,15 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Temple from '@civ-clone/base-city-improvement-temple/Temple';
+import Build from '@civ-clone/core-city-build/Rules/Build';
+import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
+import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
+import CityImprovementCreated from '@civ-clone/core-city-improvement/Rules/Created';
+import { OpenDoorsBelief } from '@civ-clone/base-religion-beliefs/Beliefs';
+import {
+  OPEN_DOORS_CATHEDRAL_FAITH,
+  OPEN_DOORS_TEMPLE_FAITH,
+} from '../numbers';
 import Unhappiness from '@civ-clone/base-city-yield-unhappiness/Unhappiness';
 import UnitCreated from '@civ-clone/core-unit/Rules/Created';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -771,6 +780,100 @@ describe('the beliefs that change what a city makes', (): void => {
       game.rules.process(Defeated, ours, theirs, null as never);
 
       expect(state.store(player).value() - faith).to.equal(WAR_DRUMS_FAITH);
+    });
+  });
+
+  describe('Open Doors', (): void => {
+    class SetTemple extends Temple {}
+    class SetCathedral extends Cathedral {}
+
+    // The set's own Temple and Cathedral, registered as it builds them.
+    const withBuildings = (game: Game): void => {
+      game.availableCityBuildItems.register(SetTemple, SetCathedral);
+      game.rules.register(
+        new CityImprovementCreated(
+          new Effect((improvement: CityImprovement): void =>
+            game.cityImprovements.register(improvement)
+          )
+        )
+      );
+    };
+
+    const items = (state: ReligionState, city: City) =>
+      state.purchasesIn(city).map((purchase) => purchase.item());
+
+    it('should let any city following a religion holding it buy its Temple, then its Cathedral, with faith', async (): Promise<void> => {
+      const { addCity, city, follows, game, holds, other, state, world } =
+          await setUp(),
+        theirs = addCity(world.get(4, 4), other);
+
+      withBuildings(game);
+      state.store(other).add(1000);
+      follows(theirs, 2);
+
+      // Not without Open Doors, and no Missionary for a player who founded nothing.
+      expect(items(state, theirs)).to.eql([]);
+
+      holds(OpenDoorsBelief);
+
+      const [temple] = state.purchasesIn(theirs);
+
+      expect(temple?.item()).to.equal(SetTemple);
+      expect(temple?.cost()).to.equal(OPEN_DOORS_TEMPLE_FAITH);
+      // The same offer while it stands.
+      expect(state.purchasesIn(theirs)[0]).to.equal(temple);
+      // Nor for the founder's city that follows nothing.
+      expect(items(state, city)).to.eql([]);
+
+      expect(state.buy(other, temple!)).to.be.instanceOf(SetTemple);
+      expect(state.store(other).value()).to.equal(
+        1000 - OPEN_DOORS_TEMPLE_FAITH
+      );
+      expect(
+        game.cityImprovements
+          .getByCity(theirs)
+          .some((improvement) => improvement instanceof SetTemple)
+      ).to.equal(true);
+      // Bought once.
+      expect(state.buy(other, temple!)).to.equal(null);
+
+      const [cathedral] = state.purchasesIn(theirs);
+
+      expect(cathedral?.item()).to.equal(SetCathedral);
+      expect(cathedral?.cost()).to.equal(OPEN_DOORS_CATHEDRAL_FAITH);
+    });
+
+    it('should offer the founder their Missionary and their Temple, and nothing the set won’t let the city build', async (): Promise<void> => {
+      const { city, follows, game, holds, player, state } = await setUp();
+
+      withBuildings(game);
+      state.store(player).add(1000);
+      follows(city, 2);
+      holds(OpenDoorsBelief);
+
+      expect(items(state, city)).to.eql([Missionary, SetTemple]);
+
+      game.rules.register(
+        new Build(
+          new Criterion(
+            (of: City, Item: unknown): boolean => Item === SetTemple
+          ),
+          new Effect(() => new Criterion(() => false))
+        )
+      );
+
+      expect(items(state, city)).to.eql([Missionary]);
+    });
+
+    it('should offer nothing without the faith', async (): Promise<void> => {
+      const { city, follows, game, holds, player, state } = await setUp();
+
+      withBuildings(game);
+      follows(city, 2);
+      holds(OpenDoorsBelief);
+      state.store(player).add(OPEN_DOORS_TEMPLE_FAITH - 1);
+
+      expect(items(state, city)).to.not.include(SetTemple);
     });
   });
 });

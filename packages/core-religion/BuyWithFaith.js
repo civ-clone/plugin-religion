@@ -7,38 +7,36 @@ exports.BuyWithFaith = void 0;
 const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAction"));
 /**
  * A standing offer to buy an item in a city with the player's faith, which the player takes when they choose (`buy`).
- *  What buying costs and does is the rules package's, handed in as `buy`. Its value is the city, which a client
- *  already holds, so a client names the offer by the city with the item and the cost it was shown, which must match
- *  `item` and `cost`.
+ *  What buying costs and does is the rules package's, handed in as `buy`. Its value is the `FaithPurchase`, so a client
+ *  names the offer by the purchase's id: a city may be offered several, each its own.
  */
 class BuyWithFaith extends PlayerAction_1.default {
     constructor(player, purchase, buy) {
-        super(player, purchase.city());
+        super(player, purchase);
         this._buy = buy;
-        this._purchase = purchase;
-        this.addKey('cost', 'item');
+        this.addKey('city', 'cost', 'item');
     }
     /** Buys it: whether it was bought. */
     buy() {
-        return this._buy(this.player(), this._purchase);
+        return this._buy(this.player(), this.value());
     }
     city() {
-        return this.value();
+        return this.value().city();
     }
     cost() {
-        return this._purchase.cost();
+        return this.value().cost();
     }
     item() {
-        return this._purchase.item();
+        return this.value().item();
     }
     perform() {
         this.buy();
     }
     purchase() {
-        return this._purchase;
+        return this.value();
     }
 }
 exports.BuyWithFaith = BuyWithFaith;
-BuyWithFaith.transient = ['_buy', '_purchase'];
+BuyWithFaith.transient = ['_buy'];
 exports.default = BuyWithFaith;
 //# sourceMappingURL=BuyWithFaith.js.map

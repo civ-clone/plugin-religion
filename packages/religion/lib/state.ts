@@ -81,6 +81,20 @@ import {
 } from '@civ-clone/base-yield-faith/FaithStore';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
+import {
+  BuildableInstance,
+  IBuildable,
+} from '@civ-clone/core-city-build/Buildable';
+import Build from '@civ-clone/core-city-build/Rules/Build';
+import { buildRulesFor } from '@civ-clone/core-city-build/lib/buildRulesFor';
+import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
+import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
+import Temple from '@civ-clone/base-city-improvement-temple/Temple';
+import { OpenDoorsBelief } from '@civ-clone/base-religion-beliefs/Beliefs';
+import {
+  OPEN_DOORS_CATHEDRAL_FAITH,
+  OPEN_DOORS_TEMPLE_FAITH,
+} from '../numbers';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import ExtraSpreads from '../Rules/ExtraSpreads';
 import GreatProphet from '../GreatProphet';
@@ -120,7 +134,7 @@ export class ReligionState {
   private _enhancing = new WeakMap<Player, Unit>();
   private _game: Game;
   private _offers = new WeakMap<Player, FoundingOffer>();
-  private _purchases = new WeakMap<City, FaithPurchase>();
+  private _purchases = new WeakMap<City, Map<IBuildable, FaithPurchase>>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
 
@@ -523,69 +537,137 @@ export class ReligionState {
   }
 
   /**
-   * What `city` is offered to buy with its player's faith, if anything, as the same `FaithPurchase` for as long as its
-   *  item and cost stay the same: a Missionary, in a city following the religion its player founded, while they have
-   *  the faith.
+   * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
+   *  its player founded; and, in any city following a religion holding Open Doors, the set's Temple, then its
+   *  Cathedral, where the set lets the city build it and it has none. Each only while the player has the faith.
    */
-  purchase(city: City): FaithPurchase | null {
+  private offersIn(city: City): [IBuildable, number][] {
+    if (city.destroyed()) {
+      return [];
+    }
+
     const player = city.player(),
-      religion = this.founded().byFounder(player);
+      follows = this.majority(city),
+      offers: [IBuildable, number][] = [];
 
-    const cost = this.missionaryFaithCost(player);
-
-    if (
-      religion === null ||
-      city.destroyed() ||
-      this.store(player).value() < cost ||
-      this.majority(city) !== religion
-    ) {
-      this._purchases.delete(city);
-
-      return null;
+    if (follows !== null && this.founded().byFounder(player) === follows) {
+      offers.push([Missionary, this.missionaryFaithCost(player)]);
     }
 
-    const known = this._purchases.get(city);
+    if (this.holds(follows, OpenDoorsBelief)) {
+      const has = (Building: typeof CityImprovement): boolean =>
+          this._game.cityImprovements
+            .getByCity(city)
+            .some((improvement) => improvement instanceof Building),
+        next = !has(Temple)
+          ? ([Temple, OPEN_DOORS_TEMPLE_FAITH] as const)
+          : !has(Cathedral)
+          ? ([Cathedral, OPEN_DOORS_CATHEDRAL_FAITH] as const)
+          : null,
+        Item = next === null ? null : this.setsOwn(next[0]);
 
-    if (
-      known !== undefined &&
-      known.item() === Missionary &&
-      known.cost() === cost
-    ) {
-      return known;
+      if (next !== null && Item !== null && this.canBuild(city, Item)) {
+        offers.push([Item, next[1]]);
+      }
     }
 
-    const purchase = new FaithPurchase(city, Missionary, cost);
+    const faith = this.store(player).value();
 
-    this._purchases.set(city, purchase);
-
-    return purchase;
+    return offers.filter(([, cost]) => faith >= cost);
   }
 
-  /** The cities of `player`'s that can buy something with faith now. */
-  purchases(player: Player): FaithPurchase[] {
-    return this.cities(player)
-      .map((city) => this.purchase(city))
-      .filter((purchase): purchase is FaithPurchase => purchase !== null);
+  /** The set's own `Building`: the build item that is it, or extends it, if the set has one. */
+  private setsOwn(Building: typeof CityImprovement): IBuildable | null {
+    return (
+      (this._game.availableCityBuildItems
+        .entries()
+        .find(
+          (Item) =>
+            Item === Building ||
+            (Item as unknown as Function).prototype instanceof Building
+        ) as unknown as IBuildable | undefined) ?? null
+    );
+  }
+
+  /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
+  private canBuild(city: City, Item: IBuildable): boolean {
+    return buildRulesFor(this._game.rules.get(Build), Item as never)
+      .filter((rule) => rule.validate(city, Item as never))
+      .every((rule) => rule.process(city, Item as never).validate());
   }
 
   /**
-   * Buys `purchase` for `player`, if it's still the city's offer and the city is still theirs: spends the faith, and the
-   *  item is made in the city, as if built there. The unit made, or null.
+   * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item and
+   *  cost stay the same, so a client can name it by its id.
    */
-  buy(player: Player, purchase: FaithPurchase): Unit | null {
+  purchasesIn(city: City): FaithPurchase[] {
+    const offers = this.offersIn(city),
+      known = this._purchases.get(city) ?? new Map<IBuildable, FaithPurchase>(),
+      kept = new Map<IBuildable, FaithPurchase>(),
+      purchases = offers.map(([Item, cost]) => {
+        const existing = known.get(Item),
+          purchase =
+            existing !== undefined && existing.cost() === cost
+              ? existing
+              : new FaithPurchase(city, Item, cost);
+
+        kept.set(Item, purchase);
+
+        return purchase;
+      });
+
+    if (kept.size === 0) {
+      this._purchases.delete(city);
+    } else {
+      this._purchases.set(city, kept);
+    }
+
+    return purchases;
+  }
+
+  /** The Missionary `city` is offered to buy with its player's faith, if any (`purchasesIn`). */
+  purchase(city: City): FaithPurchase | null {
+    return (
+      this.purchasesIn(city).find(
+        (purchase) => purchase.item() === Missionary
+      ) ?? null
+    );
+  }
+
+  /** Everything `player`'s cities can buy with faith now. */
+  purchases(player: Player): FaithPurchase[] {
+    return this.cities(player).flatMap((city) => this.purchasesIn(city));
+  }
+
+  /**
+   * Buys `purchase` for `player`, if it's still one of the city's offers and the city is still theirs: spends the
+   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too. What
+   *  was made, or null.
+   */
+  buy(player: Player, purchase: FaithPurchase): BuildableInstance | null {
     const city = purchase.city();
 
     if (
       city.player() !== player ||
-      this.purchase(city) !== purchase ||
+      !this.purchasesIn(city).includes(purchase) ||
       !this.store(player).spend(purchase.cost())
     ) {
       return null;
     }
 
-    this._purchases.delete(city);
+    this._purchases.get(city)?.delete(purchase.item());
 
-    return purchase.item().build(city, this._game.rules) as Unit;
+    const made = purchase.item().build(city, this._game.rules);
+
+    if (purchase.item() !== Missionary) {
+      try {
+        this._game.cityBuilds.getByCity(city).revalidate();
+      } catch {
+        // A city with no build of its own has nothing to stop.
+      }
+    }
+
+    return made;
   }
 
   enhancements(): EnhancementRegistry {

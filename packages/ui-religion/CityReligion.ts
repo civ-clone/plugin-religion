@@ -20,27 +20,38 @@ const religionName = (religion: string): string =>
 const asText = { interpolation: { escapeValue: false } };
 
 // What the city can buy with faith, as `@civ-clone/religion` sends it with each of the player's cities
-//  (`faithPurchase`): the item by its class's name, and the cost.
-type CityFaithPurchase = { item: string; cost: number };
+//  (`faithPurchases`): each offer's id, the item by its class's name, and the cost.
+type CityFaithPurchase = { id: string; item: string; cost: number };
 
-// What the page sends to buy it: the action's name, the city's id, and the item and cost it was shown, which the
-//  worker matches to the city's offer standing now. An offer that has changed since isn't taken.
+// What the page sends to buy one: the action's name and the offer's id, with the item and cost it was shown, which the
+//  worker matches to the offer standing now. An offer that has changed since isn't taken.
 declare global {
   interface TransportPlayerActionMap {
     BuyWithFaith: { id: string; item: string; cost: number };
   }
 }
 
-const purchaseOf = (city: object): CityFaithPurchase | null => {
-  const purchase = (city as { faithPurchase?: unknown }).faithPurchase;
+const purchasesOf = (city: object): CityFaithPurchase[] => {
+  const purchases = (city as { faithPurchases?: unknown }).faithPurchases;
 
-  return typeof purchase === 'object' &&
-    purchase !== null &&
-    typeof (purchase as CityFaithPurchase).item === 'string' &&
-    typeof (purchase as CityFaithPurchase).cost === 'number'
-    ? (purchase as CityFaithPurchase)
-    : null;
+  return Array.isArray(purchases)
+    ? purchases.filter(
+        (purchase): purchase is CityFaithPurchase =>
+          typeof purchase === 'object' &&
+          purchase !== null &&
+          typeof purchase.id === 'string' &&
+          typeof purchase.item === 'string' &&
+          typeof purchase.cost === 'number'
+      )
+    : [];
 };
+
+// An item's name: a building's, as the city screen names it, or a unit's.
+const itemName = (item: string): string =>
+  t(`Improvement.${item}.name`, {
+    ns: 'city',
+    defaultValue: t(`${item}.name`, { defaultValue: item }),
+  });
 
 const religionOf = (city: object): CityReligion | null => {
   const religion = (city as { religion?: unknown }).religion;
@@ -126,36 +137,37 @@ export const cityReligionSection: CitySection = {
       section.append(list);
     }
 
-    // A button to buy what the city can with faith, which asks first, as it spends the faith: not in a rival's city.
-    const purchase = purchaseOf(city);
+    // A button to buy each thing the city can with faith, which asks first, as it spends the faith: not in a rival's
+    //  city.
+    if (!context.readOnly) {
+      purchasesOf(city).forEach((purchase) => {
+        const buy = document.createElement('button'),
+          item = itemName(purchase.item);
 
-    if (purchase !== null && !context.readOnly) {
-      const buy = document.createElement('button'),
-        item = t(`${purchase.item}.name`, { defaultValue: purchase.item });
-
-      buy.type = 'button';
-      buy.className = 'btn-secondary city-religion-buy';
-      buy.textContent = t('City.religion.buy', {
-        item,
-        cost: purchase.cost,
-        ...asText,
+        buy.type = 'button';
+        buy.className = 'btn-secondary city-religion-buy';
+        buy.textContent = t('City.religion.buy', {
+          item,
+          cost: purchase.cost,
+          ...asText,
+        });
+        buy.addEventListener(
+          'click',
+          () =>
+            new ConfirmationWindow(
+              t('City.religion.buyTitle'),
+              t('City.religion.buyBody', { item, cost: purchase.cost }),
+              () =>
+                context.transport.send('action', {
+                  name: 'BuyWithFaith',
+                  id: purchase.id,
+                  item: purchase.item,
+                  cost: purchase.cost,
+                })
+            )
+        );
+        section.append(buy);
       });
-      buy.addEventListener(
-        'click',
-        () =>
-          new ConfirmationWindow(
-            t('City.religion.buyTitle'),
-            t('City.religion.buyBody', { item, cost: purchase.cost }),
-            () =>
-              context.transport.send('action', {
-                name: 'BuyWithFaith',
-                id: city.id,
-                item: purchase.item,
-                cost: purchase.cost,
-              })
-          )
-      );
-      section.append(buy);
     }
 
     return section;

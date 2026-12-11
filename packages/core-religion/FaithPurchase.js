@@ -3,8 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.FaithPurchase = void 0;
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 /**
- * What a city is offered to buy with its player's faith: an item (a unit), at a cost, which a `BuyWithFaith` takes.
- *  The rules package keeps one for as long as the item and the cost stay the same. Never saved.
+ * What a city is offered to buy with its player's faith: an item (a unit or a building), at a cost, which a
+ *  `BuyWithFaith` takes. A city may be offered several. The rules package keeps each for as long as its item and cost
+ *  stay the same, so a client names one by its id. Never saved.
  */
 class FaithPurchase extends DataObject_1.DataObject {
     constructor(city, item, cost) {

@@ -61,6 +61,9 @@ export const unitSpreads = (
  *  back with the city's id to buy it. */
 export type CityFaithPurchase = { item: string; cost: number };
 
+/** One thing a city can buy with faith, with the id of the offer the page sends back. */
+export type CityFaithPurchaseOffer = { id: string; item: string; cost: number };
+
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 export const cityReligion = (
   city: City,
@@ -94,7 +97,7 @@ export const cityReligion = (
 };
 
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase`, or null; how many times each Missionary and Great Prophet can still spread its religion,
+ *  faith, as `faithPurchase` (its Missionary), or null, and as `faithPurchases`, each with its id; how many times each Missionary and Great Prophet can still spread its religion,
  *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export const getAdditionalData = (
   game: Game = defaultGame
@@ -113,10 +116,21 @@ export const getAdditionalData = (
       return purchase === null
         ? null
         : {
-            item: typeNameOf(purchase.item()),
+            item: typeNameOf(purchase.item() as never),
             cost: purchase.cost(),
           };
     }
+  ),
+  // Everything the city can buy with faith, each by the id its `BuyWithFaith` is named by.
+  new AdditionalData(
+    City,
+    'faithPurchases',
+    (city: City): CityFaithPurchaseOffer[] =>
+      (stateOf(game)?.purchasesIn(city) ?? []).map((purchase) => ({
+        id: purchase.id(),
+        item: typeNameOf(purchase.item() as never),
+        cost: purchase.cost(),
+      }))
   ),
   // A Great Prophet's too, which is a Missionary.
   new AdditionalData(
