@@ -14,6 +14,7 @@ import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import { cityPlateBadges } from '@civ-clone/ui-map/lib/cityPlateBadges';
 import cityReligionSection from './CityReligion';
 import religionBadge from './religionBadge';
+import { religionSprites } from './religionIcons';
 import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
 import faith from './art/faith.png';
@@ -94,12 +95,13 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  * Religion's page part, started in a game that has it:
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
  *    their cities make a turn;
- *  - each city that follows a religion has a badge on its plate on the map, in the religion's colour with its initial,
- *    ringed in white for that religion's holy city, on the 2D map and the 3D one;
- *  - the city screen has a Religion section, saying what the city follows, or that it follows none, and how many of its
- *    citizens follow each;
+ *  - each city that follows a religion has a badge on its plate on the map, in the religion's colour with its icon, the
+ *    faith's own symbol (`tools/drawReligionIcons.js`), ringed in white for that religion's holy city, on the 2D map and
+ *    the 3D one;
+ *  - the city screen has a Religion section, saying what the city follows, with its icon, or that it follows none, and
+ *    how many of its citizens follow each;
  *  - the Game menu's reports have a Religion report: the player's faith, pantheon and religion and what each belief
- *    does, or why they can't found one yet, and the world's religions;
+ *    does, or why they can't found one yet, and the world's religions, each with its icon;
  *  - the first time the player can found a pantheon, or a religion, it's a question in the Next Turn queue, which they
  *    must answer before the turn ends, as choosing research is: found it, or not now. After that it's a button beside
  *    End Turn while they can, as Revolution is. Each shows the beliefs to choose from;
@@ -110,7 +112,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
  *    the pixel-art packs, square, hexagonal and isometric. Civilization's and Civilization II's imported sets show
- *    Faith's initial, and draw the units as markers. On the 3D map, Faith's candle is drawn in code, as the map's own
+ *    Faith's initial, and draw the units as markers. The religions' icons are in every pack, and Civilization's
+ *    imported set; elsewhere a badge shows the religion's initial. On the 3D map, Faith's candle is drawn in code, as the map's own
  *    yields are (`drawFaith.ts`).
  * Everything is registered through `scope`, so it goes when the game is left.
  */
@@ -187,6 +190,12 @@ export default (scope: GameScope): void => {
   });
   // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
   scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
+  // Each religion's icon is the interface's, which every pack shares, as Faith's is; and Civilization's imported set's,
+  //  which the interface draws its icons from where it's imported.
+  scope.register(pluginArt, 'religion-icons', {
+    packs: ['civ1-pixelart', 'hex-pixelart', 'iso-pixelart', 'civ1'],
+    sprites: religionSprites(),
+  });
   Object.entries(art).forEach(([pack, sprites]) =>
     scope.register(
       pluginArt,
