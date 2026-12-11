@@ -56,7 +56,7 @@ import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import { FoundingKind, foundingAsked } from '../FoundingAsked';
-import { majority } from '@civ-clone/core-religion/followers';
+import { followers, majority } from '@civ-clone/core-religion/followers';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
@@ -126,6 +126,17 @@ export class ReligionState {
       this.pressures().forCity(city),
       this.size(city),
       PRESSURE_PER_CITIZEN
+    );
+  }
+
+  /** How many of `city`'s citizens follow `religion`. */
+  followersOf(city: City, religion: FoundedReligion): number {
+    return (
+      followers(
+        this.pressures().forCity(city),
+        this.size(city),
+        PRESSURE_PER_CITIZEN
+      ).find((following) => following.religion === religion)?.followers ?? 0
     );
   }
 

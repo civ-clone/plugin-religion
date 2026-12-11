@@ -12,7 +12,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
 - **spreading:** each turn, every city following a religion presses it on the cities near it, and a holy city presses
   harder, while part of that pressure fades. A city follows the religion its citizens mostly follow;
 - **the Missionary,** a unit its player can build once they have founded a religion. It spreads that religion to a
-  city it stands in or beside, twice;
+  city it stands in or beside, any player's, where some citizens don't follow it yet, twice;
 - **a first benefit:** a city following any religion produces faith, as it doesn't otherwise;
 - **strategies** with which computer players found, build Missionaries and use them;
 - **a UI package,** with which a human player founds from a button beside End Turn, and which shows Faith in the city

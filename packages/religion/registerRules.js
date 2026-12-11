@@ -94,12 +94,13 @@ exports.STRATEGY_PRIORITY = 100;
 /** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
 const register = (game) => {
     const state = new state_1.default(game, () => game.turn.value()), cityAt = (tile) => game.cities.getByTile(tile), 
-    // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
+    // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
+    //  included, unless every one of its citizens follows it already, as in Civilization V.
     spreadableAt = (unit, tile) => {
         const city = cityAt(tile), religion = state.founded().byFounder(unit.player());
         return city === null ||
             religion === null ||
-            state.majority(city) === religion
+            state.followersOf(city, religion) >= state.size(city)
             ? null
             : religion;
     }, 

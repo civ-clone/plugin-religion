@@ -47,6 +47,8 @@ export declare class ReligionState {
   size(city: City): number;
   /** The religion `city` follows, if any. */
   majority(city: City): FoundedReligion | null;
+  /** How many of `city`'s citizens follow `religion`. */
+  followersOf(city: City, religion: FoundedReligion): number;
   /** `player`'s cities, without those destroyed, which the registry keeps. */
   cities(player: Player): City[];
   /**

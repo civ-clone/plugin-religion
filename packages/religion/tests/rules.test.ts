@@ -52,6 +52,8 @@ import { lastingPressures } from '../LastingPressure';
 import { FaithGoodyHut, ProphetRumoursGoodyHut } from '../GoodyHuts';
 import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
 import GoodyHutActionRule from '@civ-clone/core-goody-hut/Rules/Action';
+import { Action as UnitActionRule } from '@civ-clone/core-unit/Rules/Action';
+import Missionary from '../Missionary';
 import GoodyHutAction from '@civ-clone/core-goody-hut/Action';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -517,6 +519,58 @@ describe('religion rules', (): void => {
         (NEIGHBOUR_PRESSURE * HOLY_CITY_MULTIPLIER) / PRESSURE_FADE
       );
       expect(state.majority(holy)).to.equal(founded);
+    });
+  });
+
+  describe('spreading', (): void => {
+    // A player's own city of size 3, following the religion they founded with `pressure` on it, and a Missionary of
+    //  theirs standing in it, with whether it is offered Spread religion there.
+    const standingIn = (pressure: number) => {
+      const context = setUp(),
+        { add, game, player, rule, state } = context,
+        holy = cityOf(player),
+        city = cityOf(player),
+        founded = new FoundedReligion(
+          TestReligion,
+          player,
+          holy,
+          1,
+          game.extension(foundedReligions)
+        ),
+        missionary = Object.assign(Object.create(Missionary.prototype), {
+          moves: () => ({ value: (): number => 1 }),
+          player: (): Player => player,
+        }) as Unit,
+        to = city.tile() as never;
+
+      [holy, city].forEach(add);
+      game.extension(foundedReligions).register(founded);
+      state.pressures().add(city, founded, pressure);
+
+      return {
+        ...context,
+        city,
+        founded,
+        offered: rule(
+          UnitActionRule,
+          'religion:unit/action/spread-religion'
+        ).validate(missionary, to, to),
+      };
+    };
+
+    it('should be offered in a city following its religion where a citizen doesn’t yet', (): void => {
+      const { city, founded, offered, state } = standingIn(12000);
+
+      expect(state.majority(city)).to.equal(founded);
+      expect(state.followersOf(city, founded)).to.equal(2);
+      expect(offered).to.equal(true);
+    });
+
+    it('should not be offered where every citizen follows it already', (): void => {
+      const { city, founded, offered, state } = standingIn(10000000);
+
+      expect(state.followersOf(city, founded)).to.equal(3);
+      expect(offered).to.equal(false);
     });
   });
 

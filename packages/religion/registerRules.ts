@@ -105,14 +105,15 @@ export const STRATEGY_PRIORITY = 100;
 export const register = (game: Game): void => {
   const state = new ReligionState(game, () => game.turn.value()),
     cityAt = (tile: Tile): City | null => game.cities.getByTile(tile),
-    // The religion the unit's player founded, which it would spread to the city at `tile`, unless the city follows it.
+    // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
+    //  included, unless every one of its citizens follows it already, as in Civilization V.
     spreadableAt = (unit: Unit, tile: Tile): FoundedReligion | null => {
       const city = cityAt(tile),
         religion = state.founded().byFounder(unit.player());
 
       return city === null ||
         religion === null ||
-        state.majority(city) === religion
+        state.followersOf(city, religion) >= state.size(city)
         ? null
         : religion;
     },

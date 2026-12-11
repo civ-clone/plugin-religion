@@ -18,12 +18,16 @@ const PATHS_TRIED = 3;
 const BLOCKED_TURNS = 5;
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
 const STEPS_A_TURN = 30;
-// A spread from where it stands, to its own tile's city or one beside it.
-const spreadFor = (unit) => {
+// A spread from where it stands, to its own tile's city or one beside it, that doesn't follow its religion yet: a
+//  person may spread to the last few citizens of a city that does, but a computer player's spreads are better spent
+//  winning cities over.
+const spreadFor = (unit, state) => {
     var _a;
     return (_a = [unit.tile(), ...unit.tile().getNeighbours()]
         .flatMap((tile) => unit.actions(tile))
-        .find((action) => action instanceof SpreadReligion_1.default)) !== null && _a !== void 0 ? _a : null;
+        .find((action) => action instanceof SpreadReligion_1.default &&
+        state.majority(action.city()) !==
+            state.founded().byFounder(unit.player()))) !== null && _a !== void 0 ? _a : null;
 };
 /**
  * A computer player's Missionary spreads their religion where it stands, if it can, and otherwise sets off for the
@@ -72,7 +76,7 @@ class UseMissionary extends Strategy_1.default {
                         this._state.founded().byFounder(unit.player())))) {
             return known.spread;
         }
-        const spread = spreadFor(unit);
+        const spread = spreadFor(unit, this._state);
         this._spreads.set(unit, { moves, spread, tile: unit.tile(), turn });
         return spread;
     }
