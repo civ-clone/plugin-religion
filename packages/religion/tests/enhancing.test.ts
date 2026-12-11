@@ -44,8 +44,11 @@ import register from '../registerRules';
 import { stateOf } from '../lib/state';
 import { Action as UnitActionRule } from '@civ-clone/core-unit/Rules/Action';
 import { religionBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
+import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 
 class TestReligion extends Religion {}
+
+class OtherReligion extends Religion {}
 
 class ExtraFollower extends FollowerBelief {}
 
@@ -140,6 +143,21 @@ describe('enhancing a religion', (): void => {
     expect(state.enhancementPicks(religion)).to.eql(['follower', 'enhancer']);
     expect(state.enhancementBeliefs(religion)).to.eql([
       ExtraFollower,
+      FervourBelief,
+      SanctuaryBelief,
+    ]);
+  });
+
+  it('should keep a follower belief for each religion still to be founded', (): void => {
+    const { game, player, religion, state } = setUp();
+
+    // Room for one more religion, and one to found.
+    game.players.register(player);
+    game.extension(religions).register(TestReligion, OtherReligion);
+
+    expect(state.religionsLeft()).to.equal(1);
+    // The one follower left is kept for it: only the enhancers are offered.
+    expect(state.enhancementBeliefs(religion)).to.eql([
       FervourBelief,
       SanctuaryBelief,
     ]);

@@ -303,7 +303,7 @@ describe('the beliefs that change what a city makes', (): void => {
     );
   });
 
-  it('should give more on a square with a terrain feature, and the city research for its Mountains with Mountain Hermits', async (): Promise<void> => {
+  it('should give more on a square with a terrain feature, added to its own yield of the kind', async (): Promise<void> => {
     const { city, game, pantheon, tileYield, world } = await setUp(),
       fishSquare = world.get(2, 0);
 
@@ -327,7 +327,7 @@ describe('the beliefs that change what a city makes', (): void => {
   });
 
   it('should give a city building a Wonder more shields with Stone Raisers', async (): Promise<void> => {
-    const { city, cityYield, game, pantheon } = await setUp();
+    const { cityYield, game, pantheon } = await setUp();
 
     class TestWonder extends Wonder {}
 
@@ -342,7 +342,6 @@ describe('the beliefs that change what a city makes', (): void => {
     expect(cityYield(Production)).to.equal(
       8 + (8 * STONE_RAISERS_PERCENT) / 100
     );
-    expect(city).to.not.equal(null);
   });
 
   it('should make the founder’s Shrines and Missionaries cost fewer shields', async (): Promise<void> => {

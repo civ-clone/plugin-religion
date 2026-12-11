@@ -410,10 +410,20 @@ class ReligionState {
             ...(count('enhancer') === 0 ? ['enhancer'] : []),
         ];
     }
-    /** The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet. */
+    /**
+     * The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet, but the founder
+     *  and follower beliefs kept for the religions still to be founded.
+     */
     enhancementBeliefs(religion) {
-        const picks = this.enhancementPicks(religion);
-        return this.religionBeliefsLeft().filter((belief) => picks.includes((0, Belief_1.kindOf)(belief)));
+        const picks = this.enhancementPicks(religion), left = this.religionBeliefsLeft(), reserved = this.religionsLeft(), 
+        // A founder or follower belief is kept for each religion still to be founded, so enhancing early never leaves a
+        //  religion founded later without one.
+        spare = (kind) => kind === 'enhancer' ||
+            left.filter((belief) => (0, Belief_1.kindOf)(belief) === kind).length > reserved;
+        return left.filter((belief) => {
+            const kind = (0, Belief_1.kindOf)(belief);
+            return picks.includes(kind) && spare(kind);
+        });
     }
     /**
      * Whether `unit` can enhance its player's religion now: a Great Prophet that hasn't spread it yet, in or beside its

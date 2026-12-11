@@ -202,14 +202,21 @@ const checks = [
     [true, true],
   ],
   [
-    'religions hold beliefs, no more than a founded and enhanced religion can, and no two the same',
+    'each religion holds a founder belief and one or two follower beliefs, an enhancer at most, and no two the same',
     [
-      religion.heldBeliefs.length > 0 &&
-        religion.founded.every(
-          ({ religion: founded }) =>
-            religion.heldBeliefs.filter((held) => held.religion === founded)
-              .length <= 4
-        ),
+      religion.founded.every(({ religion: founded }) => {
+        const kinds = religion.heldBeliefs
+          .filter((held) => held.religion === founded)
+          .map(({ kind }) => kind);
+        const count = (kind) => kinds.filter((held) => held === kind).length;
+
+        return (
+          count('founder') === 1 &&
+          count('follower') >= 1 &&
+          count('follower') <= 2 &&
+          count('enhancer') <= 1
+        );
+      }),
       new Set(religion.heldBeliefs.map(({ belief }) => belief)).size ===
         religion.heldBeliefs.length,
     ],

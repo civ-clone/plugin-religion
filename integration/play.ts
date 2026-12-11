@@ -20,6 +20,7 @@ import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { ReligionState, stateOf } from '@civ-clone/religion/lib/state';
 import { missionaryTargets } from '@civ-clone/religion/lib/targets';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import { kindOf } from '@civ-clone/core-religion/Belief';
 import { SHRINE_FROM_SIZE } from '@civ-clone/religion/numbers';
 import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
 import Shrine from '@civ-clone/religion/Shrine';
@@ -565,6 +566,7 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
     heldBeliefs: registry('core-religion:held-beliefs').map((held) => ({
       religion: typeNameOf(held.religion().religion()),
       belief: typeNameOf(held.belief()),
+      kind: kindOf(held.belief()),
     })),
     bought,
     shrines: defaultGame.cityImprovements

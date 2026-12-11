@@ -147,6 +147,8 @@ export class FoundReligionAction extends Action {
         },
       };
 
+    beliefs.bind(body);
+
     new ActionWindow(t('Actions.FoundReligion.title'), body, {
       actions: {
         ...found,

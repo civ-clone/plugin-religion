@@ -166,7 +166,10 @@ export declare class ReligionState {
    *  offered the rest of the set. None once it is enhanced.
    */
   enhancementPicks(religion: FoundedReligion): BeliefKind[];
-  /** The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet. */
+  /**
+   * The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet, but the founder
+   *  and follower beliefs kept for the religions still to be founded.
+   */
   enhancementBeliefs(religion: FoundedReligion): BeliefType[];
   /**
    * Whether `unit` can enhance its player's religion now: a Great Prophet that hasn't spread it yet, in or beside its

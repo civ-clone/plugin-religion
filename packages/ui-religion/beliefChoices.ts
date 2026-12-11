@@ -66,7 +66,11 @@ export const beliefChoices = (
     t(`Actions.ChooseBelief.${kind ?? 'any'}`, {
       context: again ? 'again' : undefined,
     })
-): { html: string; chosen: (body: HTMLElement) => string[] } => {
+): {
+  html: string;
+  chosen: (body: HTMLElement) => string[];
+  bind: (body: HTMLElement) => void;
+} => {
   const picks = picksOf(action),
     id = ++choices,
     groups = picks.map((kind, index) => {
@@ -79,6 +83,7 @@ export const beliefChoices = (
 
       return {
         name,
+        kind,
         beliefs,
         nth,
         html:
@@ -109,17 +114,83 @@ export const beliefChoices = (
       };
     });
 
+  // The belief checked in each group, in order.
+  const checked = (body: HTMLElement): (string | null)[] =>
+    groups.map(
+      ({ name }) =>
+        body.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)
+          ?.value ?? null
+    );
+
   return {
     html: groups.map(({ html }) => html).join(''),
     chosen: (body) =>
       groups
-        .filter(({ beliefs }) => beliefs.length > 0)
-        .map(
-          ({ name, beliefs }) =>
-            body.querySelector<HTMLInputElement>(
-              `input[name="${name}"]:checked`
-            )?.value ?? beliefs[0]!
-        ),
+        .map((group, index) => ({ group, value: checked(body)[index] }))
+        .filter(({ group }) => group.beliefs.length > 0)
+        .map(({ group, value }) => value ?? group.beliefs[group.nth]!),
+    // A belief checked in one group can't be checked in another of its kind, as a religion holds it once: it's
+    //  disabled there, each time a choice changes.
+    bind: (body) => {
+      const update = (event?: Event): void => {
+        const values = checked(body),
+          changed = groups.findIndex(
+            ({ name }) =>
+              (event?.target as HTMLInputElement | null)?.name === name
+          );
+
+        // The group just changed keeps its choice: another of its kind that had chosen the same moves to the first
+        //  belief no group of the kind has.
+        groups.forEach(({ name, kind, beliefs }, index) => {
+          const clash = groups.some(
+            (other, otherIndex) =>
+              otherIndex !== index &&
+              other.kind === kind &&
+              values[otherIndex] === values[index] &&
+              (otherIndex === changed || otherIndex < index)
+          );
+
+          if (!clash || index === changed) {
+            return;
+          }
+
+          const free = beliefs.find(
+            (belief) =>
+              !groups.some(
+                (other, otherIndex) =>
+                  other.kind === kind && values[otherIndex] === belief
+              )
+          );
+
+          if (free === undefined) {
+            return;
+          }
+
+          body
+            .querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)
+            .forEach((input) => {
+              input.checked = input.value === free;
+            });
+          values[index] = free;
+        });
+
+        groups.forEach(({ name, kind }, index) =>
+          body
+            .querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)
+            .forEach((input) => {
+              input.disabled = groups.some(
+                (other, otherIndex) =>
+                  otherIndex !== index &&
+                  other.kind === kind &&
+                  values[otherIndex] === input.value
+              );
+            })
+        );
+      };
+
+      body.addEventListener('change', update);
+      update();
+    },
   };
 };
 

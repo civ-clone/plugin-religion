@@ -70,6 +70,8 @@ export class EnhanceReligionAction extends Action {
         )}</p>${beliefs.html}</div>`
       );
 
+    beliefs.bind(body);
+
     new ActionWindow(t('Actions.EnhanceReligion.title'), body, {
       actions: {
         primary: {

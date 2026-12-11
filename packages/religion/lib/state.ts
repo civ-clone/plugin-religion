@@ -584,13 +584,25 @@ export class ReligionState {
     ];
   }
 
-  /** The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet. */
+  /**
+   * The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet, but the founder
+   *  and follower beliefs kept for the religions still to be founded.
+   */
   enhancementBeliefs(religion: FoundedReligion): BeliefType[] {
-    const picks = this.enhancementPicks(religion);
+    const picks = this.enhancementPicks(religion),
+      left = this.religionBeliefsLeft(),
+      reserved = this.religionsLeft(),
+      // A founder or follower belief is kept for each religion still to be founded, so enhancing early never leaves a
+      //  religion founded later without one.
+      spare = (kind: BeliefKind): boolean =>
+        kind === 'enhancer' ||
+        left.filter((belief) => kindOf(belief) === kind).length > reserved;
 
-    return this.religionBeliefsLeft().filter((belief) =>
-      picks.includes(kindOf(belief)!)
-    );
+    return left.filter((belief) => {
+      const kind = kindOf(belief)!;
+
+      return picks.includes(kind) && spare(kind);
+    });
   }
 
   /**
