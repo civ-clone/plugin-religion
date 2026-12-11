@@ -54,22 +54,23 @@ export class CityPressure extends DataObject {
 }
 
 export class CityPressureRegistry extends EntityRegistry<CityPressure> {
+  // Each city's pressures: a pressure's city never changes.
+  private _byCity = this.index((pressure) => pressure.city());
+
   constructor() {
     super(CityPressure);
   }
 
   /** Every religion's pressure on `city`, strongest first: none for a city no religion has reached. */
   forCity(city: City): CityPressure[] {
-    return this.entries()
-      .filter((pressure) => pressure.city() === city)
-      .sort((a, b) => b.value() - a.value());
+    return this._byCity.get(city).sort((a, b) => b.value() - a.value());
   }
 
   /** Adds `value` to `religion`'s pressure on `city`, made the first time it has any. */
   add(city: City, religion: FoundedReligion, value: number): CityPressure {
-    const existing = this.entries().find(
-      (pressure) => pressure.city() === city && pressure.religion() === religion
-    );
+    const existing = this._byCity
+      .get(city)
+      .find((pressure) => pressure.religion() === religion);
 
     if (existing) {
       existing.add(value);

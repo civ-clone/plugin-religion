@@ -23,6 +23,7 @@ export declare class FoundingAsked extends DataObject {
   registry(): FoundingAskedRegistry;
 }
 export declare class FoundingAskedRegistry extends EntityRegistry<FoundingAsked> {
+  private _byPlayer;
   constructor();
   /** Whether `player` has been asked whether to found `kind`. */
   has(player: Player, kind: FoundingKind): boolean;

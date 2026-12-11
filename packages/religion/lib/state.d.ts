@@ -67,9 +67,11 @@ export declare class ReligionState {
   missionarySpreads(player: Player): number;
   /** What founding the next pantheon costs. */
   pantheonCost(): number;
+  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+  private pantheonBeliefsLeft;
   /**
-   * The beliefs `player` can found a pantheon on now, or null when they can't: one each, while they have the faith and
-   *  a belief is left to them, and none for the barbarians.
+   * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
+   *  have the faith and a belief is left to them, and none for the barbarians.
    */
   pantheonBeliefsFor(player: Player): BeliefType[] | null;
   /**
@@ -119,8 +121,8 @@ export declare class ReligionState {
    */
   foundingRefusal(player: Player): FoundingRefusal | null;
   /**
-   * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
-   *  for the barbarians.
+   * The religion `player` would found now, or null when they can't (`foundingRefusal`): one each, while there are
+   *  religions left, and none for the barbarians.
    */
   offerFor(player: Player): ReligionType | null;
   /**

@@ -46,15 +46,16 @@ export class FoundingAsked extends DataObject {
 }
 
 export class FoundingAskedRegistry extends EntityRegistry<FoundingAsked> {
+  // Each player's records: a player's never changes.
+  private _byPlayer = this.index((asked) => asked.player());
+
   constructor() {
     super(FoundingAsked);
   }
 
   /** Whether `player` has been asked whether to found `kind`. */
   has(player: Player, kind: FoundingKind): boolean {
-    return this.entries().some(
-      (asked) => asked.player() === player && asked.kind() === kind
-    );
+    return this._byPlayer.get(player).some((asked) => asked.kind() === kind);
   }
 
   /** `player` has been asked whether to found `kind`, and answered: once only. */

@@ -204,21 +204,9 @@ export class ReligionState {
     return FIRST_PANTHEON_COST + NEXT_PANTHEON_COST * this.pantheons().length;
   }
 
-  /**
-   * The beliefs `player` can found a pantheon on now, or null when they can't: one each, while they have the faith and
-   *  a belief is left to them, and none for the barbarians.
-   */
-  pantheonBeliefsFor(player: Player): BeliefType[] | null {
-    if (
-      isBarbarian(player) ||
-      this.pantheons().byPlayer(player) !== null ||
-      this.cities(player).length === 0 ||
-      this.store(player).value() < this.pantheonCost()
-    ) {
-      return null;
-    }
-
-    const beliefs = this._game
+  /** The pantheon beliefs not yet taken, which a pantheon founded now may be founded on. */
+  private pantheonBeliefsLeft(): BeliefType[] {
+    return this._game
       .extension(pantheonBeliefs)
       .entries()
       .filter(
@@ -226,8 +214,16 @@ export class ReligionState {
           !PANTHEON_BELIEFS_EXCLUSIVE ||
           this.pantheons().byBelief(belief).length === 0
       );
+  }
 
-    return beliefs.length === 0 ? null : beliefs;
+  /**
+   * The beliefs `player` can found a pantheon on now, or null when they can't (`pantheonRefusal`): one each, while they
+   *  have the faith and a belief is left to them, and none for the barbarians.
+   */
+  pantheonBeliefsFor(player: Player): BeliefType[] | null {
+    return this.pantheonRefusal(player) === null
+      ? this.pantheonBeliefsLeft()
+      : null;
   }
 
   /**
@@ -247,16 +243,7 @@ export class ReligionState {
       return 'no-city';
     }
 
-    if (
-      this._game
-        .extension(pantheonBeliefs)
-        .entries()
-        .every(
-          (belief) =>
-            PANTHEON_BELIEFS_EXCLUSIVE &&
-            this.pantheons().byBelief(belief).length > 0
-        )
-    ) {
+    if (this.pantheonBeliefsLeft().length === 0) {
       return 'none-left';
     }
 
@@ -506,28 +493,15 @@ export class ReligionState {
   }
 
   /**
-   * The religion `player` would found now, or null when they can't: one each, while there are religions left, and none
-   *  for the barbarians.
+   * The religion `player` would found now, or null when they can't (`foundingRefusal`): one each, while there are
+   *  religions left, and none for the barbarians.
    */
   offerFor(player: Player): ReligionType | null {
-    const founded = this.founded(),
-      // The barbarians found none, nor count towards how many there can be.
-      players = this._game.players
-        .entries()
-        .filter(
-          (candidate) =>
-            !isBarbarian(candidate) && this.cities(candidate).length > 0
-        ).length;
-
-    if (
-      isBarbarian(player) ||
-      founded.byFounder(player) !== null ||
-      this.cities(player).length === 0 ||
-      founded.length >= maxReligions(players) ||
-      this.store(player).value() < this.foundingCost()
-    ) {
+    if (this.foundingRefusal(player) !== null) {
       return null;
     }
+
+    const founded = this.founded();
 
     return (
       this._game

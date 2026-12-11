@@ -174,4 +174,17 @@ describe('UseMissionary', (): void => {
     expect(pressureOn(theirs)).to.equal(MISSIONARY_PRESSURE);
     expect(missionary.moves().value()).to.equal(0);
   });
+
+  it('should not count a spread that didn’t happen as done, nor try it again on that square this turn', (): void => {
+    const { game, missionary, player, strategy, theirTile } = setUp(),
+      action = new ActiveUnit(player, missionary);
+
+    cityOf(game, new Player(game.rules), theirTile);
+    // Its orders come to nothing.
+    Object.assign(missionary, { action: (): void => {} });
+
+    expect(strategy.handles(action)).to.equal(true);
+    expect(strategy.attempt(action)).to.equal(false);
+    expect(strategy.handles(action)).to.equal(false);
+  });
 });

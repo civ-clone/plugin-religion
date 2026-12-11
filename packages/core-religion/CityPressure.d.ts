@@ -25,6 +25,7 @@ export declare class CityPressure extends DataObject {
   value(): number;
 }
 export declare class CityPressureRegistry extends EntityRegistry<CityPressure> {
+  private _byCity;
   constructor();
   /** Every religion's pressure on `city`, strongest first: none for a city no religion has reached. */
   forCity(city: City): CityPressure[];

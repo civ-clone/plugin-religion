@@ -32,10 +32,12 @@ FoundingAsked.transient = ['_foundingAskedRegistry'];
 class FoundingAskedRegistry extends EntityRegistry_1.EntityRegistry {
     constructor() {
         super(FoundingAsked);
+        // Each player's records: a player's never changes.
+        this._byPlayer = this.index((asked) => asked.player());
     }
     /** Whether `player` has been asked whether to found `kind`. */
     has(player, kind) {
-        return this.entries().some((asked) => asked.player() === player && asked.kind() === kind);
+        return this._byPlayer.get(player).some((asked) => asked.kind() === kind);
     }
     /** `player` has been asked whether to found `kind`, and answered: once only. */
     add(player, kind) {

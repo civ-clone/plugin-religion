@@ -330,9 +330,23 @@ const register = (game) => {
     // A hut can hold faith, as one more of the outcomes a hut picks from evenly, where the rule set's huts pick among the
     //  outcomes offered (Civ1's, through `Action` rules): only where the set's own would give the unit something, so a
     //  Barbarian or an aircraft, which scatters a hut, still gets nothing.
-    const hutFaith = new Action_2.default('religion:goody-hut/action/faith', new Criterion_1.default((goodyHut, unit) => game.rules
-        .get(Action_2.default)
-        .some((rule) => rule !== hutFaith && rule.validate(goodyHut, unit))), new Effect_1.default((goodyHut, unit) => state.founded().byFounder(unit.player()) === null
+    //  While it asks the others, it gives nothing itself: another add-on's rule of the same kind, asking this one in turn,
+    //  is answered rather than asked back without end.
+    let askingOthers = false;
+    const hutFaith = new Action_2.default('religion:goody-hut/action/faith', new Criterion_1.default((goodyHut, unit) => {
+        if (askingOthers) {
+            return false;
+        }
+        askingOthers = true;
+        try {
+            return game.rules
+                .get(Action_2.default)
+                .some((rule) => rule !== hutFaith && rule.validate(goodyHut, unit));
+        }
+        finally {
+            askingOthers = false;
+        }
+    }), new Effect_1.default((goodyHut, unit) => state.founded().byFounder(unit.player()) === null
         ? new GoodyHuts_1.FaithGoodyHut(goodyHut, unit, state, state.pantheonCost())
         : new GoodyHuts_1.ProphetRumoursGoodyHut(goodyHut, unit, state, numbers_1.GOODY_HUT_FAITH)));
     game.rules.register(hutFaith);
