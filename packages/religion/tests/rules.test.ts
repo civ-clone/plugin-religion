@@ -1061,7 +1061,7 @@ describe('religion rules', (): void => {
       expect(state.store(player).value()).to.equal(faith);
     });
 
-    it('should refuse an offer held since another player founded, even for a religion still unfounded', (): void => {
+    it('should refuse an offer or a question held since another player founded, even for a religion still unfounded', (): void => {
       const { add, game, player, state } = offered(),
         rival = new Player(game.rules);
 
@@ -1074,14 +1074,15 @@ describe('religion rules', (): void => {
       // Faith enough for what founding costs after the rival's, so only the offer's having gone refuses it.
       state.store(player).add(FIRST_FOUNDING_COST * 10);
 
-      // Not now, so it stands as an offer, which the player holds.
-      player
+      // Not now, so it stands as an offer, which the player holds, as they hold the question.
+      const question = player
         .actions()
         .find(
           (action): action is ReligionOffered =>
             action instanceof ReligionOffered
-        )!
-        .decline();
+        )!;
+
+      question.decline();
 
       const held = player
           .actions()
@@ -1097,6 +1098,7 @@ describe('religion rules', (): void => {
       ]);
       expect(state.found(rival, RivalReligion, Fervour)).not.to.equal(null);
       expect(held.choose(Devotion, ThirdReligion)).to.equal(false);
+      expect(question.choose(Devotion, ThirdReligion)).to.equal(false);
       expect(state.founded().byFounder(player)).to.equal(null);
       expect(state.store(player).value()).to.equal(faith);
 
