@@ -47,6 +47,12 @@ import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import register from '../registerRules';
 import { stateOf } from '../lib/state';
+import EnhanceReligionNow from '../Strategies/EnhanceReligionNow';
+import HeldBelief from '@civ-clone/core-religion/HeldBelief';
+import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
+import { kindOf } from '@civ-clone/core-religion/Belief';
+import { missionarySpreads } from '../MissionarySpreads';
+import registerReligionBeliefs from '@civ-clone/base-religion-beliefs/registerBeliefs';
 
 // The add-on in a game of the engine's own pieces: a world of real squares, a real city working them, a real Great
 //  Prophet, and the tile improvements' `Built` and `Removed` rules every rule set registers (base-tile-improvement's).
@@ -366,6 +372,112 @@ describe('the Holy Site, in a game', (): void => {
 
       expect(prophet.destroyed()).to.equal(true);
       expect(holySiteOn(square)).to.equal(true);
+    });
+  });
+
+  // Enhancing, with the beliefs the plugin ships (`registerBeliefs`), not a test's own: the religion founded with the
+  //  first founder and follower beliefs, as a computer player founds it.
+  describe('a computer player’s Great Prophet, with a religion to enhance', (): void => {
+    const enhancing = async () => {
+      const context = await setUp(),
+        { game, player } = context,
+        state = stateOf(game) as ReligionState,
+        religion = state.religionOf(player)!,
+        held = state.heldBeliefs();
+
+      registerReligionBeliefs(game);
+      held.register(
+        ...state
+          .foundingChoice(player)
+          .map((belief) => new HeldBelief(religion, belief, held))
+      );
+
+      return { ...context, religion, state };
+    };
+
+    // The beliefs that fill an enhancement's picks: an enhancer, and a follower where one is left.
+    const expectEnhanced = (
+      state: ReligionState,
+      religion: FoundedReligion,
+      followersLeft: number
+    ): void => {
+      const kinds = state.heldBeliefs().byReligion(religion).map(kindOf);
+
+      expect(state.enhancements().isEnhanced(religion)).to.equal(true);
+      expect(kinds.filter((kind) => kind === 'enhancer').length).to.equal(1);
+      expect(kinds.filter((kind) => kind === 'follower').length).to.equal(
+        1 + Math.min(1, followersLeft)
+      );
+    };
+
+    it('should walk to the holy city and enhance the religion there, before building a Holy Site', async (): Promise<void> => {
+      const { game, prophetAt, religion, state, world } = await enhancing(),
+        followersLeft = state
+          .religionBeliefsLeft()
+          .filter((belief) => kindOf(belief) === 'follower').length,
+        prophet = prophetAt(world.get(5, 5));
+
+      // Two steps to beside the city at (2, 2), and enhancing takes none.
+      await playTurns(game, prophet, 3);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expectEnhanced(state, religion, followersLeft);
+      expect(
+        game.tileImprovements
+          .entries()
+          .some((improvement) => improvement instanceof HolySite)
+      ).to.equal(false);
+    });
+
+    it('should leave a Prophet that has spread its religion to the other strategies', async (): Promise<void> => {
+      const { game, player, prophetAt, world } = await enhancing(),
+        prophet = prophetAt(world.get(2, 3)),
+        enhanceNow = game.strategies
+          .entries()
+          .find(
+            (strategy) => strategy instanceof EnhanceReligionNow
+          ) as EnhanceReligionNow;
+
+      game.extension(missionarySpreads).forUnit(prophet).use();
+
+      expect(enhanceNow.handles(new ActiveUnit(player, prophet))).to.equal(
+        false
+      );
+    });
+
+    it('should be tried before the Holy Site’s and the Missionary’s strategies', async (): Promise<void> => {
+      const { game, player, prophetAt, world } = await enhancing(),
+        prophet = prophetAt(world.get(2, 3)),
+        [first] = game.strategies.ordered(new ActiveUnit(player, prophet));
+
+      expect(first).to.be.instanceOf(EnhanceReligionNow);
+    });
+
+    it('should answer the question a Prophet that set out raises, through the game’s strategies', async (): Promise<void> => {
+      const { game, player, prophetAt, religion, state, world } =
+          await enhancing(),
+        followersLeft = state
+          .religionBeliefsLeft()
+          .filter((belief) => kindOf(belief) === 'follower').length,
+        prophet = prophetAt(world.get(2, 3));
+
+      state.requestEnhancement(prophet);
+
+      const [question] = player
+        .mandatoryActions()
+        .filter(
+          (action): action is ReligionEnhancementOffered =>
+            action instanceof ReligionEnhancementOffered
+        );
+
+      expect(await game.strategies.attempt(question)).to.equal(true);
+      expect(prophet.destroyed()).to.equal(true);
+      expectEnhanced(state, religion, followersLeft);
+      expect(
+        player
+          .mandatoryActions()
+          .some((action) => action instanceof ReligionEnhancementOffered)
+      ).to.equal(false);
     });
   });
 });
