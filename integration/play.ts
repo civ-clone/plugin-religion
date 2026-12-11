@@ -68,8 +68,8 @@ const counted = {
   byNeighbours: 0,
   // Missionaries that spread more often than they can, or weren't used up by their last.
   overspent: 0,
-  // Religions founded while the world had more than half its players holding a city (the barbarians not counted), and
-  //  one: counted here as each is founded, not from the add-on's own count.
+  // Religions founded while the world had more than half its players holding a city, rounded up (the barbarians not
+  //  counted), and one: counted here as each is founded, not from the add-on's own count.
   overCap: 0,
   // Spreads a page couldn't ask for: the renderer's worker finds an order among the unit's actions towards the tile
   //  the order is aimed at, so one there must spread to the same city.
@@ -190,7 +190,7 @@ const count = async (): Promise<void> => {
 
         if (
           registry('core-religion:founded').length >
-          Math.floor(holding / 2) + 1
+          Math.ceil(holding / 2) + 1
         ) {
           counted.overCap++;
         }

@@ -5,6 +5,9 @@ import City from '@civ-clone/core-city/City';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import Created from '@civ-clone/core-unit/Rules/Created';
 import Effect from '@civ-clone/core-rule/Effect';
+import FoundedReligion, {
+  foundedReligions,
+} from '@civ-clone/core-religion/FoundedReligion';
 import Game from '@civ-clone/core-game/Game';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import GreatProphet from '../GreatProphet';
@@ -12,6 +15,7 @@ import Missionary from '../Missionary';
 import Monotheism from '@civ-clone/base-science-advance-monotheism/Monotheism';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
+import Religion from '@civ-clone/core-religion/Religion';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
@@ -22,6 +26,8 @@ import register from '../registerRules';
 import { wonderBuiltRules } from '@civ-clone/base-wonder/lib/lifecycleRules';
 
 class Plains extends Terrain {}
+
+class TestReligion extends Religion {}
 
 // A world of plains, for real cities to stand on and real units to be made on.
 class PlainsGenerator extends Generator {
@@ -37,7 +43,8 @@ class PlainsGenerator extends Generator {
  *  `base-wonder` (a Wonder is built once in the world; a completed one is registered in `game.wonders`), registered
  *  before the add-on, as a set is. Civilization's (`civ1-wonder`) are the same rules, written out in that package;
  *  neither set's package can be installed here, as each depends on others from git. Two cities of one player who knows
- *  Monotheism, each building, and the units the rules make, as a set's `Created` rule sees them.
+ *  Monotheism, each building, the first the holy city of the religion they founded, and the units the rules make, as a
+ *  set's `Created` rule sees them.
  */
 const setUp = async () => {
   const game = new Game(),
@@ -76,7 +83,10 @@ const setUp = async () => {
   research.addAdvance(Monotheism);
 
   const [city, cityBuild] = cityAt(0, 'First'),
-    [, otherBuild] = cityAt(2, 'Second');
+    [, otherBuild] = cityAt(2, 'Second'),
+    founded = game.extension(foundedReligions);
+
+  founded.register(new FoundedReligion(TestReligion, player, city, 1, founded));
 
   return { city, cityBuild, game, made, otherBuild, player };
 };
@@ -104,7 +114,10 @@ describe('religious Wonders, with the sets’ Wonder rules', (): void => {
       const { city, cityBuild, game, made, otherBuild, player } = await setUp();
 
       expect(offered(cityBuild, WonderType)).to.equal(true);
-      expect(offered(otherBuild, WonderType)).to.equal(true);
+      // Borobudur only in the holy city.
+      expect(offered(otherBuild, WonderType)).to.equal(
+        WonderType !== Borobudur
+      );
 
       const built = complete(cityBuild, WonderType);
 
@@ -129,4 +142,19 @@ describe('religious Wonders, with the sets’ Wonder rules', (): void => {
       expect(made.length).to.equal(count);
     })
   );
+
+  it('Borobudur should be offered only in a holy city, and its rule say why not elsewhere', async (): Promise<void> => {
+    const { cityBuild, otherBuild } = await setUp(),
+      refusedBy = (build: CityBuild): (string | null)[] =>
+        build.unavailable().find(({ item }) => item === Borobudur)?.refusedBy ??
+        [];
+
+    expect(offered(cityBuild, Borobudur)).to.equal(true);
+    expect(refusedBy(cityBuild)).to.eql([]);
+    expect(offered(otherBuild, Borobudur)).to.equal(false);
+    expect(refusedBy(otherBuild)).to.eql([
+      'religion:city/build/requires-holy-city/Borobudur',
+    ]);
+    expect(() => otherBuild.build(Borobudur)).to.throw(TypeError);
+  });
 });

@@ -1,4 +1,7 @@
-import { Requirement } from '@civ-clone/core-requirement/Requirement';
+import {
+  Condition,
+  Requirement,
+} from '@civ-clone/core-requirement/Requirement';
 import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
 import ReligionState from './lib/state';
@@ -12,6 +15,16 @@ import Wonder from '@civ-clone/core-wonder/Wonder';
  *  discover the one their set has.
  */
 export declare const requiresAdvance: Requirement[];
+/**
+ * A city that is the holy city of a religion, any player's, as it stands now: one taken from the religion's founder is
+ *  still its holy city, now its new owner's. A holy city stays one for as long as it stands.
+ */
+export declare const holyCity: Condition;
+/**
+ * Borobudur is built only in a holy city (`holyCity`). Like the advances, an entry in the game's `requirements`, so the
+ *  Civilopedia and the reasons a city can't build it say so, and its rule shares its id.
+ */
+export declare const requiresHolyCity: Requirement[];
 /** Whether `city` stands and has a `WonderType` standing in it. */
 export declare const hasWonder: (
   game: Game,

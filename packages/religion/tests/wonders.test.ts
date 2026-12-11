@@ -38,6 +38,7 @@ import Rule from '@civ-clone/core-rule/Rule';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { holyCity } from '../registerWonders';
 import register from '../registerRules';
 import { stateOf } from '../lib/state';
 
@@ -172,6 +173,90 @@ describe('religious Wonders', (): void => {
         ).to.equal(false);
       })
     );
+  });
+
+  describe('Borobudur needs a holy city', (): void => {
+    const id = 'religion:city/build/requires-holy-city/Borobudur',
+      holyCityOf = (game: Game, founder: Player, city: City): void =>
+        game
+          .extension(foundedReligions)
+          .register(
+            new FoundedReligion(
+              TestReligion,
+              founder,
+              city,
+              1,
+              game.extension(foundedReligions)
+            )
+          ),
+      availableIn = (
+        rule: ReturnType<typeof setUp>['rule'],
+        city: City
+      ): boolean =>
+        (
+          rule(BuildRule, id).process(city, Borobudur) as {
+            validate(): boolean;
+          }
+        ).validate();
+
+    it('should say so in the Civilopedia, from the game’s requirements, and ask nothing of the other Wonders', (): void => {
+      const { city, game, rule } = setUp(),
+        entry = game.requirements.getById(id);
+
+      expect(entry?.subject).to.equal(Borobudur);
+      expect(entry?.relation).to.equal('requires');
+      expect(entry?.targets).to.eql([holyCity]);
+      expect(entry?.range).to.equal('city');
+
+      [Stonehenge, GreatMosqueOfDjenne, HagiaSophia].forEach((WonderType) =>
+        expect(rule(BuildRule, id).validate(city, WonderType)).to.equal(false)
+      );
+      expect(rule(BuildRule, id).validate(city, Borobudur)).to.equal(true);
+    });
+
+    it('should be built in a holy city', (): void => {
+      const { city, found, rule } = setUp();
+
+      // Before any religion is founded, no city is a holy city.
+      expect(availableIn(rule, city)).to.equal(false);
+
+      found();
+
+      expect(availableIn(rule, city)).to.equal(true);
+    });
+
+    it('should not be built in an ordinary city of the holy city’s player', (): void => {
+      const { found, game, player, rule } = setUp(),
+        ordinary = cityOf(player);
+
+      game.cities.register(ordinary);
+      found();
+
+      expect(availableIn(rule, ordinary)).to.equal(false);
+    });
+
+    it('should not be built in a city that has never been a holy city, once a religion is founded elsewhere', (): void => {
+      const { found, game, rule } = setUp(),
+        other = new Player(game.rules),
+        theirs = cityOf(other);
+
+      game.cities.register(theirs);
+      found();
+
+      expect(availableIn(rule, theirs)).to.equal(false);
+    });
+
+    it('should be built in any religion’s holy city, by whoever holds it now', (): void => {
+      const { game, player, rule } = setUp(),
+        other = new Player(game.rules),
+        // Founded as `player`'s holy city, and taken since: `other` holds it.
+        taken = cityOf(other);
+
+      game.cities.register(taken);
+      holyCityOf(game, player, taken);
+
+      expect(availableIn(rule, taken)).to.equal(true);
+    });
   });
 
   describe('Stonehenge', (): void => {

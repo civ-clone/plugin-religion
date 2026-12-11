@@ -16,6 +16,7 @@ import {
   Stonehenge,
 } from './Wonders';
 import {
+  Condition,
   Requirement,
   Target,
   met,
@@ -71,6 +72,23 @@ export const requiresAdvance: Requirement[] = [
   ),
 ];
 
+/**
+ * A city that is the holy city of a religion, any player's, as it stands now: one taken from the religion's founder is
+ *  still its holy city, now its new owner's. A holy city stays one for as long as it stands.
+ */
+export const holyCity = new Condition('religion:holy-city');
+
+/**
+ * Borobudur is built only in a holy city (`holyCity`). Like the advances, an entry in the game's `requirements`, so the
+ *  Civilopedia and the reasons a city can't build it say so, and its rule shares its id.
+ */
+export const requiresHolyCity: Requirement[] = table(
+  'religion:city/build/requires-holy-city',
+  'requires',
+  [[Borobudur, holyCity]],
+  { range: 'city' }
+);
+
 /** Whether `city` stands and has a `WonderType` standing in it. */
 export const hasWonder = (
   game: Game,
@@ -103,6 +121,16 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
       game.playerResearch
         .getBy('player', city.player())
         .some((research) => research.completed(target as typeof Advance)),
+    // Whether `city` meets `target`: is a holy city, for `holyCity`, or its player has discovered the advance.
+    holds = (city: City, target: Target): boolean =>
+      target === holyCity
+        ? state
+            .founded()
+            .entries()
+            .some((founded) => founded.holyCity() === city)
+        : target instanceof Condition
+        ? false
+        : discovered(city, target),
     // Units made in `city`, as if built there: they spread their player's religion, once they have founded one.
     give = (city: City, UnitType: typeof Missionary, count: number): void => {
       for (let made = 0; made < count; made++) {
@@ -138,14 +166,13 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
               new Effect(
                 (city: City) =>
                   new Criterion((): boolean =>
-                    met(entry, (target: Target): boolean =>
-                      discovered(city, target)
-                    )
+                    met(entry, (target: Target): boolean => holds(city, target))
                   )
               )
             ),
           ],
-    ...requiresAdvance
+    ...requiresAdvance,
+    ...requiresHolyCity
   );
 
   game.rules.register(

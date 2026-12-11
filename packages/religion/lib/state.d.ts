@@ -111,7 +111,7 @@ export declare class ReligionState {
    *  stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
-  /** How many religions the game can have: half its players holding a city, and one more. */
+  /** How many religions the game can have: half its players holding a city, rounded up, and one more. */
   religionsAllowed(): number;
   /** How many more religions the world can have: no more than it has left to found. */
   religionsLeft(): number;
