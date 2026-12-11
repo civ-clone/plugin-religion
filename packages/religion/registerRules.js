@@ -112,7 +112,8 @@ const register = (game) => {
         return (_a = state
             .founded()
             .entries()
-            .find((founded) => founded.holyCity() === city && state.holds(founded, Beliefs_1.PilgrimRoadsBelief))) !== null && _a !== void 0 ? _a : null;
+            .find((founded) => founded.holyCity() === city &&
+            state.holds(founded, Beliefs_1.PilgrimRoadsBelief))) !== null && _a !== void 0 ? _a : null;
     }, 
     //  `follows` is what `city` followed at the start of the turn.
     // What Pilgrim Roads gives `city`: for its holy city, 1 for each PILGRIM_ROADS_CITIES cities following its religion, as
@@ -135,7 +136,9 @@ const register = (game) => {
             religion.founder() !== city.player()
             ? 1 - numbers_1.STEADFAST_HEARTS_PERCENT / 100
             : 1) *
-        (state.holds(religion, Beliefs_1.FervourBelief) ? 1 + numbers_1.FERVOUR_PERCENT / 100 : 1) *
+        (state.holds(religion, Beliefs_1.FervourBelief)
+            ? 1 + numbers_1.FERVOUR_PERCENT / 100
+            : 1) *
         (follows !== religion && state.holds(follows, Beliefs_1.SanctuaryBelief)
             ? 1 - numbers_1.SANCTUARY_PERCENT / 100
             : 1)), 

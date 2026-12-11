@@ -702,17 +702,19 @@ describe('religion rules', (): void => {
       const few = believing([PilgrimRoadsBelief], PILGRIM_ROADS_CITIES - 2),
         many = believing([PilgrimRoadsBelief], 2 * PILGRIM_ROADS_CITIES - 1),
         plain = believing([], 2 * PILGRIM_ROADS_CITIES - 1),
-        pilgrimage = (context: typeof few) =>
+        pilgrimRoads = (context: typeof few) =>
           context.rule(CityYield, 'religion:city/yield/pilgrim-roads');
 
       // The holy city follows it too: one short of PILGRIM_ROADS_CITIES gives none, and twice as many, 2.
-      expect(pilgrimage(few).validate(few.holy, [])).to.equal(false);
-      expect(pilgrimage(many).validate(many.holy, [])).to.equal(true);
+      expect(pilgrimRoads(few).validate(few.holy, [])).to.equal(false);
+      expect(pilgrimRoads(many).validate(many.holy, [])).to.equal(true);
       expect(
-        (pilgrimage(many).process(many.holy, []) as Faith).value()
+        (pilgrimRoads(many).process(many.holy, []) as Faith).value()
       ).to.equal(2);
-      expect(pilgrimage(many).validate(many.following[0]!, [])).to.equal(false);
-      expect(pilgrimage(plain).validate(plain.holy, [])).to.equal(false);
+      expect(pilgrimRoads(many).validate(many.following[0]!, [])).to.equal(
+        false
+      );
+      expect(pilgrimRoads(plain).validate(plain.holy, [])).to.equal(false);
     });
   });
 
