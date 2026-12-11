@@ -85,7 +85,6 @@ class UseMissionary extends Strategy_1.default {
         const unit = action.value(), spread = this.spread(unit);
         if (spread !== null) {
             const moves = unit.moves().value();
-            this._routes.delete(unit);
             unit.action(spread);
             // A spread is the unit's turn, or its last: one that left it its moves didn't happen, and isn't tried again on
             //  this square this turn.
@@ -96,6 +95,7 @@ class UseMissionary extends Strategy_1.default {
                 }
                 return false;
             }
+            this._routes.delete(unit);
             return true;
         }
         const step = this.step(unit);
