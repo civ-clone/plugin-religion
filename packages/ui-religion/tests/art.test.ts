@@ -145,15 +145,45 @@ describe('the religion’s map art', (): void => {
 
 describe('the religions’ icons', (): void => {
   const religions = load('./religions.json') as { [religion: string]: string },
-    icons = fs.readFileSync(path.join(root, 'religionIcons.ts'), 'utf8');
+    extensions = (load as unknown as { extensions: { [ext: string]: unknown } })
+      .extensions;
+  let icons: {
+    religionIconName: (religion: string) => string | undefined;
+    religionSprites: () => { [name: string]: string };
+  };
+
+  // The icons as the page has them: each image by its file, from the package's root, as a bundler gives its URL. The
+  //  stub, and the modules loaded through it, go afterwards, so nothing after this test gets them.
+  const loaded = (): string[] =>
+      Object.keys(load.cache).filter(
+        (file) =>
+          file.endsWith('.png') || file === path.join(root, 'religionIcons.ts')
+      ),
+    previous = extensions['.png'];
+
+  before((): void => {
+    extensions['.png'] = (module: { exports: unknown }, file: string): void => {
+      module.exports = {
+        __esModule: true,
+        default: path.relative(root, file).split(path.sep).join('/'),
+      };
+    };
+    icons = load('./religionIcons');
+  });
+
+  after((): void => {
+    loaded().forEach((file) => delete load.cache[file]);
+
+    if (previous === undefined) {
+      delete extensions['.png'];
+    } else {
+      extensions['.png'] = previous;
+    }
+  });
 
   Object.keys(religions).forEach((religion) => {
-    const file = path.join(
-      root,
-      'art',
-      'religion',
-      `${religion.toLowerCase()}.png`
-    );
+    const name = religion.toLowerCase(),
+      file = path.join(root, 'art', 'religion', `${name}.png`);
 
     it(`draws ${religion}’s, 11 by 11, within the disc it’s drawn on, and gives it to the badge`, (): void => {
       const rows = readSprite(file),
@@ -165,15 +195,25 @@ describe('the religions’ icons', (): void => {
 
       expect([rows[0].length, rows.length]).to.deep.equal([11, 11]);
       expect(drawn).not.to.deep.equal([]);
-      // Inside the disc, round as it is: each pixel within five pixels of the middle.
+      // Inside the disc, round as it is: each pixel's centre within five pixels of the middle, as the icons are drawn,
+      //  so a pixel's corner reaches about 5.7.
       expect(
         drawn.filter(([x, y]) => Math.hypot(x - 5, y - 5) > 5)
       ).to.deep.equal([]);
-      expect(icons).to.contain(
-        `import ${religion.toLowerCase()} from './art/religion/${religion.toLowerCase()}.png';`
+      expect(icons.religionIconName(religion)).to.equal(`religion/${name}`);
+      expect(icons.religionSprites()[`religion/${name}`]).to.equal(
+        `art/religion/${name}.png`
       );
-      expect(icons).to.contain(`${religion}: ${religion.toLowerCase()},`);
     });
+  });
+
+  it('gives an icon for each of the world’s religions, and none for another', (): void => {
+    expect(Object.keys(icons.religionSprites()).sort()).to.deep.equal(
+      Object.keys(religions)
+        .map((religion) => `religion/${religion.toLowerCase()}`)
+        .sort()
+    );
+    expect(icons.religionIconName('NoSuchReligion')).to.equal(undefined);
   });
 
   it('gives them to every pack, and to Civilization’s imported set', (): void => {
