@@ -130,8 +130,23 @@ export class UseMissionary extends Strategy {
       spread = this.spread(unit);
 
     if (spread !== null) {
-      this._routes.delete(unit);
+      const moves = unit.moves().value();
+
       unit.action(spread);
+
+      // A spread is the unit's turn, or its last: one that left it its moves didn't happen, and isn't tried again on
+      //  this square this turn.
+      if (!unit.destroyed() && unit.moves().value() >= moves) {
+        const known = this._spreads.get(unit);
+
+        if (known !== undefined) {
+          known.spread = null;
+        }
+
+        return false;
+      }
+
+      this._routes.delete(unit);
 
       return true;
     }

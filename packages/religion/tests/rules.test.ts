@@ -327,6 +327,31 @@ describe('religion rules', (): void => {
       ).to.equal(1);
     });
 
+    it('should be answered, not asked back without end, by another rule that offers only where the others do', (): void => {
+      const { game, goodyHut, unit } = huts(() => true),
+        alongside: GoodyHutActionRule = new GoodyHutActionRule(
+          'test:goody-hut/action/alongside',
+          new Criterion((hut: GoodyHut, by: Unit): boolean =>
+            game.rules
+              .get(GoodyHutActionRule)
+              .some((rule) => rule !== alongside && rule.validate(hut, by))
+          ),
+          new Effect(
+            (hut: GoodyHut, by: Unit): GoodyHutAction =>
+              new GoodyHutAction(hut, by)
+          )
+        );
+
+      game.rules.register(alongside);
+
+      const actions = goodyHut.actions(unit);
+
+      expect(actions.length).to.equal(3);
+      expect(
+        actions.filter((action) => action instanceof FaithGoodyHut).length
+      ).to.equal(1);
+    });
+
     it('should give nothing to a unit the set’s own give nothing, which scatters it', (): void => {
       const { goodyHut, unit } = huts(() => false);
 

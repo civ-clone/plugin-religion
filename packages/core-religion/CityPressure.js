@@ -38,16 +38,18 @@ CityPressure.transient = ['_cityPressureRegistry'];
 class CityPressureRegistry extends EntityRegistry_1.EntityRegistry {
     constructor() {
         super(CityPressure);
+        // Each city's pressures: a pressure's city never changes.
+        this._byCity = this.index((pressure) => pressure.city());
     }
     /** Every religion's pressure on `city`, strongest first: none for a city no religion has reached. */
     forCity(city) {
-        return this.entries()
-            .filter((pressure) => pressure.city() === city)
-            .sort((a, b) => b.value() - a.value());
+        return this._byCity.get(city).sort((a, b) => b.value() - a.value());
     }
     /** Adds `value` to `religion`'s pressure on `city`, made the first time it has any. */
     add(city, religion, value) {
-        const existing = this.entries().find((pressure) => pressure.city() === city && pressure.religion() === religion);
+        const existing = this._byCity
+            .get(city)
+            .find((pressure) => pressure.religion() === religion);
         if (existing) {
             existing.add(value);
             return existing;
