@@ -61,6 +61,7 @@ import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Temple from '@civ-clone/base-city-improvement-temple/Temple';
 import Build from '@civ-clone/core-city-build/Rules/Build';
+import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityImprovementCreated from '@civ-clone/core-city-improvement/Rules/Created';
@@ -865,7 +866,51 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(items(state, city)).to.eql([Missionary]);
     });
 
-    it('should offer nothing without the faith', async (): Promise<void> => {
+    it('should stop a city building what it buys, keeping what it had made, and keep the other offer’s id', async (): Promise<void> => {
+      const { city, follows, game, holds, player, state } = await setUp(),
+        cityBuild = new CityBuild(
+          city,
+          game.availableCityBuildItems,
+          game.rules
+        );
+
+      withBuildings(game);
+      // As the sets have it: no second Temple.
+      game.rules.register(
+        new Build(
+          new Criterion(
+            (of: City, Item: unknown): boolean => Item === SetTemple
+          ),
+          new Effect(
+            (of: City) =>
+              new Criterion(
+                () =>
+                  !game.cityImprovements
+                    .getByCity(of)
+                    .some((improvement) => improvement instanceof SetTemple)
+              )
+          )
+        )
+      );
+      game.cityBuilds.register(cityBuild);
+      state.store(player).add(1000);
+      follows(city, 2);
+      holds(OpenDoorsBelief);
+      cityBuild.build(SetTemple);
+      cityBuild.add(new Production(5));
+
+      const [missionary, temple] = state.purchasesIn(city);
+
+      expect(temple?.item()).to.equal(SetTemple);
+      expect(state.buy(player, temple!)).to.be.instanceOf(SetTemple);
+      expect(cityBuild.building()).to.equal(null);
+      expect(cityBuild.cleared()?.reason).to.equal('unavailable');
+      expect(cityBuild.progress().value()).to.equal(5);
+      // The Missionary's offer is the same one, its cost unchanged.
+      expect(state.purchasesIn(city)[0]).to.equal(missionary);
+    });
+
+    it('should offer no Temple without the faith for it', async (): Promise<void> => {
       const { city, follows, game, holds, player, state } = await setUp();
 
       withBuildings(game);

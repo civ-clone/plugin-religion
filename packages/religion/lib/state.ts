@@ -134,6 +134,10 @@ export class ReligionState {
   private _enhancing = new WeakMap<Player, Unit>();
   private _game: Game;
   private _offers = new WeakMap<Player, FoundingOffer>();
+  private _setsOwn = new Map<
+    typeof CityImprovement,
+    [number, IBuildable | null]
+  >();
   private _purchases = new WeakMap<City, Map<IBuildable, FaithPurchase>>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
@@ -547,14 +551,25 @@ export class ReligionState {
     }
 
     const player = city.player(),
-      follows = this.majority(city),
+      faith = this.store(player).value(),
+      missionaryCost = this.missionaryFaithCost(player);
+
+    // The cheap check first: with too little faith for anything, nothing is worked out.
+    if (faith < Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH)) {
+      return [];
+    }
+
+    const follows = this.majority(city),
       offers: [IBuildable, number][] = [];
 
     if (follows !== null && this.founded().byFounder(player) === follows) {
-      offers.push([Missionary, this.missionaryFaithCost(player)]);
+      offers.push([Missionary, missionaryCost]);
     }
 
-    if (this.holds(follows, OpenDoorsBelief)) {
+    if (
+      faith >= OPEN_DOORS_TEMPLE_FAITH &&
+      this.holds(follows, OpenDoorsBelief)
+    ) {
       const has = (Building: typeof CityImprovement): boolean =>
           this._game.cityImprovements
             .getByCity(city)
@@ -571,22 +586,35 @@ export class ReligionState {
       }
     }
 
-    const faith = this.store(player).value();
-
     return offers.filter(([, cost]) => faith >= cost);
   }
 
-  /** The set's own `Building`: the build item that is it, or extends it, if the set has one. */
+  /**
+   * The set's own `Building`: the build item that is it, or extends it, if the set has one; the most derived, where
+   *  more than one does. Worked out again only when the build items change.
+   */
   private setsOwn(Building: typeof CityImprovement): IBuildable | null {
-    return (
-      (this._game.availableCityBuildItems
-        .entries()
-        .find(
+    const entries = this._game.availableCityBuildItems.entries(),
+      known = this._setsOwn.get(Building);
+
+    if (known !== undefined && known[0] === entries.length) {
+      return known[1];
+    }
+
+    const candidates = (entries as unknown as Function[]).filter(
+        (Item) => Item === Building || Item.prototype instanceof Building
+      ),
+      found =
+        (candidates.find(
           (Item) =>
-            Item === Building ||
-            (Item as unknown as Function).prototype instanceof Building
-        ) as unknown as IBuildable | undefined) ?? null
-    );
+            !candidates.some(
+              (other) => other !== Item && other.prototype instanceof Item
+            )
+        ) as unknown as IBuildable | undefined) ?? null;
+
+    this._setsOwn.set(Building, [entries.length, found]);
+
+    return found;
   }
 
   /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
@@ -659,12 +687,11 @@ export class ReligionState {
 
     const made = purchase.item().build(city, this._game.rules);
 
+    // A building bought is no longer built there too. A city with no build record has nothing to stop.
     if (purchase.item() !== Missionary) {
-      try {
-        this._game.cityBuilds.getByCity(city).revalidate();
-      } catch {
-        // A city with no build of its own has nothing to stop.
-      }
+      this._game.cityBuilds
+        .filter((cityBuild) => cityBuild.city() === city)[0]
+        ?.revalidate();
     }
 
     return made;

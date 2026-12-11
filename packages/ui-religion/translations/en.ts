@@ -336,7 +336,7 @@ i18next.addResources('en', 'default', {
     'Other religions’ Missionaries and Great Prophets spread a quarter less hard in the cities following the religion.',
   'Belief.name.OpenDoorsBelief': 'Open Doors',
   'Belief.text.OpenDoorsBelief':
-    'A city following the religion can buy its Temple with 80 faith, and then its Cathedral with 140.',
+    'A city following the religion can buy its Temple with 80 faith, once it could build one, and then its Cathedral with 140.',
   'Belief.name.GuardianVowsBelief': 'Guardian Vows',
   'Belief.text.GuardianVowsBelief':
     'Units defending their own city, where it follows the religion, are a fifth stronger.',

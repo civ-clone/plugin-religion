@@ -39,6 +39,7 @@ export declare class ReligionState {
   private _enhancing;
   private _game;
   private _offers;
+  private _setsOwn;
   private _purchases;
   private _pantheonOffers;
   private _turn;
@@ -162,7 +163,10 @@ export declare class ReligionState {
    *  Cathedral, where the set lets the city build it and it has none. Each only while the player has the faith.
    */
   private offersIn;
-  /** The set's own `Building`: the build item that is it, or extends it, if the set has one. */
+  /**
+   * The set's own `Building`: the build item that is it, or extends it, if the set has one; the most derived, where
+   *  more than one does. Worked out again only when the build items change.
+   */
   private setsOwn;
   /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
   private canBuild;

@@ -280,6 +280,8 @@ export const BELIEF_WEIGHTS: { [belief: string]: number } = {
   // Spreading the religion.
   FervourBelief: 1.5,
   BurningZealBelief: 1.5,
+  // Which no computer player buys with yet.
+  OpenDoorsBelief: 0.5,
 };
 
 /**

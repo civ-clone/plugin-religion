@@ -58,20 +58,10 @@ const cityReligion = (city, game = defaultGame_1.defaultGame) => {
 };
 exports.cityReligion = cityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase` (its Missionary), or null, and as `faithPurchases`, each with its id; how many times each Missionary and Great Prophet can still spread its religion,
+ *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
  *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     new AdditionalData_1.default(City_1.default, 'religion', (city) => (0, exports.cityReligion)(city, game)),
-    new AdditionalData_1.default(City_1.default, 'faithPurchase', (city) => {
-        var _a, _b;
-        const purchase = (_b = (_a = (0, state_1.stateOf)(game)) === null || _a === void 0 ? void 0 : _a.purchase(city)) !== null && _b !== void 0 ? _b : null;
-        return purchase === null
-            ? null
-            : {
-                item: (0, DataObject_1.typeNameOf)(purchase.item()),
-                cost: purchase.cost(),
-            };
-    }),
     // Everything the city can buy with faith, each by the id its `BuyWithFaith` is named by.
     new AdditionalData_1.default(City_1.default, 'faithPurchases', (city) => {
         var _a, _b;

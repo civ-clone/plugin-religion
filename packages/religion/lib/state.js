@@ -85,6 +85,7 @@ class ReligionState {
         this._enhancementOffers = new WeakMap();
         this._enhancing = new WeakMap();
         this._offers = new WeakMap();
+        this._setsOwn = new Map();
         this._purchases = new WeakMap();
         this._pantheonOffers = new WeakMap();
         this._game = game;
@@ -378,11 +379,17 @@ class ReligionState {
         if (city.destroyed()) {
             return [];
         }
-        const player = city.player(), follows = this.majority(city), offers = [];
-        if (follows !== null && this.founded().byFounder(player) === follows) {
-            offers.push([Missionary_1.default, this.missionaryFaithCost(player)]);
+        const player = city.player(), faith = this.store(player).value(), missionaryCost = this.missionaryFaithCost(player);
+        // The cheap check first: with too little faith for anything, nothing is worked out.
+        if (faith < Math.min(missionaryCost, numbers_2.OPEN_DOORS_TEMPLE_FAITH)) {
+            return [];
         }
-        if (this.holds(follows, Beliefs_3.OpenDoorsBelief)) {
+        const follows = this.majority(city), offers = [];
+        if (follows !== null && this.founded().byFounder(player) === follows) {
+            offers.push([Missionary_1.default, missionaryCost]);
+        }
+        if (faith >= numbers_2.OPEN_DOORS_TEMPLE_FAITH &&
+            this.holds(follows, Beliefs_3.OpenDoorsBelief)) {
             const has = (Building) => this._game.cityImprovements
                 .getByCity(city)
                 .some((improvement) => improvement instanceof Building), next = !has(Temple_1.default)
@@ -394,16 +401,21 @@ class ReligionState {
                 offers.push([Item, next[1]]);
             }
         }
-        const faith = this.store(player).value();
         return offers.filter(([, cost]) => faith >= cost);
     }
-    /** The set's own `Building`: the build item that is it, or extends it, if the set has one. */
+    /**
+     * The set's own `Building`: the build item that is it, or extends it, if the set has one; the most derived, where
+     *  more than one does. Worked out again only when the build items change.
+     */
     setsOwn(Building) {
         var _a;
-        return ((_a = this._game.availableCityBuildItems
-            .entries()
-            .find((Item) => Item === Building ||
-            Item.prototype instanceof Building)) !== null && _a !== void 0 ? _a : null);
+        const entries = this._game.availableCityBuildItems.entries(), known = this._setsOwn.get(Building);
+        if (known !== undefined && known[0] === entries.length) {
+            return known[1];
+        }
+        const candidates = entries.filter((Item) => Item === Building || Item.prototype instanceof Building), found = (_a = candidates.find((Item) => !candidates.some((other) => other !== Item && other.prototype instanceof Item))) !== null && _a !== void 0 ? _a : null;
+        this._setsOwn.set(Building, [entries.length, found]);
+        return found;
     }
     /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
     canBuild(city, Item) {
@@ -447,7 +459,7 @@ class ReligionState {
      *  was made, or null.
      */
     buy(player, purchase) {
-        var _a;
+        var _a, _b;
         const city = purchase.city();
         if (city.player() !== player ||
             !this.purchasesIn(city).includes(purchase) ||
@@ -456,13 +468,10 @@ class ReligionState {
         }
         (_a = this._purchases.get(city)) === null || _a === void 0 ? void 0 : _a.delete(purchase.item());
         const made = purchase.item().build(city, this._game.rules);
+        // A building bought is no longer built there too. A city with no build record has nothing to stop.
         if (purchase.item() !== Missionary_1.default) {
-            try {
-                this._game.cityBuilds.getByCity(city).revalidate();
-            }
-            catch (_b) {
-                // A city with no build of its own has nothing to stop.
-            }
+            (_b = this._game.cityBuilds
+                .filter((cityBuild) => cityBuild.city() === city)[0]) === null || _b === void 0 ? void 0 : _b.revalidate();
         }
         return made;
     }

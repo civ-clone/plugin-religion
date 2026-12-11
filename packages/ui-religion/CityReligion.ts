@@ -23,11 +23,11 @@ const asText = { interpolation: { escapeValue: false } };
 //  (`faithPurchases`): each offer's id, the item by its class's name, and the cost.
 type CityFaithPurchase = { id: string; item: string; cost: number };
 
-// What the page sends to buy one: the action's name and the offer's id, with the item and cost it was shown, which the
-//  worker matches to the offer standing now. An offer that has changed since isn't taken.
+// What the page sends to buy one: the action's name, the city's id and the offer's, with the item and cost it was shown,
+//  which the worker matches to the offer standing now. An offer that has changed since isn't taken.
 declare global {
   interface TransportPlayerActionMap {
-    BuyWithFaith: { id: string; item: string; cost: number };
+    BuyWithFaith: { id: string; offer: string; item: string; cost: number };
   }
 }
 
@@ -63,7 +63,7 @@ const religionOf = (city: object): CityReligion | null => {
 
 /**
  * The city screen's Religion section: what the city follows and the belief that religion holds, whether it is a holy
- *  city, how many of its citizens follow each religion, and a button to buy a Missionary with faith where it can. A city no
+ *  city, how many of its citizens follow each religion, and a button for each thing it can buy with faith. A city no
  *  religion has reached says it follows none.
  */
 export const cityReligionSection: CitySection = {
@@ -156,11 +156,16 @@ export const cityReligionSection: CitySection = {
           () =>
             new ConfirmationWindow(
               t('City.religion.buyTitle'),
-              t('City.religion.buyBody', { item, cost: purchase.cost }),
+              t('City.religion.buyBody', {
+                item,
+                cost: purchase.cost,
+                ...asText,
+              }),
               () =>
                 context.transport.send('action', {
                   name: 'BuyWithFaith',
-                  id: purchase.id,
+                  id: city.id,
+                  offer: purchase.id,
                   item: purchase.item,
                   cost: purchase.cost,
                 })

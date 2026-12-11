@@ -57,11 +57,10 @@ export const unitSpreads = (
   return { left: Math.max(of - used, 0), of };
 };
 
-/** What a city can buy with its player's faith now: the item by its class's name, and the cost, which the client sends
- *  back with the city's id to buy it. */
-export type CityFaithPurchase = { item: string; cost: number };
-
-/** One thing a city can buy with faith, with the id of the offer the page sends back. */
+/**
+ * One thing a city can buy with its player's faith now: the item by its class's name, the cost, and the offer's id,
+ *  which the client sends back with the city's id to buy it.
+ */
 export type CityFaithPurchaseOffer = { id: string; item: string; cost: number };
 
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
@@ -97,7 +96,7 @@ export const cityReligion = (
 };
 
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
- *  faith, as `faithPurchase` (its Missionary), or null, and as `faithPurchases`, each with its id; how many times each Missionary and Great Prophet can still spread its religion,
+ *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
  *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export const getAdditionalData = (
   game: Game = defaultGame
@@ -106,20 +105,6 @@ export const getAdditionalData = (
     City,
     'religion',
     (city: City): CityReligion => cityReligion(city, game)
-  ),
-  new AdditionalData(
-    City,
-    'faithPurchase',
-    (city: City): CityFaithPurchase | null => {
-      const purchase = stateOf(game)?.purchase(city) ?? null;
-
-      return purchase === null
-        ? null
-        : {
-            item: typeNameOf(purchase.item() as never),
-            cost: purchase.cost(),
-          };
-    }
   ),
   // Everything the city can buy with faith, each by the id its `BuyWithFaith` is named by.
   new AdditionalData(

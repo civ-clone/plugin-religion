@@ -217,6 +217,8 @@ exports.BELIEF_WEIGHTS = {
     // Spreading the religion.
     FervourBelief: 1.5,
     BurningZealBelief: 1.5,
+    // Which no computer player buys with yet.
+    OpenDoorsBelief: 0.5,
 };
 /**
  * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40
