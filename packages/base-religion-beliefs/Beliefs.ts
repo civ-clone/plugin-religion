@@ -56,6 +56,9 @@ export class ScholarsExchangeBelief extends FounderBelief {}
 /** A Missionary appears in the holy city when the religion is founded. */
 export class FirstMissionBelief extends FounderBelief {}
 
+/** Unhappy citizens are content in each of the founder's cities, for the cities following the religion. */
+export class CommonRitesBelief extends FounderBelief {}
+
 // Follower beliefs.
 
 /** Each city following the religion gathers more faith. */
@@ -161,3 +164,18 @@ export class ShiningSeatBelief extends EnhancerBelief {}
 
 /** Other religions' Missionaries and Great Prophets press less hard on the cities following the religion. */
 export class WatchfulEldersBelief extends EnhancerBelief {}
+
+/** A Shrine makes an unhappy citizen content in a larger city following the religion. */
+export class QuietRoomsBelief extends FollowerBelief {}
+
+/** A Temple makes one more unhappy citizen content in a larger city following the religion. */
+export class GreatHallsBelief extends FollowerBelief {}
+
+/** A small city following the religion gathers more food. */
+export class HumbleHearthsBelief extends FollowerBelief {}
+
+/** Units defending a city following the religion are stronger. */
+export class GuardianVowsBelief extends EnhancerBelief {}
+
+/** The founder's units attacking a city following another religion are stronger. */
+export class ZealousRanksBelief extends EnhancerBelief {}

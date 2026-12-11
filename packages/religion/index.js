@@ -31,4 +31,5 @@ Object.defineProperty(exports, "cityReligion", { enumerable: true, get: function
 Object.defineProperty(exports, "getAdditionalData", { enumerable: true, get: function () { return registerAdditionalData_1.getAdditionalData; } });
 Object.defineProperty(exports, "unitSpreads", { enumerable: true, get: function () { return registerAdditionalData_1.unitSpreads; } });
 __exportStar(require("./Wonders"), exports);
+__exportStar(require("./Yields"), exports);
 //# sourceMappingURL=index.js.map

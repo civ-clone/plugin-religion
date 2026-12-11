@@ -113,6 +113,48 @@ import Tile from '@civ-clone/core-world/Tile';
 import Wonder from '@civ-clone/core-wonder/Wonder';
 import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
+import { Attack, Defence } from '@civ-clone/core-unit/Yields';
+import {
+  BELIEF_WEIGHT,
+  COMMON_RITES_CITIES,
+  COMMON_RITES_MOST,
+  CONTENT_PRIORITY,
+  GREAT_HALLS_SIZE,
+  GUARDIAN_VOWS_PERCENT,
+  HUMBLE_HEARTHS_FOOD,
+  HUMBLE_HEARTHS_SIZE,
+  KINDRED_FIRES_SIZE,
+  QUIET_ROOMS_SIZE,
+  WAR_DRUMS_FAITH,
+  WATCH_STONES_PERCENT,
+  ZEALOUS_RANKS_PERCENT,
+} from './numbers';
+import {
+  CommonRitesBelief,
+  GreatHallsBelief,
+  GuardianVowsBelief,
+  HumbleHearthsBelief,
+  QuietRoomsBelief,
+  ZealousRanksBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import {
+  CommonRitesContent,
+  GreatHallsContent,
+  KindredFiresContent,
+  QuietRoomsContent,
+  RiverBlessingContent,
+} from './Yields';
+import {
+  KindredFiresBelief,
+  RiverBlessingBelief,
+  WarDrumsBelief,
+  WatchStonesBelief,
+} from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import Cost from '@civ-clone/core-city/Rules/Cost';
+import Defeated from '@civ-clone/core-unit/Rules/Defeated';
+import Strength from '@civ-clone/core-unit/Rules/Strength';
+import Unhappiness from '@civ-clone/base-city-yield-unhappiness/Unhappiness';
+import Unit from '@civ-clone/core-unit/Unit';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
 import Priority from '@civ-clone/core-rule/Priority';
@@ -696,7 +738,186 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
     buildingBelief(LayBrothersBelief, Shrine, Production),
     ...terrainBelief(FieldBlessingsBelief, 'following', Food, {
       terrains: ['Plains'],
-    })
+    }),
+    cityBelief(
+      HumbleHearthsBelief,
+      following(HumbleHearthsBelief),
+      Food,
+      (city) =>
+        state.size(city) <= HUMBLE_HEARTHS_SIZE ? HUMBLE_HEARTHS_FOOD : 0
+    )
+  );
+
+  // A belief that makes `amount` of a city's unhappy citizens content, where it helps, no more than are unhappy: as a
+  //  set's Temple does, and after it, so it calms what the set's own buildings leave. The cap is the city's net
+  //  unhappiness, as Civ1's Temple has it; Civ2's buildings calm none of its military unhappiness, which a belief there
+  //  may count (civ-clone/plugin-religion#3), though Civ2's stages calm no more than its buildings may.
+  const contentBelief = (
+    belief: BeliefType,
+    helps: (city: City) => boolean,
+    Content: new (value: number, provider: string) => Yield,
+    amount: (city: City) => number
+  ): Cost =>
+    new Cost(
+      `religion:city/cost/${nameOf(belief.prototype)}`,
+      // Just after the sets' own buildings (`Low`), whichever registers first, and before martial law and the
+      //  Wonders.
+      new Priority(CONTENT_PRIORITY),
+      new Criterion(
+        (city: City, yields: Yield[]): boolean =>
+          reduceYield(yields, Unhappiness) > 0 && helps(city)
+      ),
+      new Effect((city: City, yields: Yield[]): Yield[] => {
+        const value = Math.min(amount(city), reduceYield(yields, Unhappiness));
+
+        return value > 0
+          ? [new Content(value, `religion:${nameOf(belief.prototype)}`)]
+          : [];
+      })
+    );
+
+  // How much stronger, as a share of what it is now, `value` is made.
+  const strengthen = (value: Attack | Defence, percent: number, by: string) =>
+    value.add((value.value() * percent) / 100, `religion:${by}`);
+
+  // The city on `unit`'s square, if any.
+  const cityUnder = (unit: Unit): City | null =>
+    game.cities.getByTile(unit.tile());
+
+  // A computer player wants River Blessing where their cities work a river.
+  state.weigh(RiverBlessingBelief, (player) =>
+    worked(player, ['River']) > 0 ? BELIEF_WEIGHT : 0
+  );
+
+  game.rules.register(
+    contentBelief(
+      KindredFiresBelief,
+      pantheonOf(KindredFiresBelief),
+      KindredFiresContent,
+      (city) => (state.size(city) >= KINDRED_FIRES_SIZE ? 1 : 0)
+    ),
+    contentBelief(
+      RiverBlessingBelief,
+      pantheonOf(RiverBlessingBelief),
+      RiverBlessingContent,
+      (city) =>
+        city
+          .tilesWorked()
+          .entries()
+          .some((tile) => namesOnTile(tile).has('River'))
+          ? 1
+          : 0
+    ),
+    contentBelief(
+      CommonRitesBelief,
+      (city) => {
+        if (!state.heldBeliefs().isHeld(CommonRitesBelief)) {
+          return false;
+        }
+
+        const religion = state.religionOf(city.player());
+
+        return religion !== null && state.holds(religion, CommonRitesBelief);
+      },
+      CommonRitesContent,
+      (city) =>
+        Math.min(
+          COMMON_RITES_MOST,
+          Math.floor(
+            followingCities(state.religionOf(city.player())!) /
+              COMMON_RITES_CITIES
+          )
+        )
+    ),
+    contentBelief(
+      QuietRoomsBelief,
+      (city) =>
+        following(QuietRoomsBelief)(city) &&
+        state.size(city) >= QUIET_ROOMS_SIZE &&
+        has(city, Shrine),
+      QuietRoomsContent,
+      () => 1
+    ),
+    contentBelief(
+      GreatHallsBelief,
+      (city) =>
+        following(GreatHallsBelief)(city) &&
+        state.size(city) >= GREAT_HALLS_SIZE &&
+        has(city, Temple),
+      GreatHallsContent,
+      () => 1
+    ),
+
+    // Watch Stones: its pantheon's units defending their own cities.
+    new Strength(
+      'religion:unit/strength/WatchStonesBelief',
+      new Criterion((attacker: Unit, defender: Unit): boolean => {
+        const city = cityUnder(defender);
+
+        return (
+          city !== null &&
+          city.player() === defender.player() &&
+          state.belief(defender.player()) === WatchStonesBelief
+        );
+      }),
+      new Effect(
+        (attacker: Unit, defender: Unit, attack: Attack, defence: Defence) =>
+          strengthen(defence, WATCH_STONES_PERCENT, 'WatchStonesBelief')
+      )
+    ),
+    // Guardian Vows: units defending their own city, where it follows the religion that holds it.
+    new Strength(
+      'religion:unit/strength/GuardianVowsBelief',
+      new Criterion((attacker: Unit, defender: Unit): boolean => {
+        const city = cityUnder(defender);
+
+        return (
+          city !== null &&
+          city.player() === defender.player() &&
+          following(GuardianVowsBelief)(city)
+        );
+      }),
+      new Effect(
+        (attacker: Unit, defender: Unit, attack: Attack, defence: Defence) =>
+          strengthen(defence, GUARDIAN_VOWS_PERCENT, 'GuardianVowsBelief')
+      )
+    ),
+    // Zealous Ranks: the founder's units attacking a city that follows another religion.
+    new Strength(
+      'religion:unit/strength/ZealousRanksBelief',
+      new Criterion((attacker: Unit, defender: Unit): boolean => {
+        const religion = state.religionOf(attacker.player()),
+          city = cityUnder(defender);
+
+        if (
+          religion === null ||
+          city === null ||
+          !state.holds(religion, ZealousRanksBelief)
+        ) {
+          return false;
+        }
+
+        const follows = state.majority(city);
+
+        return follows !== null && follows !== religion;
+      }),
+      new Effect(
+        (attacker: Unit, defender: Unit, attack: Attack, defence: Defence) =>
+          strengthen(attack, ZEALOUS_RANKS_PERCENT, 'ZealousRanksBelief')
+      )
+    ),
+
+    // War Drums: faith for each battle its pantheon's units win (`Defeated` is the loser's, then the winner's).
+    new Defeated(
+      'religion:unit/defeated/WarDrumsBelief',
+      new Criterion(
+        (loser: Unit, winner: Unit): boolean =>
+          state.belief(winner.player()) === WarDrumsBelief
+      ),
+      new Effect((loser: Unit, winner: Unit): void =>
+        state.store(winner.player()).add(WAR_DRUMS_FAITH)
+      )
+    )
   );
 };
 

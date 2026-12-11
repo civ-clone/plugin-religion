@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WatchfulEldersBelief = exports.ShiningSeatBelief = exports.DeepRootsBelief = exports.ProphetsChorusBelief = exports.RetoldTalesBelief = exports.ChosenVoiceBelief = exports.BurningZealBelief = exports.HumbleOrdersBelief = exports.LongRoadsBelief = exports.SanctuaryBelief = exports.FervourBelief = exports.FieldBlessingsBelief = exports.LayBrothersBelief = exports.FeastDaysBelief = exports.NightVigilsBelief = exports.ShrineMarketsBelief = exports.TempleWorkshopsBelief = exports.CathedralChoirsBelief = exports.AlmshousesBelief = exports.CloisterScholarsBelief = exports.HarvestPrayersBelief = exports.MountainHermitsBelief = exports.WaysideWellsBelief = exports.TerracePsalmsBelief = exports.WoodwrightsRiteBelief = exports.FishersChapelsBelief = exports.TempleScribesBelief = exports.MarvelHymnsBelief = exports.WorkingFaithBelief = exports.CommonTableBelief = exports.ShrineKeepersBelief = exports.DevotionBelief = exports.FirstMissionBelief = exports.ScholarsExchangeBelief = exports.ConvertOfferingsBelief = exports.WelcomeGiftsBelief = exports.ShrineBuildersBelief = exports.HolyGranariesBelief = exports.CopyistsHallsBelief = exports.HomeFiresBelief = exports.MotherShrineBelief = exports.FarFlocksBelief = exports.TempleLandsBelief = exports.AlmsBowlsBelief = exports.PilgrimRoadsBelief = void 0;
+exports.GuardianVowsBelief = exports.HumbleHearthsBelief = exports.GreatHallsBelief = exports.QuietRoomsBelief = exports.WatchfulEldersBelief = exports.ShiningSeatBelief = exports.DeepRootsBelief = exports.ProphetsChorusBelief = exports.RetoldTalesBelief = exports.ChosenVoiceBelief = exports.BurningZealBelief = exports.HumbleOrdersBelief = exports.LongRoadsBelief = exports.SanctuaryBelief = exports.FervourBelief = exports.FieldBlessingsBelief = exports.LayBrothersBelief = exports.FeastDaysBelief = exports.NightVigilsBelief = exports.ShrineMarketsBelief = exports.TempleWorkshopsBelief = exports.CathedralChoirsBelief = exports.AlmshousesBelief = exports.CloisterScholarsBelief = exports.HarvestPrayersBelief = exports.MountainHermitsBelief = exports.WaysideWellsBelief = exports.TerracePsalmsBelief = exports.WoodwrightsRiteBelief = exports.FishersChapelsBelief = exports.TempleScribesBelief = exports.MarvelHymnsBelief = exports.WorkingFaithBelief = exports.CommonTableBelief = exports.ShrineKeepersBelief = exports.DevotionBelief = exports.CommonRitesBelief = exports.FirstMissionBelief = exports.ScholarsExchangeBelief = exports.ConvertOfferingsBelief = exports.WelcomeGiftsBelief = exports.ShrineBuildersBelief = exports.HolyGranariesBelief = exports.CopyistsHallsBelief = exports.HomeFiresBelief = exports.MotherShrineBelief = exports.FarFlocksBelief = exports.TempleLandsBelief = exports.AlmsBowlsBelief = exports.PilgrimRoadsBelief = void 0;
+exports.ZealousRanksBelief = void 0;
 const Belief_1 = require("@civ-clone/core-religion/Belief");
 // Religion beliefs of this plugin's own, in the order they're offered: each held by one religion at most. A religion is
 //  founded with a founder belief, which benefits its founder, and a follower belief, which benefits each city following
@@ -64,6 +65,10 @@ exports.ScholarsExchangeBelief = ScholarsExchangeBelief;
 class FirstMissionBelief extends Belief_1.FounderBelief {
 }
 exports.FirstMissionBelief = FirstMissionBelief;
+/** Unhappy citizens are content in each of the founder's cities, for the cities following the religion. */
+class CommonRitesBelief extends Belief_1.FounderBelief {
+}
+exports.CommonRitesBelief = CommonRitesBelief;
 // Follower beliefs.
 /** Each city following the religion gathers more faith. */
 class DevotionBelief extends Belief_1.FollowerBelief {
@@ -197,4 +202,24 @@ exports.ShiningSeatBelief = ShiningSeatBelief;
 class WatchfulEldersBelief extends Belief_1.EnhancerBelief {
 }
 exports.WatchfulEldersBelief = WatchfulEldersBelief;
+/** A Shrine makes an unhappy citizen content in a larger city following the religion. */
+class QuietRoomsBelief extends Belief_1.FollowerBelief {
+}
+exports.QuietRoomsBelief = QuietRoomsBelief;
+/** A Temple makes one more unhappy citizen content in a larger city following the religion. */
+class GreatHallsBelief extends Belief_1.FollowerBelief {
+}
+exports.GreatHallsBelief = GreatHallsBelief;
+/** A small city following the religion gathers more food. */
+class HumbleHearthsBelief extends Belief_1.FollowerBelief {
+}
+exports.HumbleHearthsBelief = HumbleHearthsBelief;
+/** Units defending a city following the religion are stronger. */
+class GuardianVowsBelief extends Belief_1.EnhancerBelief {
+}
+exports.GuardianVowsBelief = GuardianVowsBelief;
+/** The founder's units attacking a city following another religion are stronger. */
+class ZealousRanksBelief extends Belief_1.EnhancerBelief {
+}
+exports.ZealousRanksBelief = ZealousRanksBelief;
 //# sourceMappingURL=Beliefs.js.map

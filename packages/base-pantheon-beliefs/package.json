@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/base-pantheon-beliefs",
-  "version": "0.1.2",
-  "description": "Pantheon beliefs of the Religion plugin's own, from Hearth Spirits to Cradle Songs: what each does is the religion package's.",
+  "version": "0.1.3",
+  "description": "Pantheon beliefs of the Religion plugin's own, from Hearth Spirits to War Drums: what each does is the religion package's.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
