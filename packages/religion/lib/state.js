@@ -148,7 +148,7 @@ class ReligionState {
     /** How many times each of `player`'s Missionaries can spread their religion. */
     missionarySpreads(player) {
         return (numbers_1.MISSIONARY_SPREADS +
-            (this.belief(player) === Beliefs_1.WanderingTeachers
+            (this.belief(player) === Beliefs_1.WanderingTeachersBelief
                 ? numbers_1.WANDERING_TEACHERS_SPREADS
                 : 0));
     }

@@ -14,7 +14,7 @@ import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
-import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
 import { stateOf } from '../lib/state';
 
@@ -99,7 +99,7 @@ describe('FoundingAsked', (): void => {
           .flatMap((rule) => rule.process(to) as PlayerAction[])
           .map((action) => action.constructor.name);
 
-    loaded.extension(pantheonBeliefs).register(WanderingTeachers);
+    loaded.extension(pantheonBeliefs).register(WanderingTeachersBelief);
     ready(restoredPlayer);
     ready(stranger);
 

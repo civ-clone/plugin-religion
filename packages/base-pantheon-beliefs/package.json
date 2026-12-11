@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-pantheon-beliefs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pantheon beliefs for civ-clone's core-religion: Hearth Spirits, Wandering Teachers, Sacred Flame and Steadfast Hearts. What each does is a rules package's.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",

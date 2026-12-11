@@ -163,7 +163,7 @@ const count = async (): Promise<void> => {
           (registry('core-religion:pantheons').some(
             (pantheon) =>
               pantheon.player() === unit.player() &&
-              typeNameOf(pantheon.belief()) === 'WanderingTeachers'
+              typeNameOf(pantheon.belief()) === 'WanderingTeachersBelief'
           )
             ? WANDERING_TEACHERS_SPREADS
             : 0),

@@ -21,7 +21,7 @@ import Pantheon, {
 } from '@civ-clone/core-religion/Pantheon';
 import { BeliefType } from '@civ-clone/core-religion/Belief';
 import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
-import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import {
   pantheonBeliefs,
   religionBeliefs,
@@ -193,7 +193,7 @@ export class ReligionState {
   missionarySpreads(player: Player): number {
     return (
       MISSIONARY_SPREADS +
-      (this.belief(player) === WanderingTeachers
+      (this.belief(player) === WanderingTeachersBelief
         ? WANDERING_TEACHERS_SPREADS
         : 0)
     );
