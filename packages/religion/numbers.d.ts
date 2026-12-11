@@ -13,8 +13,9 @@ export declare const FOLLOWING_CITY_FAITH = 1;
 export declare const FIRST_FOUNDING_COST = 150;
 export declare const NEXT_FOUNDING_COST = 100;
 /**
- * How many religions a game can have: half the players, and one more, as Civilization V's world sizes come to (2 for a
- *  duel to 7 for a huge world).
+ * How many religions a game can have: half the players, rounded up, and one more, as Civilization V's world sizes come
+ *  to (2 for a duel to 7 for a huge world, each an even number of players). An odd number rounds up, so 3 players have
+ *  room for 3.
  */
 export declare const maxReligions: (players: number) => number;
 /** The pressure of no religion, for each citizen (RELIGION_ATHEISM_PRESSURE_PER_POP). */

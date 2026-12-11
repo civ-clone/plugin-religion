@@ -261,7 +261,7 @@ const checks = [
     [true, true, true],
   ],
   [
-    'no more religions than half the players holding a city and one, as each is founded',
+    'no more religions than half the players holding a city, rounded up, and one, as each is founded',
     ticked.counted.overCap,
     0,
   ],

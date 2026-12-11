@@ -348,19 +348,28 @@ describe('ReligionState', (): void => {
     it('should say the world has all the religions it can have', (): void => {
       const { game, other: player, state } = other(10_000);
 
-      // Two players with cities can have two religions, as three can: one more founded leaves none.
+      // Two players with cities can have two religions, and four can have three: with two more players, two more
+      //  founded leave none, though a religion is left unfounded.
       expect(state.religionsAllowed()).to.equal(maxReligions(2));
 
       const third = new Player(game.rules),
-        [city, growth] = cityOf(third);
+        fourth = new Player(game.rules);
 
-      game.players.register(third);
-      game.cities.register(city);
-      game.cityGrowth.register(growth);
-      state.store(third).add(10_000);
-      expect(maxReligions(3)).to.equal(2);
-      state.found(third, OtherReligion, null);
+      [third, fourth].forEach((another) => {
+        const [city, growth] = cityOf(another);
 
+        game.players.register(another);
+        game.cities.register(city);
+        game.cityGrowth.register(growth);
+        state.store(another).add(10_000);
+      });
+      game.extension(religions).register(ThirdReligion, FourthReligion);
+      expect(state.religionsAllowed()).to.equal(maxReligions(4));
+      expect(maxReligions(4)).to.equal(3);
+      expect(state.found(third, OtherReligion, null)).not.to.equal(null);
+      expect(state.found(fourth, ThirdReligion, null)).not.to.equal(null);
+
+      expect(state.founded().byReligion(FourthReligion)).to.equal(null);
       expect(state.foundingRefusal(player)).to.equal('none-left');
       expect(state.offerFor(player)).to.equal(null);
     });
@@ -569,8 +578,9 @@ describe('ReligionState', (): void => {
       game.players.register(player, barbarian);
       game.cities.register(city);
       game.cityGrowth.register(growth);
-      // Two more players holding a city, so the world has room for another religion.
-      [new Player(game.rules), new Player(game.rules)].forEach((another) => {
+      // Another player holding a city: two players, an even number, so that counting the barbarians too would make room
+      //  for another religion.
+      [new Player(game.rules)].forEach((another) => {
         const [theirs, theirGrowth] = cityOf(another);
 
         game.players.register(another);
@@ -578,11 +588,14 @@ describe('ReligionState', (): void => {
         game.cityGrowth.register(theirGrowth);
       });
       game.extension(pantheonBeliefs).register(WanderingTeachers);
-      game.extension(religions).register(TestReligion, OtherReligion);
+      game
+        .extension(religions)
+        .register(TestReligion, OtherReligion, ThirdReligion);
       state.store(barbarian).add(10_000);
 
-      // Three players and the barbarians, who aren't counted: room for one more religion.
-      expect(state.religionsAllowed()).to.equal(maxReligions(3));
+      // Two players and the barbarians, who aren't counted: room for one more religion, not two.
+      expect(maxReligions(3)).to.equal(maxReligions(2) + 1);
+      expect(state.religionsAllowed()).to.equal(maxReligions(2));
       expect(state.religionsLeft()).to.equal(1);
       expect(state.pantheonRefusal(barbarian)).to.equal('barbarian');
       expect(state.foundingRefusal(barbarian)).to.equal('barbarian');
@@ -594,7 +607,12 @@ describe('ReligionState', (): void => {
 
     it('should say the world has all the religions it can have, with religions still unfounded', (): void => {
       const { game, player, state } = setUp(0),
-        players = [player, new Player(game.rules), new Player(game.rules)];
+        players = [
+          player,
+          new Player(game.rules),
+          new Player(game.rules),
+          new Player(game.rules),
+        ];
 
       players.slice(1).forEach((other) => {
         const [city, growth] = cityOf(other);
@@ -608,19 +626,28 @@ describe('ReligionState', (): void => {
         .extension(religions)
         .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
 
-      // Three players holding a city can have two religions: the first player's, and one more.
-      expect(state.religionsAllowed()).to.equal(2);
+      // Four players holding a city can have three religions: the first player's, and two more.
+      expect(state.religionsAllowed()).to.equal(3);
       expect(state.found(players[1], OtherReligion, null)).not.to.equal(null);
+      expect(state.found(players[2], ThirdReligion, null)).not.to.equal(null);
 
-      expect(state.foundingRefusal(players[2])).to.equal('none-left');
-      expect(state.offerFor(players[2])).to.equal(null);
+      expect(state.foundingRefusal(players[3])).to.equal('none-left');
+      expect(state.offerFor(players[3])).to.equal(null);
       expect(state.religionsLeft()).to.equal(0);
       expect(
         game
           .extension(religions)
           .entries()
           .filter((religion) => state.founded().byReligion(religion) === null)
-      ).to.eql([ThirdReligion, FourthReligion]);
+      ).to.eql([FourthReligion]);
+    });
+  });
+
+  describe('maxReligions', (): void => {
+    it('should be half the players, rounded up, and one more', (): void => {
+      expect([1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map(maxReligions)).to.eql([
+        2, 2, 3, 3, 4, 4, 5, 5, 6, 7,
+      ]);
     });
   });
 });

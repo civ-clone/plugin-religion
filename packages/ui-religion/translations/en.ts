@@ -54,6 +54,8 @@ i18next.addResources('en', 'default', {
   // Hagia Sophia and Borobudur need one of these, whichever the rules have, and the other has no entry of its own.
   'Civilopedia.class.Monotheism': 'Monotheism',
   'Civilopedia.class.ReligionAdvance': 'Religion',
+  // Where Borobudur can be built: "Needs a holy city".
+  'Civilopedia.condition.religion.holy-city': 'a holy city',
   // The Wonders of the World report's sentences: "The Great Mosque of Djenné in …", as "Hoover Dam in …" for the rest.
   'WondersReport.wonder_GreatMosqueOfDjenne': 'The {{- wonder}}',
   'WondersReport.place_GreatMosqueOfDjenne': 'The {{- wonder}} in {{- city}}',
@@ -119,7 +121,7 @@ i18next.addResources('en', 'default', {
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half its players and one. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
+    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once.',
   'Civilopedia.text.HolySite':
@@ -133,7 +135,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.text.HagiaSophia':
     'A great domed church. When it is completed, a Great Prophet is born in its city, costing you no faith, even if you have one already. If you haven’t founded a religion yet, it waits until you have before it can spread one.',
   'Civilopedia.text.Borobudur':
-    'A great stepped temple. When it is completed, three Missionaries appear in its city. If you haven’t founded a religion yet, they wait until you have before they can spread one.',
+    'A great stepped temple, which can only be built in a holy city, of any religion. When it is completed, three Missionaries appear in its city. If you haven’t founded a religion yet, they wait until you have before they can spread one.',
   'Religion.name.Buddhism': 'Buddhism',
   'Religion.name.Christianity': 'Christianity',
   'Religion.name.Confucianism': 'Confucianism',

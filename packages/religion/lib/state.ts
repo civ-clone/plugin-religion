@@ -428,7 +428,7 @@ export class ReligionState {
     return offer;
   }
 
-  /** How many religions the game can have: half its players holding a city, and one more. */
+  /** How many religions the game can have: half its players holding a city, rounded up, and one more. */
   religionsAllowed(): number {
     return maxReligions(
       this._game.players

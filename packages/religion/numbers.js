@@ -19,10 +19,11 @@ exports.FOLLOWING_CITY_FAITH = 1;
 exports.FIRST_FOUNDING_COST = 150;
 exports.NEXT_FOUNDING_COST = 100;
 /**
- * How many religions a game can have: half the players, and one more, as Civilization V's world sizes come to (2 for a
- *  duel to 7 for a huge world).
+ * How many religions a game can have: half the players, rounded up, and one more, as Civilization V's world sizes come
+ *  to (2 for a duel to 7 for a huge world, each an even number of players). An odd number rounds up, so 3 players have
+ *  room for 3.
  */
-const maxReligions = (players) => Math.floor(players / 2) + 1;
+const maxReligions = (players) => Math.ceil(players / 2) + 1;
 exports.maxReligions = maxReligions;
 /** The pressure of no religion, for each citizen (RELIGION_ATHEISM_PRESSURE_PER_POP). */
 exports.PRESSURE_PER_CITIZEN = 1000;

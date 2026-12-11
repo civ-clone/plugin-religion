@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerWonders = exports.hasWonder = exports.requiresAdvance = void 0;
+exports.registerWonders = exports.hasWonder = exports.requiresHolyCity = exports.holyCity = exports.requiresAdvance = void 0;
 const numbers_1 = require("./numbers");
 const Wonders_1 = require("./Wonders");
 const Requirement_1 = require("@civ-clone/core-requirement/Requirement");
@@ -41,6 +41,16 @@ exports.requiresAdvance = [
         [Wonders_1.Borobudur, Monotheism_1.default, ReligionAdvance_1.default],
     ], { mode: 'any' }),
 ];
+/**
+ * A city that is the holy city of a religion, any player's, as it stands now: one taken from the religion's founder is
+ *  still its holy city, now its new owner's. A holy city stays one for as long as it stands.
+ */
+exports.holyCity = new Requirement_1.Condition('religion:holy-city');
+/**
+ * Borobudur is built only in a holy city (`holyCity`). Like the advances, an entry in the game's `requirements`, so the
+ *  Civilopedia and the reasons a city can't build it say so, and its rule shares its id.
+ */
+exports.requiresHolyCity = (0, Requirement_1.table)('religion:city/build/requires-holy-city', 'requires', [[Wonders_1.Borobudur, exports.holyCity]], { range: 'city' });
 /** Whether `city` stands and has a `WonderType` standing in it. */
 const hasWonder = (game, city, WonderType) => city !== null &&
     !city.destroyed() &&
@@ -64,6 +74,15 @@ const registerWonders = (game, state) => {
     discovered = (city, target) => game.playerResearch
         .getBy('player', city.player())
         .some((research) => research.completed(target)), 
+    // Whether `city` meets `target`: is a holy city, for `holyCity`, or its player has discovered the advance.
+    holds = (city, target) => target instanceof Requirement_1.Condition && target.id === exports.holyCity.id
+        ? state
+            .founded()
+            .entries()
+            .some((founded) => founded.holyCity() === city)
+        : target instanceof Requirement_1.Condition
+            ? false
+            : discovered(city, target), 
     // Units made in `city`, as if built there: they spread their player's religion, once they have founded one.
     give = (city, UnitType, count) => {
         for (let made = 0; made < count; made++) {
@@ -75,8 +94,8 @@ const registerWonders = (game, state) => {
     game.requirements.add((entry) => entry.relation !== 'requires'
         ? []
         : [
-            new Build_1.default(entry.id, entry.subject, new Criterion_1.default((city, BuildItem) => BuildItem === entry.subject), new Effect_1.default((city) => new Criterion_1.default(() => (0, Requirement_1.met)(entry, (target) => discovered(city, target))))),
-        ], ...exports.requiresAdvance);
+            new Build_1.default(entry.id, entry.subject, new Criterion_1.default((city, BuildItem) => BuildItem === entry.subject), new Effect_1.default((city) => new Criterion_1.default(() => (0, Requirement_1.met)(entry, (target) => holds(city, target))))),
+        ], ...exports.requiresAdvance, ...exports.requiresHolyCity);
     game.rules.register(...(0, BuildCost_1.buildCost)(Wonders_1.Stonehenge, numbers_1.STONEHENGE_COST, 'religion:city/build-cost'), ...(0, BuildCost_1.buildCost)(Wonders_1.GreatMosqueOfDjenne, numbers_1.GREAT_MOSQUE_OF_DJENNE_COST, 'religion:city/build-cost'), ...(0, BuildCost_1.buildCost)(Wonders_1.HagiaSophia, numbers_1.HAGIA_SOPHIA_COST, 'religion:city/build-cost'), ...(0, BuildCost_1.buildCost)(Wonders_1.Borobudur, numbers_1.BOROBUDUR_COST, 'religion:city/build-cost'), 
     // Stonehenge gathers faith in its city.
     new Yield_1.default('religion:city/yield/stonehenge', new Criterion_1.default((city) => (0, exports.hasWonder)(game, city, Wonders_1.Stonehenge)), new Effect_1.default(() => new Faith_1.default(numbers_1.STONEHENGE_FAITH, 'religion:stonehenge')), new Description_1.default({
