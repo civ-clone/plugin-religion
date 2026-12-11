@@ -113,7 +113,7 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  *    which where there are more. Moving it into a city beside it asks whether to spread there, rather than doing it
  *    without a word. Its button's picture is faith's own, and its details say how many spreads it has left;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
- *  - on the 3D map, a city's Shrine stands among its houses as a small temple;
+ *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
  *    the pixel-art packs, square, hexagonal and isometric. Civilization's and Civilization II's imported sets show
@@ -233,6 +233,11 @@ export default (scope: GameScope): void => {
   });
   // On the 3D map, a city's Shrine stands among its houses as a small temple, as the map's own Temple does.
   scope.register(landmarkLooks, 'Shrine', { like: 'Temple', scale: 0.6 });
+  // And a Gathering Hall as a larger one.
+  scope.register(landmarkLooks, 'GatheringHall', {
+    like: 'Temple',
+    scale: 0.85,
+  });
   // Each religion's icon is the interface's, which every pack shares, as Faith's is; and Civilization's imported set's,
   //  which the interface draws its icons from where it's imported.
   scope.register(pluginArt, 'religion-icons', {

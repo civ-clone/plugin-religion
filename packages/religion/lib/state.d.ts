@@ -159,8 +159,9 @@ export declare class ReligionState {
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /**
    * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
-   *  its player founded; and, in any city following a religion holding Open Doors, the set's Temple, then its
-   *  Cathedral, where the set lets the city build it and it has none. Each only while the player has the faith.
+   *  its player founded; in any city following a religion holding Open Doors, the set's Temple, then its Cathedral,
+   *  where the set lets the city build it and it has none; and with Gathering Halls, a Gathering Hall, where it has
+   *  none. Each only while the player has the faith.
    */
   private offersIn;
   /**

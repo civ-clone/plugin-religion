@@ -90,8 +90,13 @@ import { buildRulesFor } from '@civ-clone/core-city-build/lib/buildRulesFor';
 import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Temple from '@civ-clone/base-city-improvement-temple/Temple';
-import { OpenDoorsBelief } from '@civ-clone/base-religion-beliefs/Beliefs';
 import {
+  GatheringHallsBelief,
+  OpenDoorsBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import GatheringHall from '../GatheringHall';
+import {
+  GATHERING_HALL_COST,
   OPEN_DOORS_CATHEDRAL_FAITH,
   OPEN_DOORS_TEMPLE_FAITH,
 } from '../numbers';
@@ -542,8 +547,9 @@ export class ReligionState {
 
   /**
    * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
-   *  its player founded; and, in any city following a religion holding Open Doors, the set's Temple, then its
-   *  Cathedral, where the set lets the city build it and it has none. Each only while the player has the faith.
+   *  its player founded; in any city following a religion holding Open Doors, the set's Temple, then its Cathedral,
+   *  where the set lets the city build it and it has none; and with Gathering Halls, a Gathering Hall, where it has
+   *  none. Each only while the player has the faith.
    */
   private offersIn(city: City): [IBuildable, number][] {
     if (city.destroyed()) {
@@ -555,7 +561,10 @@ export class ReligionState {
       missionaryCost = this.missionaryFaithCost(player);
 
     // The cheap check first: with too little faith for anything, nothing is worked out.
-    if (faith < Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH)) {
+    if (
+      faith <
+      Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH, GATHERING_HALL_COST)
+    ) {
       return [];
     }
 
@@ -584,6 +593,18 @@ export class ReligionState {
       if (next !== null && Item !== null && this.canBuild(city, Item)) {
         offers.push([Item, next[1]]);
       }
+    }
+
+    // Gathering Halls: a hall only faith buys, which the set needn't know.
+    if (
+      faith >= GATHERING_HALL_COST &&
+      this.holds(follows, GatheringHallsBelief) &&
+      !this._game.cityImprovements
+        .getByCity(city)
+        .some((improvement) => improvement instanceof GatheringHall) &&
+      this.canBuild(city, GatheringHall)
+    ) {
+      offers.push([GatheringHall, GATHERING_HALL_COST]);
     }
 
     return offers.filter(([, cost]) => faith >= cost);

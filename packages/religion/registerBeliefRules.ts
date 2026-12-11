@@ -138,6 +138,7 @@ import {
   ZealousRanksBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import {
+  GatheringHallContent,
   CommonRitesContent,
   GreatHallsContent,
   KindredFiresContent,
@@ -151,6 +152,7 @@ import {
   WatchStonesBelief,
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import Cost from '@civ-clone/core-city/Rules/Cost';
+import GatheringHall from './GatheringHall';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Unhappiness from '@civ-clone/base-city-yield-unhappiness/Unhappiness';
@@ -790,6 +792,19 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
   );
 
   game.rules.register(
+    // A Gathering Hall calms a citizen in its city, wherever it stands, as a building does.
+    new Cost(
+      'religion:city/cost/gathering-hall',
+      new Priority(CONTENT_PRIORITY),
+      new Criterion(
+        (city: City, yields: Yield[]): boolean =>
+          reduceYield(yields, Unhappiness) > 0 && has(city, GatheringHall)
+      ),
+      new Effect(
+        (city: City): Yield =>
+          new GatheringHallContent(1, 'religion:gathering-hall')
+      )
+    ),
     contentBelief(
       KindredFiresBelief,
       pantheonOf(KindredFiresBelief),

@@ -32,6 +32,7 @@ import {
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import {
   CommonRitesContent,
+  GatheringHallContent,
   GreatHallsContent,
   KindredFiresContent,
   QuietRoomsContent,
@@ -65,8 +66,16 @@ import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import Cathedral from '@civ-clone/base-city-improvement-cathedral/Cathedral';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityImprovementCreated from '@civ-clone/core-city-improvement/Rules/Created';
-import { OpenDoorsBelief } from '@civ-clone/base-religion-beliefs/Beliefs';
 import {
+  GatheringHallsBelief,
+  OpenDoorsBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import GatheringHall from '../GatheringHall';
+import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
+import {
+  GATHERING_HALL_COST,
+  GATHERING_HALL_FAITH,
+  GATHERING_HALL_SHIELDS,
   OPEN_DOORS_CATHEDRAL_FAITH,
   OPEN_DOORS_TEMPLE_FAITH,
 } from '../numbers';
@@ -919,6 +928,85 @@ describe('the beliefs that change what a city makes', (): void => {
       state.store(player).add(OPEN_DOORS_TEMPLE_FAITH - 1);
 
       expect(items(state, city)).to.not.include(SetTemple);
+    });
+  });
+
+  describe('Gathering Halls', (): void => {
+    it('should let a city following a religion holding it buy a Gathering Hall with faith, which gathers faith and calms a citizen', async (): Promise<void> => {
+      const { addCity, cityYield, follows, game, holds, other, state, world } =
+          await setUp(),
+        theirs = addCity(world.get(4, 4), other);
+
+      game.rules.register(
+        new CityImprovementCreated(
+          new Effect((improvement: CityImprovement): void =>
+            game.cityImprovements.register(improvement)
+          )
+        ),
+        new CityYield(
+          new Criterion((of: City): boolean => of === theirs),
+          new Effect((): Yield => new Unhappiness(2, 'test'))
+        )
+      );
+      state.store(other).add(1000);
+      follows(theirs, 2);
+
+      expect(
+        state.purchasesIn(theirs).map((purchase) => purchase.item())
+      ).to.eql([]);
+
+      holds(GatheringHallsBelief);
+
+      const [hall] = state.purchasesIn(theirs),
+        faith = cityYield(Faith, theirs);
+
+      // Offered to them, though they founded nothing.
+      expect(
+        other
+          .actions()
+          .some(
+            (action) =>
+              action instanceof BuyWithFaith && action.purchase() === hall
+          )
+      ).to.equal(true);
+      // And worth its shields, should they sell it.
+      expect(
+        new BuildItem(GatheringHall, theirs, game.rules).cost().value()
+      ).to.equal(GATHERING_HALL_SHIELDS);
+
+      expect(hall?.item()).to.equal(GatheringHall);
+      expect(hall?.cost()).to.equal(GATHERING_HALL_COST);
+      expect(state.buy(other, hall!)).to.be.instanceOf(GatheringHall);
+      expect(state.store(other).value()).to.equal(1000 - GATHERING_HALL_COST);
+      expect(cityYield(Faith, theirs) - faith).to.equal(GATHERING_HALL_FAITH);
+      expect(reduceYield(theirs.yields(), GatheringHallContent)).to.equal(-1);
+      // One a city.
+      expect(state.purchasesIn(theirs)).to.eql([]);
+    });
+
+    it('should calm no citizen where none is unhappy, and offer no hall to a city following no religion holding it', async (): Promise<void> => {
+      const { addCity, city, game, holds, other, state, world } = await setUp(),
+        theirs = addCity(world.get(4, 4), other);
+
+      game.rules.register(
+        new CityImprovementCreated(
+          new Effect((improvement: CityImprovement): void =>
+            game.cityImprovements.register(improvement)
+          )
+        )
+      );
+      state.store(other).add(1000);
+      holds(GatheringHallsBelief);
+
+      expect(state.purchasesIn(theirs)).to.eql([]);
+
+      GatheringHall.build(city, game.rules);
+
+      expect(
+        city
+          .yields()
+          .some((cityYield) => cityYield instanceof GatheringHallContent)
+      ).to.equal(false);
     });
   });
 });

@@ -20,6 +20,8 @@ import {
   SANCTUARY_PERCENT,
   SHRINE_COST,
   SHRINE_FAITH,
+  GATHERING_HALL_FAITH,
+  GATHERING_HALL_SHIELDS,
   SHRINE_FROM_SIZE,
   SHRINE_PRIORITY,
   TEMPLE_FAITH,
@@ -95,6 +97,7 @@ import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
 import Converted, { converted } from './Converted';
+import GatheringHall from './GatheringHall';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
@@ -109,6 +112,7 @@ import {
 import {
   ConvertOfferingsBelief,
   DeepRootsBelief,
+  GatheringHallsBelief,
   OpenDoorsBelief,
   FirstMissionBelief,
   ScholarsExchangeBelief,
@@ -297,6 +301,7 @@ export const register = (game: Game): void => {
     LastingPressure,
     Missionary,
     Converted,
+    GatheringHall,
     MissionarySpreads,
     ProphetRumoursGoodyHut,
     Shrine
@@ -378,14 +383,16 @@ export const register = (game: Game): void => {
       ])
     ),
 
-    // Buying with faith: a Missionary, offered in each city following the religion the player founded, and a Temple, then a
-    //  Cathedral, in any of their cities following a religion holding Open Doors, while they have the faith.
+    // Buying with faith: a Missionary, offered in each city following the religion the player founded; a Temple, then a
+    //  Cathedral, in any of their cities following a religion holding Open Doors; and a Gathering Hall, in any following
+    //  one holding Gathering Halls; while they have the faith.
     new PlayerActionRule(
       'religion:player/action/buy-with-faith',
       new Criterion(
         (player: Player): boolean =>
           state.founded().byFounder(player) !== null ||
-          state.heldBeliefs().isHeld(OpenDoorsBelief)
+          state.heldBeliefs().isHeld(OpenDoorsBelief) ||
+          state.heldBeliefs().isHeld(GatheringHallsBelief)
       ),
       new Effect((player: Player): PlayerAction[] =>
         state
@@ -603,6 +610,13 @@ export const register = (game: Game): void => {
     //  as no city gathers any of its own; gathers faith in its city; lost whenever the city is taken, as Civ1's Temple
     //  is, retaken by its founder or not.
     ...buildCost(Shrine, SHRINE_COST, 'religion:city/build-cost'),
+    // The Gathering Hall isn't on any city's build list, so only faith buys it; its cost in shields is what it sells
+    //  for, and what a set's upkeep would be reckoned from, as any building's.
+    ...buildCost(
+      GatheringHall,
+      GATHERING_HALL_SHIELDS,
+      'religion:city/build-cost'
+    ),
     new BuildPriority(
       'religion:city/build-priority/shrine',
       new Criterion(
@@ -625,6 +639,24 @@ export const register = (game: Game): void => {
         subject: Shrine,
         yield: Faith,
         value: SHRINE_FAITH,
+      })
+    ),
+    // A Gathering Hall gathers faith, wherever it stands.
+    new CityYield(
+      'religion:city/yield/gathering-hall',
+      new Criterion((city: City): boolean =>
+        game.cityImprovements
+          .getByCity(city)
+          .some((improvement): boolean => improvement instanceof GatheringHall)
+      ),
+      new Effect(
+        (): Yield => new Faith(GATHERING_HALL_FAITH, 'religion:gathering-hall')
+      ),
+      new Description({
+        type: 'city_yield',
+        subject: GatheringHall,
+        yield: Faith,
+        value: GATHERING_HALL_FAITH,
       })
     ),
     // The rule set's own Temple gathers faith too, besides what the rule set has it do.

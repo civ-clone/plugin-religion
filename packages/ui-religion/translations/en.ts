@@ -8,6 +8,7 @@ i18next.addResources('en', 'addon', {
 
 i18next.addResources('en', 'city', {
   'Improvement.Shrine.name': 'Shrine',
+  'Improvement.GatheringHall.name': 'Gathering Hall',
 });
 
 i18next.addResources('en', 'wonder', {
@@ -337,6 +338,9 @@ i18next.addResources('en', 'default', {
   'Belief.name.OpenDoorsBelief': 'Open Doors',
   'Belief.text.OpenDoorsBelief':
     'A city following the religion can buy its Temple with 80 faith, once it could build one, and then its Cathedral with 140.',
+  'Belief.name.GatheringHallsBelief': 'Gathering Halls',
+  'Belief.text.GatheringHallsBelief':
+    'A city following the religion can buy a Gathering Hall with 100 faith, which gathers 2 faith a turn and makes 1 unhappy citizen content.',
   'Belief.name.GuardianVowsBelief': 'Guardian Vows',
   'Belief.text.GuardianVowsBelief':
     'Units defending their own city, where it follows the religion, are a fifth stronger.',
@@ -344,6 +348,7 @@ i18next.addResources('en', 'default', {
   'Belief.text.ZealousRanksBelief':
     'The founder’s units attacking a city following another religion are a fifth stronger.',
   // Which belief made a citizen content, in the city's happiness.
+  'City.Happiness.reason.GatheringHallContent': 'Gathering Hall',
   'City.Happiness.reason.KindredFiresContent': 'Kindred Fires',
   'City.Happiness.reason.RiverBlessingContent': 'River Blessing',
   'City.Happiness.reason.CommonRitesContent': 'Common Rites',
@@ -356,7 +361,7 @@ i18next.addResources('en', 'default', {
     'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
-    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.',
+    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.',
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon':
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
@@ -365,6 +370,8 @@ i18next.addResources('en', 'default', {
     'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
+  'Civilopedia.text.GatheringHall':
+    'No city can build a Gathering Hall: only faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.',
   'Civilopedia.text.HolySite':
     'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':

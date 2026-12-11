@@ -28,4 +28,8 @@ describe('the beliefs the plugin ships', (): void => {
     expect(shipped('founder')).to.be.at.least(religions);
     expect(shipped('enhancer')).to.be.at.least(religions);
   });
+
+  it('should have two follower beliefs for each religion of the largest game, as no two hold one', (): void => {
+    expect(shipped('follower')).to.be.at.least(religions * 2);
+  });
 });

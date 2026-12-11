@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GreatHallsContent = exports.QuietRoomsContent = exports.CommonRitesContent = exports.RiverBlessingContent = exports.KindredFiresContent = void 0;
+exports.GatheringHallContent = exports.GreatHallsContent = exports.QuietRoomsContent = exports.CommonRitesContent = exports.RiverBlessingContent = exports.KindredFiresContent = void 0;
 const Unhappiness_1 = __importDefault(require("@civ-clone/base-city-yield-unhappiness/Unhappiness"));
 const NegativeYield_1 = require("@civ-clone/core-yield/NegativeYield");
 // The unhappy citizens a belief makes content, each its own yield, so a city's happiness can say which belief did it
@@ -28,7 +28,12 @@ exports.QuietRoomsContent = QuietRoomsContent;
 class GreatHallsContent extends Unhappiness_1.default {
 }
 exports.GreatHallsContent = GreatHallsContent;
+/** A Gathering Hall's, in its city. */
+class GatheringHallContent extends Unhappiness_1.default {
+}
+exports.GatheringHallContent = GatheringHallContent;
 [
+    GatheringHallContent,
     KindredFiresContent,
     RiverBlessingContent,
     CommonRitesContent,

@@ -18,6 +18,7 @@ exports.unitSpreads = exports.getAdditionalData = exports.cityReligion = void 0;
 __exportStar(require("./BuildHolySite"), exports);
 __exportStar(require("./Converted"), exports);
 __exportStar(require("./FoundingAsked"), exports);
+__exportStar(require("./GatheringHall"), exports);
 __exportStar(require("./GoodyHuts"), exports);
 __exportStar(require("./GreatProphet"), exports);
 __exportStar(require("./HolySite"), exports);
