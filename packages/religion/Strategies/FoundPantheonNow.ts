@@ -5,8 +5,8 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 
 /**
- * A computer player founds a pantheon as soon as they can, on the first belief left to them, in the order the beliefs
- *  are offered. As founding a religion is, a pantheon is a standing offer, which this looks for before each turn, in
+ * A computer player founds a pantheon as soon as they can, on the belief it wants most of those left to it
+ *  (`ReligionState#chooseBeliefs`), the first offered of two it wants as much. As founding a religion is, a pantheon is a standing offer, which this looks for before each turn, in
  *  the religion's own state.
  */
 export class FoundPantheonNow extends Strategy {
@@ -30,7 +30,11 @@ export class FoundPantheonNow extends Strategy {
       return false;
     }
 
-    const [belief] = this._state.pantheonBeliefsFor(action.player()) ?? [];
+    const [belief] = this._state.chooseBeliefs(
+      [null],
+      this._state.pantheonBeliefsFor(action.player()) ?? [],
+      action.player()
+    );
 
     return (
       belief !== undefined &&

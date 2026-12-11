@@ -6,7 +6,7 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 
 /**
  * A computer player founds a religion as soon as they can: the first of those left, in the order the game has them, so a
- *  game plays out the same each time, with the first religion belief left. Founding is a standing offer, which a
+ *  game plays out the same each time, with the beliefs it wants most of those left. Founding is a standing offer, which a
  *  computer player isn't asked about, so this looks for it before each turn: in the religion's own state, not among the
  *  player's actions, which would make every one of them to find it.
  */
@@ -32,11 +32,11 @@ export class FoundReligionNow extends Strategy {
     }
 
     const religion = this._state.offerFor(action.player()),
-      [belief = null] = this._state.religionBeliefsLeft();
+      beliefs = this._state.foundingChoice(action.player());
 
     return (
       religion !== null &&
-      this._state.found(action.player(), religion, belief) !== null
+      this._state.found(action.player(), religion, beliefs) !== null
     );
   }
 }

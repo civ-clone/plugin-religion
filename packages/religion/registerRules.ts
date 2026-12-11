@@ -9,11 +9,9 @@ import {
   FOUNDING_PRESSURE,
   GOODY_HUT_FAITH,
   FOLLOWING_CITY_FAITH,
-  GREAT_PROPHET_FAITH,
   HEARTH_SPIRITS_FAITH,
   HOLY_CITY_MULTIPLIER,
   MISSIONARY_COST,
-  NEIGHBOUR_DISTANCE,
   NEIGHBOUR_PRESSURE,
   PILGRIM_ROADS_CITIES,
   PRESSURE_FADE,
@@ -60,6 +58,10 @@ import AnswerFoundingQuestion from './Strategies/AnswerFoundingQuestion';
 import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
 import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import EnhanceReligion from '@civ-clone/core-religion/EnhanceReligion';
+import EnhanceReligionNow from './Strategies/EnhanceReligionNow';
+import EnhancementSought from '@civ-clone/core-religion/Rules/EnhancementSought';
+import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
 import {
   DevotionBelief,
   FervourBelief,
@@ -404,7 +406,50 @@ export const register = (game: Game): void => {
       })
     ),
 
-    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, one living at a time:
+    // Enhancing: a Great Prophet that hasn't spread its religion, in or beside its holy city, sets out to enhance it, which
+    //  takes none of its moves; its player is then asked what with, a question they must answer before their turn ends.
+    //  Answered, the Prophet is used up; not now, it's kept, and can set out again.
+    new UnitActionRule(
+      'religion:unit/action/enhance-religion',
+      hasMovesLeft,
+      new Criterion((unit: Unit, to: Tile, from: Tile): boolean => to === from),
+      new Criterion(
+        (unit: Unit): boolean =>
+          state.enhancing(unit.player()) === null && state.canEnhance(unit)
+      ),
+      new Effect(
+        (unit: Unit, to: Tile, from: Tile): EnhanceReligion =>
+          new EnhanceReligion(
+            from,
+            to,
+            unit,
+            state.religionOf(unit.player())!,
+            game.rules
+          )
+      )
+    ),
+    new EnhancementSought(
+      'religion:unit/enhancement-sought',
+      new Effect((unit: Unit): void => state.requestEnhancement(unit))
+    ),
+    new PlayerActionRule(
+      'religion:player/action/enhancement-offered',
+      new Criterion(
+        (player: Player): boolean => state.enhancementOffer(player) !== null
+      ),
+      new Effect((player: Player): PlayerAction[] => [
+        new ReligionEnhancementOffered(
+          player,
+          state.enhancementOffer(player)!,
+          (enhancer, offer, beliefs) =>
+            state.enhance(enhancer, offer, beliefs) !== null,
+          (asked) => state.declineEnhancement(asked)
+        ),
+      ])
+    ),
+
+    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, or as their religion's
+    //  beliefs have it (`greatProphetFaith`), one living at a time:
     //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
     new TurnStart(
       'religion:player/turn-start/great-prophet',
@@ -413,7 +458,7 @@ export const register = (game: Game): void => {
 
         if (
           religion === null ||
-          state.store(player).value() < GREAT_PROPHET_FAITH ||
+          state.store(player).value() < state.greatProphetFaith(player) ||
           game.units
             .getByPlayer(player)
             .some(
@@ -430,7 +475,10 @@ export const register = (game: Game): void => {
               ? [holyCity]
               : state.cities(player);
 
-        if (city === null || !state.store(player).spend(GREAT_PROPHET_FAITH)) {
+        if (
+          city === null ||
+          !state.store(player).spend(state.greatProphetFaith(player))
+        ) {
           return;
         }
 
@@ -464,7 +512,8 @@ export const register = (game: Game): void => {
             .filter(
               ([source, religion]) =>
                 (source !== city || religion.holyCity() === city) &&
-                source.tile().distanceFrom(city.tile()) <= NEIGHBOUR_DISTANCE
+                source.tile().distanceFrom(city.tile()) <=
+                  state.neighbourDistance(religion)
             )
             .forEach(([source, religion]) =>
               state
@@ -710,6 +759,27 @@ export const register = (game: Game): void => {
   registerWonders(game, state);
 
   game.strategies.register(...strategies);
+
+  // A Great Prophet enhances its religion before the Missionary's strategy would have it spread.
+  const enhanceReligionNow = new EnhanceReligionNow(
+    game.rules,
+    game.landMasses,
+    game.pathFinders,
+    game.turn,
+    state
+  );
+
+  game.rules.register(
+    new PriorityRule(
+      'religion:strategy/priority/EnhanceReligionNow',
+      new Criterion(
+        (action: PlayerAction, candidate: Strategy): boolean =>
+          candidate === enhanceReligionNow
+      ),
+      new Effect((): Priority => new Priority(STRATEGY_PRIORITY - 1))
+    )
+  );
+  game.strategies.register(enhanceReligionNow);
 
   // The Holy Site, and its strategy, after the Missionary's.
   registerHolySite(

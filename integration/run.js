@@ -202,9 +202,14 @@ const checks = [
     [true, true],
   ],
   [
-    'each religion founded holds a belief, and no two the same',
+    'religions hold beliefs, no more than a founded and enhanced religion can, and no two the same',
     [
-      religion.heldBeliefs.length === religion.founded.length,
+      religion.heldBeliefs.length > 0 &&
+        religion.founded.every(
+          ({ religion: founded }) =>
+            religion.heldBeliefs.filter((held) => held.religion === founded)
+              .length <= 4
+        ),
       new Set(religion.heldBeliefs.map(({ belief }) => belief)).size ===
         religion.heldBeliefs.length,
     ],
@@ -330,6 +335,7 @@ const checks = [
         ...(religion.heldBeliefs.length > 0
           ? ['core-religion:held-beliefs']
           : []),
+        ...(religion.enhanced.length > 0 ? ['core-religion:enhancements'] : []),
         // Who has said "Not now" to founding, so a load doesn't ask them again.
         'religion:founding-asked',
         // Only while a Missionary has one spread left: an empty registry isn't saved.
@@ -482,6 +488,17 @@ const checks = [
     'a person chooses which religion to found, from every one not yet founded, and one already founded is refused',
     asPerson.religionChoice,
     { offered: true, many: true, refusedFounded: true, founded: true },
+  ],
+  [
+    'a Great Prophet in the holy city sets out to enhance the religion, and the person enhances it from the question the page is sent, using it up',
+    asPerson.enhancement,
+    {
+      offered: true,
+      sent: true,
+      chosen: true,
+      enhanced: true,
+      prophetUsed: true,
+    },
   ],
   [
     "each question is sent with its offer's id under its own key, the offer standing now, which the page sends back",

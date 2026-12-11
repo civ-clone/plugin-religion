@@ -76,6 +76,27 @@ export declare const FERVOUR_PERCENT = 25;
 export declare const PILGRIM_ROADS_CITIES = 2;
 /** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
 export declare const SANCTUARY_PERCENT = 25;
+/** Long Roads: how near, in squares, cities following the religion press it, rather than NEIGHBOUR_DISTANCE. */
+export declare const LONG_ROADS_DISTANCE = 13;
+/** Humble Orders: how much less, in percent, the religion's Missionaries cost, in faith and in shields. */
+export declare const HUMBLE_ORDERS_PERCENT = 30;
+/** Burning Zeal: how much harder, in percent, the religion's Missionaries press it. */
+export declare const BURNING_ZEAL_PERCENT = 25;
+/**
+ * Chosen Voice: the faith at which the religion's founder's Great Prophets are born, rather than GREAT_PROPHET_FAITH,
+ *  and how much harder, in percent, they press it.
+ */
+export declare const CHOSEN_VOICE_FAITH = 150;
+export declare const CHOSEN_VOICE_PERCENT = 25;
+/**
+ * How much a computer player wants each belief, when it chooses among those offered: the highest of each kind. A
+ *  belief's own weight, or this where it has none. Which beliefs suit a computer player best is for play to show.
+ */
+export declare const BELIEF_WEIGHT = 1;
+/** The weights of the beliefs a computer player wants more or less than most, by the belief's class name. */
+export declare const BELIEF_WEIGHTS: {
+  [belief: string]: number;
+};
 /**
  * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40
  *  production and gives 1 faith; Civ1's Temple costs 40 shields, so a Shrine a little less. It gives 2, as no city

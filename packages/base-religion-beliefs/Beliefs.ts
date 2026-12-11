@@ -1,28 +1,52 @@
-import Belief from '@civ-clone/core-religion/Belief';
+import {
+  EnhancerBelief,
+  FollowerBelief,
+  FounderBelief,
+} from '@civ-clone/core-religion/Belief';
 
-// Religion beliefs of this plugin's own, in the order they're offered: each held by one religion at most, chosen when
-//  it's founded. What each does is the rules package's. Each is named with its kind, as a new kind that reuses names is
-//  (plugin-design decision 13.11); a save made before then names it without, which loads as it (`aliases`).
+// Religion beliefs of this plugin's own, in the order they're offered: each held by one religion at most. A religion is
+//  founded with a founder belief, which benefits its founder, and a follower belief, which benefits each city following
+//  it; and enhanced with a second follower belief and an enhancer belief, which benefits the religion as a whole. What
+//  each does is the rules package's. Each is named with its kind, as a new kind that reuses names is (plugin-design
+//  decision 13.11); a save made before then names it without, which loads as it (`aliases`).
 
-/** Each city following the religion gathers more faith. */
-export class DevotionBelief extends Belief {
-  static readonly aliases = ['Devotion'];
-}
-
-/** Cities following the religion press it harder on the cities near them. */
-export class FervourBelief extends Belief {
-  static readonly aliases = ['Fervour'];
-}
+// Founder beliefs.
 
 /**
  * The religion's holy city gathers more faith for the cities following it, wherever they are. Called Pilgrimage until
  *  0.1.1, which is Civilization V's name for it.
  */
-export class PilgrimRoadsBelief extends Belief {
+export class PilgrimRoadsBelief extends FounderBelief {
   static readonly aliases = ['Pilgrimage'];
 }
 
+// Follower beliefs.
+
+/** Each city following the religion gathers more faith. */
+export class DevotionBelief extends FollowerBelief {
+  static readonly aliases = ['Devotion'];
+}
+
+// Enhancer beliefs.
+
+/** Cities following the religion press it harder on the cities near them. */
+export class FervourBelief extends EnhancerBelief {
+  static readonly aliases = ['Fervour'];
+}
+
 /** Other religions press less hard on the cities following the religion. */
-export class SanctuaryBelief extends Belief {
+export class SanctuaryBelief extends EnhancerBelief {
   static readonly aliases = ['Sanctuary'];
 }
+
+/** Cities following the religion press it on cities farther away. */
+export class LongRoadsBelief extends EnhancerBelief {}
+
+/** The religion's Missionaries cost less. */
+export class HumbleOrdersBelief extends EnhancerBelief {}
+
+/** The religion's Missionaries press it harder. */
+export class BurningZealBelief extends EnhancerBelief {}
+
+/** The religion's Great Prophets are born sooner, and press it harder. */
+export class ChosenVoiceBelief extends EnhancerBelief {}

@@ -26,6 +26,8 @@ i18next.addResources('en', 'unit', {
   'Action.SpreadReligion.icon': 'R',
   'Action.BuildHolySite.name': 'Build a Holy Site',
   'Action.BuildHolySite.icon': 'H',
+  'Action.EnhanceReligion.name': 'Enhance your religion',
+  'Action.EnhanceReligion.icon': 'E',
   'Improvement.HolySite.name': 'Holy Site',
 });
 
@@ -95,8 +97,23 @@ i18next.addResources('en', 'default', {
     'Spend {{cost}} faith to found a religion of your choice. Your first city becomes its holy city.',
   'Actions.FoundReligion.religion': 'Choose the religion:',
   'Actions.FoundReligion.confirm': 'Found it',
-  'Actions.FoundReligion.choose':
-    'Then choose the belief it holds, which no other religion can hold:',
+  // Each belief a founding or an enhancing asks for, by its kind; a religion has one founder belief, which helps the
+  //  player who founded it, two follower beliefs, which help the cities following it, and one enhancer belief, which
+  //  helps it spread. No other religion can hold a belief one holds.
+  'Actions.ChooseBelief.founder': 'Choose a founder belief, which helps you:',
+  'Actions.ChooseBelief.follower':
+    'Choose a follower belief, which helps every city following it:',
+  'Actions.ChooseBelief.follower_again': 'And a second follower belief:',
+  'Actions.ChooseBelief.enhancer':
+    'Choose an enhancer belief, which helps it spread:',
+  'Actions.ChooseBelief.any':
+    'Choose the belief it holds, which no other religion can hold:',
+  'Actions.EnhanceReligion.title': 'Enhance your religion',
+  'Actions.EnhanceReligion.body':
+    'Your Great Prophet would enhance {{religion}}, and is used up doing so. A religion is enhanced once.',
+  'Actions.EnhanceReligion.yours': 'your religion',
+  'Actions.EnhanceReligion.confirm': 'Enhance it',
+  'Actions.EnhanceReligion.later': 'Not now',
   'Belief.name.DevotionBelief': 'Devotion',
   'Belief.text.DevotionBelief':
     'Each city following the religion gathers 1 more faith a turn.',
@@ -109,7 +126,19 @@ i18next.addResources('en', 'default', {
   'Belief.name.SanctuaryBelief': 'Sanctuary',
   'Belief.text.SanctuaryBelief':
     "Other religions press a quarter less hard on the cities following the religion from the cities near them. A Missionary's spreading is as strong as ever.",
-  'City.religion.belief': 'Its belief: {{belief}}',
+  'Belief.name.LongRoadsBelief': 'Long Roads',
+  'Belief.text.LongRoadsBelief':
+    'Cities following the religion press it on cities up to 13 squares away, not 10.',
+  'Belief.name.HumbleOrdersBelief': 'Humble Orders',
+  'Belief.text.HumbleOrdersBelief':
+    'Missionaries cost the founder 30% less faith to buy.',
+  'Belief.name.BurningZealBelief': 'Burning Zeal',
+  'Belief.text.BurningZealBelief':
+    'The founder’s Missionaries spread the religion a quarter as hard again.',
+  'Belief.name.ChosenVoiceBelief': 'Chosen Voice',
+  'Belief.text.ChosenVoiceBelief':
+    'The founder’s Great Prophets are born at 150 faith, not 200, and spread the religion a quarter as hard again.',
+  'City.religion.belief': 'Belief: {{belief}}',
   'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
   'City.religion.buyTitle': 'Buy with faith',
   'City.religion.buyBody':
@@ -122,9 +151,9 @@ i18next.addResources('en', 'default', {
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
+    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
-    'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once.',
+    'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
   'Civilopedia.text.HolySite':
     'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':
@@ -168,6 +197,9 @@ i18next.addResources('en', 'notification', {
   'Religion.not-founded.religion.title': 'No religion founded',
   'Religion.not-founded.religion.body':
     'Our religion wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
+  'Religion.not-founded.enhancement.title': 'Religion not enhanced',
+  'Religion.not-founded.enhancement.body':
+    'Our religion wasn’t enhanced: those beliefs are no longer offered as they were. Choose again from what is offered now.',
 });
 
 // The Religion report, from the Game menu's reports.
@@ -214,7 +246,7 @@ i18next.addResources('en', 'default', {
     '{{count, number}} religions founded. The world can have {{allowed, number}}, and {{left, number}} more can be founded.',
   'ReligionReport.world.religion': 'Religion',
   'ReligionReport.world.founder': 'Founded by',
-  'ReligionReport.world.beliefs': 'Belief',
+  'ReligionReport.world.beliefs': 'Beliefs',
   'ReligionReport.world.cities': 'Cities following',
   'ReligionReport.world.following': '{{count, number}}',
   'ReligionReport.unknown-founder': 'A civilization you haven’t met',

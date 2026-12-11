@@ -5,6 +5,8 @@ import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
 import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
+import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
+import { BeliefType } from '@civ-clone/core-religion/Belief';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
 import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
@@ -21,8 +23,8 @@ import { setAlsoMet, setSeenCityMeets } from '@civ-clone/religion/lib/report';
 import { hasEmbassy } from '@civ-clone/base-diplomacy/lib/embassy';
 import { instance as engine } from '@civ-clone/core-engine/Engine';
 
-// A founding the page asked for and this refused, told to that player, rather than nothing happening: a religion or a
-//  belief the offer doesn't hold, or faith they no longer have. The page is sent the player again, with what they're offered now.
+// A founding or an enhancing the page asked for and this refused, told to that player, rather than nothing happening:
+//  a religion or a belief the offer doesn't hold, or faith they no longer have. The page is sent the player again, with what they're offered now.
 //  One for an offer that has gone since the page was sent it is refused by the renderer before it gets here, as any
 //  player action is that no longer stands.
 const NOT_FOUNDED = 'religion:not-founded';
@@ -39,9 +41,20 @@ setAlsoMet((player, other, game) =>
   )
 );
 
+// The names the page sends of the beliefs chosen: a list, or one name alone from a page from before beliefs had kinds;
+//  null for anything else.
+const namesOf = (chosen: unknown): string[] | null =>
+  typeof chosen === 'string'
+    ? [chosen]
+    : Array.isArray(chosen) && chosen.every((name) => typeof name === 'string')
+    ? (chosen as string[])
+    : null;
+
+type Refused = 'pantheon' | 'religion' | 'enhancement';
+
 const refuse = (
   ctx: { patches: { player(): void }; player(): Player },
-  kind: 'pantheon' | 'religion'
+  kind: Refused
 ): false => {
   ctx.patches.player();
   engine.emit(NOT_FOUNDED, ctx.player(), kind);
@@ -66,10 +79,11 @@ const foundReligion = async (
     return false;
   }
 
-  // The belief chosen, by its class's name, where beliefs are offered: only one the offer holds.
+  // The beliefs chosen, by their classes' names, where beliefs are offered: only those the offer holds. A page from
+  //  before beliefs had kinds sends one, as a name alone.
   const offer = playerAction.value(),
-    chosen =
-      typeof action.chosen === 'string' ? offer.named(action.chosen) : null,
+    names = namesOf(action.chosen),
+    chosen = names?.map((name) => offer.named(name)) ?? null,
     // And the religion, by its class's name: only one the offer holds. A page from before players chose sends none,
     //  and founds the first, as it said it would.
     religion =
@@ -78,9 +92,10 @@ const foundReligion = async (
         : offer.religion();
 
   if (
-    (typeof action.chosen === 'string' && chosen === null) ||
+    (action.chosen !== undefined && names === null) ||
+    chosen?.includes(null) ||
     religion === null ||
-    !playerAction.choose(chosen, religion)
+    !playerAction.choose(chosen as BeliefType[] | null, religion)
   ) {
     console.warn(
       `religion not founded: ${String(action.religion)} with ${String(
@@ -92,6 +107,42 @@ const foundReligion = async (
   }
 
   // The player's faith, and their cities' yields: the holy city's, now it follows a religion.
+  ctx.patches.player();
+  ctx.patches.cities();
+
+  return false;
+};
+
+// Enhancing a religion from the page, the question asked once a Great Prophet sets out to, which may be answered not
+//  now (`decline`), keeping the Prophet.
+const enhanceReligion = async (
+  ctx: ActionContext,
+  action: { chosen?: unknown; decline?: unknown },
+  playerAction: ReligionEnhancementOffered
+): Promise<boolean> => {
+  if (action.decline === true) {
+    playerAction.decline();
+    ctx.patches.player();
+
+    return false;
+  }
+
+  // The beliefs chosen, by their classes' names: only those the offer holds.
+  const offer = playerAction.value(),
+    chosen = namesOf(action.chosen)?.map((name) => offer.named(name)) ?? null;
+
+  if (
+    chosen === null ||
+    chosen.includes(null) ||
+    !playerAction.choose(chosen as BeliefType[])
+  ) {
+    console.warn(`religion not enhanced with: ${String(action.chosen)}`);
+
+    return refuse(ctx, 'enhancement');
+  }
+
+  // The player's religion, and their cities' yields, which a belief may change. The Prophet, used up, is sent as any
+  //  unit destroyed is.
   ctx.patches.player();
   ctx.patches.cities();
 
@@ -167,11 +218,12 @@ contribute('@civ-clone/ui-religion', {
     [ReligionOffered, foundReligion],
     [FoundPantheon, foundPantheon],
     [PantheonOffered, foundPantheon],
+    [ReligionEnhancementOffered, enhanceReligion],
   ],
   notifications: [
     [
       NOT_FOUNDED,
-      (ctx, player: Player, kind: 'pantheon' | 'religion') =>
+      (ctx, player: Player, kind: Refused) =>
         player === ctx.player()
           ? new Notification(`Religion.not-founded.${kind}`, {})
           : null,

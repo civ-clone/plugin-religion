@@ -36,6 +36,7 @@ import { HearthSpiritsBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import {
   DevotionBelief,
   FervourBelief,
+  PilgrimRoadsBelief,
   SanctuaryBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import { keysChanged } from '@civ-clone/core-registry/keysChanged';
@@ -485,21 +486,29 @@ describe('ReligionState', (): void => {
       game.cities.register(city);
       game.cityGrowth.register(growth);
       game.extension(religions).register(TestReligion, OtherReligion);
-      game.extension(religionBeliefs).register(DevotionBelief, FervourBelief);
+      game
+        .extension(religionBeliefs)
+        .register(DevotionBelief, PilgrimRoadsBelief, FervourBelief);
       state.store(other).add(FIRST_FOUNDING_COST * 10);
 
       return { ...context, holyCity: city, other };
     };
 
-    it('should found with a belief left, holding it, spending the cost and converting the holy city', (): void => {
+    it('should found with a founder and a follower belief left, holding them, spending the cost and converting the holy city', (): void => {
       const { holyCity, other, state } = founding(),
         cost = state.foundingCost(),
-        founded = state.found(other, OtherReligion, FervourBelief)!;
+        founded = state.found(other, OtherReligion, [
+          PilgrimRoadsBelief,
+          DevotionBelief,
+        ])!;
 
       expect(founded.religion()).to.equal(OtherReligion);
       expect(founded.holyCity()).to.equal(holyCity);
-      expect(state.holds(founded, FervourBelief)).to.equal(true);
-      expect(state.religionBeliefsLeft()).to.eql([DevotionBelief]);
+      expect(state.holds(founded, PilgrimRoadsBelief)).to.equal(true);
+      expect(state.holds(founded, DevotionBelief)).to.equal(true);
+      // The enhancer is left for enhancing: founding is never offered it.
+      expect(state.religionBeliefsLeft()).to.eql([FervourBelief]);
+      expect(state.foundingBeliefsLeft()).to.eql([]);
       expect(state.store(other).value()).to.equal(
         FIRST_FOUNDING_COST * 10 - cost
       );
@@ -514,21 +523,31 @@ describe('ReligionState', (): void => {
       expect(state.religionsFor(other)).to.eql([OtherReligion, ThirdReligion]);
       expect(state.offerFor(other)).to.equal(OtherReligion);
 
-      const founded = state.found(other, ThirdReligion, DevotionBelief)!;
+      const founded = state.found(other, ThirdReligion, [
+        DevotionBelief,
+        PilgrimRoadsBelief,
+      ])!;
 
       expect(founded.religion()).to.equal(ThirdReligion);
       expect(state.founded().byReligion(OtherReligion)).to.equal(null);
     });
 
-    it('should refuse no belief while beliefs are left, a belief not offered, a religion founded and one the game hasn’t', (): void => {
-      const { other, state } = founding();
+    it('should refuse no belief while beliefs are left, one kind alone, a belief not offered, an enhancer, a religion founded and one the game hasn’t', (): void => {
+      const { other, state } = founding(),
+        both = [PilgrimRoadsBelief, DevotionBelief];
 
       expect(state.found(other, OtherReligion, null)).to.equal(null);
-      expect(state.found(other, OtherReligion, SanctuaryBelief)).to.equal(null);
+      expect(state.found(other, OtherReligion, DevotionBelief)).to.equal(null);
+      expect(
+        state.found(other, OtherReligion, [PilgrimRoadsBelief, SanctuaryBelief])
+      ).to.equal(null);
+      expect(
+        state.found(other, OtherReligion, [...both, FervourBelief])
+      ).to.equal(null);
       // Founded already, by the first player.
-      expect(state.found(other, TestReligion, DevotionBelief)).to.equal(null);
+      expect(state.found(other, TestReligion, both)).to.equal(null);
       // Not among the game's religions.
-      expect(state.found(other, ThirdReligion, DevotionBelief)).to.equal(null);
+      expect(state.found(other, ThirdReligion, both)).to.equal(null);
       expect(state.founded().byFounder(other)).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
     });
@@ -539,21 +558,23 @@ describe('ReligionState', (): void => {
 
       held.register(new HeldBelief(religion, DevotionBelief, held));
 
-      expect(state.religionBeliefsLeft()).to.eql([FervourBelief]);
-      expect(state.found(other, OtherReligion, DevotionBelief)).to.equal(null);
+      expect(state.foundingBeliefsLeft()).to.eql([PilgrimRoadsBelief]);
+      expect(
+        state.found(other, OtherReligion, [PilgrimRoadsBelief, DevotionBelief])
+      ).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
     });
 
-    it('should found with no belief once none is left, and refuse one then', (): void => {
+    it('should found with no belief once none is left to found with, and refuse one then', (): void => {
       const { game, other, religion, state } = founding(),
         held = state.heldBeliefs();
 
       held.register(
         new HeldBelief(religion, DevotionBelief, held),
-        new HeldBelief(religion, FervourBelief, held)
+        new HeldBelief(religion, PilgrimRoadsBelief, held)
       );
 
-      expect(state.religionBeliefsLeft()).to.eql([]);
+      expect(state.foundingBeliefsLeft()).to.eql([]);
       expect(state.found(other, OtherReligion, DevotionBelief)).to.equal(null);
       expect(state.found(other, OtherReligion, null)).not.to.equal(null);
       expect(
@@ -587,7 +608,9 @@ describe('ReligionState', (): void => {
       game
         .extension(religions)
         .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
-      game.extension(religionBeliefs).register(DevotionBelief, FervourBelief);
+      game
+        .extension(religionBeliefs)
+        .register(DevotionBelief, PilgrimRoadsBelief, FervourBelief);
 
       return { ...context, other, third };
     };
@@ -605,7 +628,9 @@ describe('ReligionState', (): void => {
       expect(offer.religionNamed('FourthReligion')).to.equal(FourthReligion);
       expect(offer.religionNamed('TestReligion')).to.equal(null);
       expect(offer.cost()).to.equal(state.foundingCost());
-      expect(offer.beliefs()).to.eql([DevotionBelief, FervourBelief]);
+      // Not the enhancer, which comes with enhancing: a founder and a follower, one of each.
+      expect(offer.beliefs()).to.eql([DevotionBelief, PilgrimRoadsBelief]);
+      expect(offer.picks()).to.eql(['founder', 'follower']);
     });
 
     it('should keep the same offer while it stands, and make another once another player founds', (): void => {
@@ -613,16 +638,16 @@ describe('ReligionState', (): void => {
         offer = state.offer(other)!;
 
       expect(state.offer(other)).to.equal(offer);
-      expect(state.found(third, ThirdReligion, FervourBelief)).not.to.equal(
-        null
-      );
+      expect(
+        state.found(third, ThirdReligion, [DevotionBelief, PilgrimRoadsBelief])
+      ).not.to.equal(null);
 
       const changed = state.offer(other)!;
 
       expect(state.religionsLeft()).to.equal(1);
       expect(changed).not.to.equal(offer);
       expect(changed.religions()).to.eql([OtherReligion, FourthReligion]);
-      expect(changed.beliefs()).to.eql([DevotionBelief]);
+      expect(changed.beliefs()).to.eql([]);
       expect(state.offer(other)).to.equal(changed);
     });
   });

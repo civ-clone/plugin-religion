@@ -94,8 +94,9 @@ export const SACRED_FLAME_PERCENT = 50;
  */
 export const STEADFAST_HEARTS_PERCENT = 25;
 
-// What each religion belief does, to the cities following the religion that holds it: this plugin's own beliefs, each
-//  chosen when a religion is founded and held by one religion at most, so its own numbers.
+// What each religion belief does: this plugin's own beliefs, each held by one religion at most, so its own numbers. A
+//  religion is founded with a founder and a follower belief, and enhanced with a second follower and an enhancer, as
+//  Civilization V's is.
 
 /** Devotion: the faith each city following the religion gathers besides. */
 export const DEVOTION_FAITH = 1;
@@ -108,6 +109,38 @@ export const PILGRIM_ROADS_CITIES = 2;
 
 /** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
 export const SANCTUARY_PERCENT = 25;
+
+/** Long Roads: how near, in squares, cities following the religion press it, rather than NEIGHBOUR_DISTANCE. */
+export const LONG_ROADS_DISTANCE = 13;
+
+/** Humble Orders: how much less, in percent, the religion's Missionaries cost, in faith and in shields. */
+export const HUMBLE_ORDERS_PERCENT = 30;
+
+/** Burning Zeal: how much harder, in percent, the religion's Missionaries press it. */
+export const BURNING_ZEAL_PERCENT = 25;
+
+/**
+ * Chosen Voice: the faith at which the religion's founder's Great Prophets are born, rather than GREAT_PROPHET_FAITH,
+ *  and how much harder, in percent, they press it.
+ */
+export const CHOSEN_VOICE_FAITH = 150;
+export const CHOSEN_VOICE_PERCENT = 25;
+
+/**
+ * How much a computer player wants each belief, when it chooses among those offered: the highest of each kind. A
+ *  belief's own weight, or this where it has none. Which beliefs suit a computer player best is for play to show.
+ */
+export const BELIEF_WEIGHT = 1;
+
+/** The weights of the beliefs a computer player wants more or less than most, by the belief's class name. */
+export const BELIEF_WEIGHTS: { [belief: string]: number } = {
+  // Faith, which founds, buys and makes Great Prophets.
+  DevotionBelief: 2,
+  PilgrimRoadsBelief: 2,
+  // Spreading the religion.
+  FervourBelief: 1.5,
+  BurningZealBelief: 1.5,
+};
 
 /**
  * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40

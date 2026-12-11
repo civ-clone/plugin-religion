@@ -3,7 +3,8 @@
 //  Where Civilization V (Brave New World, standard speed) has the number, it's taken from there; where this simplifies
 //  it, it says so. Which of these stay is for play to show.
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GOODY_HUT_FAITH = exports.HOLY_SITE_FAITH = exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.SANCTUARY_PERCENT = exports.PILGRIM_ROADS_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.PRESSURE_FADE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = void 0;
+exports.RELIGIOUS_WONDER_UNWANTED = exports.BOROBUDUR_MISSIONARIES = exports.BOROBUDUR_COST = exports.HAGIA_SOPHIA_PROPHETS = exports.HAGIA_SOPHIA_COST = exports.GREAT_MOSQUE_OF_DJENNE_SPREADS = exports.GREAT_MOSQUE_OF_DJENNE_COST = exports.STONEHENGE_FAITH = exports.STONEHENGE_COST = exports.GREAT_PROPHET_PRESSURE = exports.GREAT_PROPHET_SPREADS = exports.GREAT_PROPHET_FAITH = exports.SHRINE_PRIORITY = exports.SHRINE_FROM_SIZE = exports.CATHEDRAL_FAITH = exports.TEMPLE_FAITH = exports.SHRINE_FAITH = exports.SHRINE_COST = exports.BELIEF_WEIGHTS = exports.BELIEF_WEIGHT = exports.CHOSEN_VOICE_PERCENT = exports.CHOSEN_VOICE_FAITH = exports.BURNING_ZEAL_PERCENT = exports.HUMBLE_ORDERS_PERCENT = exports.LONG_ROADS_DISTANCE = exports.SANCTUARY_PERCENT = exports.PILGRIM_ROADS_CITIES = exports.FERVOUR_PERCENT = exports.DEVOTION_FAITH = exports.STEADFAST_HEARTS_PERCENT = exports.SACRED_FLAME_PERCENT = exports.WANDERING_TEACHERS_SPREADS = exports.HEARTH_SPIRITS_FAITH = exports.PANTHEON_BELIEFS_EXCLUSIVE = exports.NEXT_PANTHEON_COST = exports.FIRST_PANTHEON_COST = exports.MISSIONARY_FAITH_COST = exports.MISSIONARY_COST = exports.MISSIONARY_SPREADS = exports.MISSIONARY_PRESSURE = exports.PRESSURE_FADE = exports.HOLY_CITY_MULTIPLIER = exports.NEIGHBOUR_DISTANCE = exports.NEIGHBOUR_PRESSURE = exports.FOUNDING_PRESSURE = exports.PRESSURE_PER_CITIZEN = exports.maxReligions = exports.NEXT_FOUNDING_COST = exports.FIRST_FOUNDING_COST = exports.FOLLOWING_CITY_FAITH = void 0;
+exports.GOODY_HUT_FAITH = exports.HOLY_SITE_FAITH = void 0;
 /**
  * The faith a city following any religion produces: the first benefit, standing in for beliefs. A city that follows
  *  none produces none of its own, as in Civilization V, whose faith comes from buildings: here the Shrine, Temple and
@@ -77,8 +78,9 @@ exports.SACRED_FLAME_PERCENT = 50;
  *  them. A Missionary's spreading is as strong as ever.
  */
 exports.STEADFAST_HEARTS_PERCENT = 25;
-// What each religion belief does, to the cities following the religion that holds it: this plugin's own beliefs, each
-//  chosen when a religion is founded and held by one religion at most, so its own numbers.
+// What each religion belief does: this plugin's own beliefs, each held by one religion at most, so its own numbers. A
+//  religion is founded with a founder and a follower belief, and enhanced with a second follower and an enhancer, as
+//  Civilization V's is.
 /** Devotion: the faith each city following the religion gathers besides. */
 exports.DEVOTION_FAITH = 1;
 /** Fervour: how much harder, in percent, cities following the religion press it on the cities near them. */
@@ -87,6 +89,32 @@ exports.FERVOUR_PERCENT = 25;
 exports.PILGRIM_ROADS_CITIES = 2;
 /** Sanctuary: how much less hard, in percent, other religions press on cities following the religion. */
 exports.SANCTUARY_PERCENT = 25;
+/** Long Roads: how near, in squares, cities following the religion press it, rather than NEIGHBOUR_DISTANCE. */
+exports.LONG_ROADS_DISTANCE = 13;
+/** Humble Orders: how much less, in percent, the religion's Missionaries cost, in faith and in shields. */
+exports.HUMBLE_ORDERS_PERCENT = 30;
+/** Burning Zeal: how much harder, in percent, the religion's Missionaries press it. */
+exports.BURNING_ZEAL_PERCENT = 25;
+/**
+ * Chosen Voice: the faith at which the religion's founder's Great Prophets are born, rather than GREAT_PROPHET_FAITH,
+ *  and how much harder, in percent, they press it.
+ */
+exports.CHOSEN_VOICE_FAITH = 150;
+exports.CHOSEN_VOICE_PERCENT = 25;
+/**
+ * How much a computer player wants each belief, when it chooses among those offered: the highest of each kind. A
+ *  belief's own weight, or this where it has none. Which beliefs suit a computer player best is for play to show.
+ */
+exports.BELIEF_WEIGHT = 1;
+/** The weights of the beliefs a computer player wants more or less than most, by the belief's class name. */
+exports.BELIEF_WEIGHTS = {
+    // Faith, which founds, buys and makes Great Prophets.
+    DevotionBelief: 2,
+    PilgrimRoadsBelief: 2,
+    // Spreading the religion.
+    FervourBelief: 1.5,
+    BurningZealBelief: 1.5,
+};
 /**
  * The Shrine: what it costs, in shields, and the faith it gathers in its city each turn. Civilization V's costs 40
  *  production and gives 1 faith; Civ1's Temple costs 40 shields, so a Shrine a little less. It gives 2, as no city

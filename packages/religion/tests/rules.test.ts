@@ -574,7 +574,7 @@ describe('religion rules', (): void => {
       expect(state.majority(holy)).to.equal(founded);
     });
 
-    it('should press harder for a religion holding FervourBelief', (): void => {
+    it('should press harder for a religion holding Fervour', (): void => {
       const plain = pressing(3, [1]),
         fervent = pressing(3, [1]),
         held = fervent.game.extension(heldBeliefs);
@@ -676,7 +676,7 @@ describe('religion rules', (): void => {
       return { ...context, following, founded, holy, none };
     };
 
-    it('should give each city following a religion holding DevotionBelief more, and none other', (): void => {
+    it('should give each city following a religion holding Devotion more, and none other', (): void => {
       const devout = believing([DevotionBelief], 1),
         devotion = devout.rule(CityYield, 'religion:city/yield/devotion'),
         plain = believing([], 1);
@@ -1074,7 +1074,7 @@ describe('religion rules', (): void => {
       add(cityOf(rival));
       game.players.register(player, rival);
       game.extension(religions).register(RivalReligion, ThirdReligion);
-      game.extension(religionBeliefs).register(FervourBelief);
+      game.extension(religionBeliefs).register(PilgrimRoadsBelief);
       state.store(rival).add(FIRST_FOUNDING_COST);
       // Faith enough for what founding costs after the rival's, so only the offer's having gone refuses it.
       state.store(player).add(FIRST_FOUNDING_COST * 10);
@@ -1101,11 +1101,13 @@ describe('religion rules', (): void => {
         RivalReligion,
         ThirdReligion,
       ]);
-      expect(state.found(rival, RivalReligion, FervourBelief)).not.to.equal(
-        null
+      expect(
+        state.found(rival, RivalReligion, [PilgrimRoadsBelief, DevotionBelief])
+      ).not.to.equal(null);
+      expect(held.choose(PilgrimRoadsBelief, ThirdReligion)).to.equal(false);
+      expect(question.choose(PilgrimRoadsBelief, ThirdReligion)).to.equal(
+        false
       );
-      expect(held.choose(DevotionBelief, ThirdReligion)).to.equal(false);
-      expect(question.choose(DevotionBelief, ThirdReligion)).to.equal(false);
       expect(state.founded().byFounder(player)).to.equal(null);
       expect(state.store(player).value()).to.equal(faith);
 
@@ -1118,7 +1120,8 @@ describe('religion rules', (): void => {
 
       expect(now.offer()).not.to.equal(held.offer());
       expect(now.religions()).to.eql([TestReligion, ThirdReligion]);
-      expect(now.choose(DevotionBelief, ThirdReligion)).to.equal(true);
+      // The rival took every belief, so it founds with none.
+      expect(now.choose(null, ThirdReligion)).to.equal(true);
     });
 
     it('should be answered by a computer player, founding where it can', (): void => {

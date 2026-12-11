@@ -41,8 +41,14 @@ const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barb
 const numbers_1 = require("../numbers");
 const Pantheon_1 = __importStar(require("@civ-clone/core-religion/Pantheon"));
 const Belief_1 = require("@civ-clone/core-religion/Belief");
+const Beliefs_1 = require("@civ-clone/base-religion-beliefs/Beliefs");
+const Enhancement_1 = __importStar(require("@civ-clone/core-religion/Enhancement"));
+const EnhancementOffer_1 = __importDefault(require("@civ-clone/core-religion/EnhancementOffer"));
+const MissionarySpreads_1 = require("../MissionarySpreads");
+const choosing_1 = __importDefault(require("./choosing"));
+const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 const PantheonOffer_1 = __importDefault(require("@civ-clone/core-religion/PantheonOffer"));
-const Beliefs_1 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
+const Beliefs_2 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const BeliefRegistry_1 = require("@civ-clone/core-religion/BeliefRegistry");
 const HeldBelief_1 = __importStar(require("@civ-clone/core-religion/HeldBelief"));
 const FoundedReligion_1 = __importStar(require("@civ-clone/core-religion/FoundedReligion"));
@@ -67,6 +73,9 @@ const stateOf = (game) => { var _a; return (_a = states.get(game)) !== null && _
 exports.stateOf = stateOf;
 class ReligionState {
     constructor(game, turn) {
+        this._beliefWeights = new Map();
+        this._enhancementOffers = new WeakMap();
+        this._enhancing = new WeakMap();
         this._offers = new WeakMap();
         this._purchases = new WeakMap();
         this._pantheonOffers = new WeakMap();
@@ -142,14 +151,67 @@ class ReligionState {
     }
     /** What each spread of `unit`, a Missionary or a Great Prophet, presses on the city. */
     pressureOf(unit) {
-        return unit instanceof GreatProphet_1.default
-            ? numbers_1.GREAT_PROPHET_PRESSURE
-            : numbers_1.MISSIONARY_PRESSURE;
+        const prophet = unit instanceof GreatProphet_1.default;
+        return Math.round((prophet ? numbers_1.GREAT_PROPHET_PRESSURE : numbers_1.MISSIONARY_PRESSURE) *
+            (prophet && this.holdsFor(unit.player(), Beliefs_1.ChosenVoiceBelief)
+                ? 1 + numbers_1.CHOSEN_VOICE_PERCENT / 100
+                : 1) *
+            (!prophet && this.holdsFor(unit.player(), Beliefs_1.BurningZealBelief)
+                ? 1 + numbers_1.BURNING_ZEAL_PERCENT / 100
+                : 1));
+    }
+    /**
+     * Gives `belief` a weight of its own, for a computer player choosing among beliefs: a number, or worked out for the
+     *  player choosing. More is wanted more.
+     */
+    weigh(belief, weight) {
+        this._beliefWeights.set(belief, typeof weight === 'number' ? () => weight : weight);
+    }
+    /** How much `player` wants `belief`: its own weight, its weight in BELIEF_WEIGHTS, or BELIEF_WEIGHT. */
+    beliefWeight(belief, player) {
+        var _a, _b, _c;
+        return ((_c = (_b = (_a = this._beliefWeights.get(belief)) === null || _a === void 0 ? void 0 : _a(player)) !== null && _b !== void 0 ? _b : numbers_1.BELIEF_WEIGHTS[(0, DataObject_1.typeNameOf)(belief)]) !== null && _c !== void 0 ? _c : numbers_1.BELIEF_WEIGHT);
+    }
+    /** What `player` chooses from `offered` for `picks`: the beliefs they want most, one each. */
+    chooseBeliefs(picks, offered, player) {
+        return (0, choosing_1.default)(picks, offered, (belief) => this.beliefWeight(belief, player));
+    }
+    /** What `player` would found a religion with now: the founding beliefs they want most, one of each kind left. */
+    foundingChoice(player) {
+        const left = this.foundingBeliefsLeft();
+        return this.chooseBeliefs((0, Belief_1.foundingPicks)(left), left, player);
+    }
+    /** The religion `player` founded, if any. */
+    religionOf(player) {
+        return this.founded().byFounder(player);
+    }
+    /** Whether the religion `player` founded holds `belief`. */
+    holdsFor(player, belief) {
+        return this.holds(this.religionOf(player), belief);
+    }
+    /** How near, in squares, cities following `religion` press it on other cities. */
+    neighbourDistance(religion) {
+        return this.holds(religion, Beliefs_1.LongRoadsBelief)
+            ? numbers_1.LONG_ROADS_DISTANCE
+            : numbers_1.NEIGHBOUR_DISTANCE;
+    }
+    /** What a Missionary costs `player` bought with faith. */
+    missionaryFaithCost(player) {
+        return Math.round(numbers_1.MISSIONARY_FAITH_COST *
+            (this.holdsFor(player, Beliefs_1.HumbleOrdersBelief)
+                ? 1 - numbers_1.HUMBLE_ORDERS_PERCENT / 100
+                : 1));
+    }
+    /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
+    greatProphetFaith(player) {
+        return this.holdsFor(player, Beliefs_1.ChosenVoiceBelief)
+            ? numbers_1.CHOSEN_VOICE_FAITH
+            : numbers_1.GREAT_PROPHET_FAITH;
     }
     /** How many times each of `player`'s Missionaries can spread their religion. */
     missionarySpreads(player) {
         return (numbers_1.MISSIONARY_SPREADS +
-            (this.belief(player) === Beliefs_1.WanderingTeachersBelief
+            (this.belief(player) === Beliefs_2.WanderingTeachersBelief
                 ? numbers_1.WANDERING_TEACHERS_SPREADS
                 : 0));
     }
@@ -241,6 +303,13 @@ class ReligionState {
             .entries()
             .filter((belief) => !held.isHeld(belief));
     }
+    /**
+     * The religion beliefs a religion founded now may be founded with: those no religion holds yet, but enhancer beliefs,
+     *  which come with enhancing.
+     */
+    foundingBeliefsLeft() {
+        return this.religionBeliefsLeft().filter((belief) => (0, Belief_1.kindOf)(belief) !== 'enhancer');
+    }
     /** Whether `religion` holds `belief`. */
     holds(religion, belief) {
         return this.heldBeliefs().holds(religion, belief);
@@ -252,9 +321,10 @@ class ReligionState {
      */
     purchase(city) {
         const player = city.player(), religion = this.founded().byFounder(player);
+        const cost = this.missionaryFaithCost(player);
         if (religion === null ||
             city.destroyed() ||
-            this.store(player).value() < numbers_1.MISSIONARY_FAITH_COST ||
+            this.store(player).value() < cost ||
             this.majority(city) !== religion) {
             this._purchases.delete(city);
             return null;
@@ -262,10 +332,10 @@ class ReligionState {
         const known = this._purchases.get(city);
         if (known !== undefined &&
             known.item() === Missionary_1.default &&
-            known.cost() === numbers_1.MISSIONARY_FAITH_COST) {
+            known.cost() === cost) {
             return known;
         }
-        const purchase = new FaithPurchase_1.default(city, Missionary_1.default, numbers_1.MISSIONARY_FAITH_COST);
+        const purchase = new FaithPurchase_1.default(city, Missionary_1.default, cost);
         this._purchases.set(city, purchase);
         return purchase;
     }
@@ -289,6 +359,110 @@ class ReligionState {
         this._purchases.delete(city);
         return purchase.item().build(city, this._game.rules);
     }
+    enhancements() {
+        return this._game.extension(Enhancement_1.enhancements);
+    }
+    /**
+     * What enhancing `religion` takes, one belief each: what completes its set, as Civilization V's has a founder belief,
+     *  two follower beliefs and an enhancer belief. A religion founded with one belief, as before beliefs had kinds, is
+     *  offered the rest of the set. None once it is enhanced.
+     */
+    enhancementPicks(religion) {
+        if (this.enhancements().isEnhanced(religion)) {
+            return [];
+        }
+        const held = this.heldBeliefs().byReligion(religion).map(Belief_1.kindOf), count = (kind) => held.filter((heldKind) => heldKind === kind).length;
+        return [
+            ...(count('founder') === 0 ? ['founder'] : []),
+            ...new Array(Math.max(0, 2 - count('follower'))).fill('follower'),
+            ...(count('enhancer') === 0 ? ['enhancer'] : []),
+        ];
+    }
+    /** The beliefs `religion` may be enhanced with: those of the kinds it takes that no religion holds yet. */
+    enhancementBeliefs(religion) {
+        const picks = this.enhancementPicks(religion);
+        return this.religionBeliefsLeft().filter((belief) => picks.includes((0, Belief_1.kindOf)(belief)));
+    }
+    /**
+     * Whether `unit` can enhance its player's religion now: a Great Prophet that hasn't spread it yet, in or beside its
+     *  holy city while they hold it, the religion not yet enhanced and a belief left to enhance it with.
+     */
+    canEnhance(unit) {
+        const religion = this.religionOf(unit.player());
+        if (religion === null ||
+            !(unit instanceof GreatProphet_1.default) ||
+            unit.destroyed() ||
+            this.enhancementBeliefs(religion).length === 0) {
+            return false;
+        }
+        const holyCity = religion.holyCity();
+        return (!holyCity.destroyed() &&
+            holyCity.player() === unit.player() &&
+            (unit.tile() === holyCity.tile() ||
+                unit.tile().isNeighbourOf(holyCity.tile())) &&
+            this.unspent(unit));
+    }
+    /** Whether `unit`, a Missionary or a Great Prophet, hasn't spread its religion yet. */
+    unspent(unit) {
+        return !this._game
+            .extension(MissionarySpreads_1.missionarySpreads)
+            .entries()
+            .some((spreads) => spreads.unit() === unit && spreads.used() > 0);
+    }
+    /** The unit `player` has set out to enhance their religion with, until they answer or it no longer can. */
+    enhancing(player) {
+        var _a;
+        return (_a = this._enhancing.get(player)) !== null && _a !== void 0 ? _a : null;
+    }
+    /** `unit` sets out to enhance its player's religion, if it can: its player is then asked what with. */
+    requestEnhancement(unit) {
+        if (this.canEnhance(unit)) {
+            this._enhancing.set(unit.player(), unit);
+        }
+    }
+    /**
+     * What `player` is offered to enhance their religion with, by the unit they set out to with, as the same
+     *  `EnhancementOffer` for as long as it stays the same; none once that unit can no longer enhance it.
+     */
+    enhancementOffer(player) {
+        const unit = this.enhancing(player), religion = this.religionOf(player);
+        if (unit === null || religion === null || !this.canEnhance(unit)) {
+            this._enhancing.delete(player);
+            this._enhancementOffers.delete(player);
+            return null;
+        }
+        const picks = this.enhancementPicks(religion), beliefs = this.enhancementBeliefs(religion), known = this._enhancementOffers.get(player), same = (list, other) => list.length === other.length &&
+            list.every((item, index) => item === other[index]);
+        if (known !== undefined &&
+            known.unit() === unit &&
+            same(known.picks(), picks) &&
+            same(known.beliefs(), beliefs)) {
+            return known;
+        }
+        const offer = new EnhancementOffer_1.default(religion, unit, beliefs, picks);
+        this._enhancementOffers.set(player, offer);
+        return offer;
+    }
+    /** Not now: `player` no longer sets out to enhance their religion, and keeps the unit. */
+    declineEnhancement(player) {
+        this._enhancing.delete(player);
+        this._enhancementOffers.delete(player);
+    }
+    /**
+     * Enhances `player`'s religion with `beliefs`, if `offer` is still what they're offered and they fill it: the unit is
+     *  used up. The enhancement, or null.
+     */
+    enhance(player, offer, beliefs) {
+        if (this.enhancementOffer(player) !== offer || !offer.accepts(beliefs)) {
+            return null;
+        }
+        const religion = offer.religion(), held = this.heldBeliefs(), registry = this.enhancements(), enhancement = new Enhancement_1.default(religion, this._turn(), registry);
+        beliefs.forEach((belief) => held.register(new HeldBelief_1.default(religion, belief, held)));
+        registry.register(enhancement);
+        this.declineEnhancement(player);
+        offer.unit().destroy();
+        return enhancement;
+    }
     /** What founding the next religion costs. */
     foundingCost() {
         return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
@@ -303,7 +477,7 @@ class ReligionState {
             this._offers.delete(player);
             return null;
         }
-        const cost = this.foundingCost(), beliefs = this.religionBeliefsLeft(), known = this._offers.get(player), same = (list, other) => list.length === other.length &&
+        const cost = this.foundingCost(), beliefs = this.foundingBeliefsLeft(), known = this._offers.get(player), same = (list, other) => list.length === other.length &&
             list.every((item, index) => item === other[index]);
         if (known !== undefined &&
             known.cost() === cost &&
@@ -386,7 +560,7 @@ class ReligionState {
      *  it, or of none.
      */
     found(player, religion, beliefs) {
-        const left = this.religionBeliefsLeft(), chosen = beliefs === null ? [] : Array.isArray(beliefs) ? beliefs : [beliefs];
+        const left = this.foundingBeliefsLeft(), chosen = beliefs === null ? [] : Array.isArray(beliefs) ? beliefs : [beliefs];
         if (!this.religionsFor(player).includes(religion) ||
             !(0, Belief_1.fillsPicks)((0, Belief_1.foundingPicks)(left), left, chosen)) {
             return null;
