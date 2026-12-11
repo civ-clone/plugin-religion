@@ -152,7 +152,15 @@ describe('the religions’ icons', (): void => {
     religionSprites: () => { [name: string]: string };
   };
 
-  // The icons as the page has them: each image by its file, from the package's root, as a bundler gives its URL.
+  // The icons as the page has them: each image by its file, from the package's root, as a bundler gives its URL. The
+  //  stub, and the modules loaded through it, go afterwards, so nothing after this test gets them.
+  const loaded = (): string[] =>
+      Object.keys(load.cache).filter(
+        (file) =>
+          file.endsWith('.png') || file === path.join(root, 'religionIcons.ts')
+      ),
+    previous = extensions['.png'];
+
   before((): void => {
     extensions['.png'] = (module: { exports: unknown }, file: string): void => {
       module.exports = {
@@ -164,7 +172,13 @@ describe('the religions’ icons', (): void => {
   });
 
   after((): void => {
-    delete extensions['.png'];
+    loaded().forEach((file) => delete load.cache[file]);
+
+    if (previous === undefined) {
+      delete extensions['.png'];
+    } else {
+      extensions['.png'] = previous;
+    }
   });
 
   Object.keys(religions).forEach((religion) => {
