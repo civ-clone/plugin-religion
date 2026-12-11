@@ -1,6 +1,7 @@
 import { CitySection } from '@civ-clone/ui-city/components/lib/citySections';
 import ConfirmationWindow from '@civ-clone/ui-component-window/ConfirmationWindow';
 import { beliefName } from './FoundPantheonAction';
+import { religionIconElement } from './religionIcons';
 import { t } from 'i18next';
 
 // As `@civ-clone/religion` sends it with each of the player's cities (`religion`).
@@ -77,6 +78,15 @@ export const cityReligionSection: CitySection = {
             religion: religionName(religion.follows),
             ...asText,
           });
+
+    // The religion's icon before it, as the city's badge on the map has it.
+    const icon =
+      religion.follows === null ? null : religionIconElement(religion.follows);
+
+    if (icon !== null) {
+      follows.prepend(icon);
+    }
+
     section.append(follows);
 
     (religion.beliefs ?? []).forEach((belief) => {

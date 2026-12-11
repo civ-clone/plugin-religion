@@ -6,6 +6,7 @@ import { Player } from '@civ-clone/ui-protocol/types';
 import Window from '@civ-clone/ui-component-window/Window';
 import { beliefName } from './FoundPantheonAction';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
+import { religionIconHTML } from './religionIcons';
 import { religionName } from './FoundReligionAction';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
@@ -38,9 +39,9 @@ const canFound = (
 
 // One religion of the world's: who founded it, what it holds, and how many cities follow it, `cities`.
 const religionRow = (religion: ReportedReligion, cities: number): string =>
-  `<tr${religion.own ? ' class="own"' : ''}><th scope="row">${escape(
-    religionName(religion.religion)
-  )}</th><td>${escape(
+  `<tr${religion.own ? ' class="own"' : ''}><th scope="row">${religionIconHTML(
+    religion.religion
+  )}${escape(religionName(religion.religion))}</th><td>${escape(
     religion.founder === null
       ? t('ReligionReport.unknown-founder')
       : civilizationName(religion.founder)
@@ -101,7 +102,7 @@ export const reportBody = (
     own === null
       ? canFound('religion', report.foundingRefusal, report.foundingCost)
       : [
-          `<p>${escape(
+          `<p>${religionIconHTML(own.religion)}${escape(
             t(
               own.holyCity === null
                 ? 'ReligionReport.founded'

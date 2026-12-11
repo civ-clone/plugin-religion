@@ -58,3 +58,22 @@
     padding-inline-start: 1.25em;
   }
 }
+
+// A religion's icon before its name, in the city screen and the report: on its colour's disc, as the badge on the map
+//  has it, about as tall as the text, the pixel art at its own size so it stays sharp.
+.religion-icon {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-flex;
+  height: 15px;
+  justify-content: center;
+  margin-inline-end: 0.35em;
+  vertical-align: -2px;
+  width: 15px;
+
+  img {
+    height: 11px;
+    image-rendering: pixelated;
+    width: 11px;
+  }
+}

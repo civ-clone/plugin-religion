@@ -142,3 +142,43 @@ describe('the religion’s map art', (): void => {
     expect(readSprite(path.join(root, 'art', 'faith.png')).length).to.equal(14);
   });
 });
+
+describe('the religions’ icons', (): void => {
+  const religions = load('./religions.json') as { [religion: string]: string },
+    icons = fs.readFileSync(path.join(root, 'religionIcons.ts'), 'utf8');
+
+  Object.keys(religions).forEach((religion) => {
+    const file = path.join(
+      root,
+      'art',
+      'religion',
+      `${religion.toLowerCase()}.png`
+    );
+
+    it(`draws ${religion}’s, 11 by 11, within the disc it’s drawn on, and gives it to the badge`, (): void => {
+      const rows = readSprite(file),
+        drawn = rows.flatMap((row, y) =>
+          row.flatMap((pixel, x): [number, number][] =>
+            pixel[3] > 0 ? [[x, y]] : []
+          )
+        );
+
+      expect([rows[0].length, rows.length]).to.deep.equal([11, 11]);
+      expect(drawn).not.to.deep.equal([]);
+      // Inside the disc, round as it is: each pixel within five pixels of the middle.
+      expect(
+        drawn.filter(([x, y]) => Math.hypot(x - 5, y - 5) > 5)
+      ).to.deep.equal([]);
+      expect(icons).to.contain(
+        `import ${religion.toLowerCase()} from './art/religion/${religion.toLowerCase()}.png';`
+      );
+      expect(icons).to.contain(`${religion}: ${religion.toLowerCase()},`);
+    });
+  });
+
+  it('gives them to every pack, and to Civilization’s imported set', (): void => {
+    expect(page).to.match(
+      /pluginArt, 'religion-icons', \{\s*packs: \['civ1-pixelart', 'hex-pixelart', 'iso-pixelart', 'civ1'\],\s*sprites: religionSprites\(\),/
+    );
+  });
+});
