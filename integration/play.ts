@@ -63,12 +63,13 @@ const counted = {
   // Of them, a Great Prophet's.
   prophetSpreads: 0,
   majorityChanges: 0,
-  // Cities whose religion changed other than by founding or a Missionary: at the start of a turn, by their neighbours'
-  //  pressure, or by growing or shrinking.
+  // Cities won over to a religion other than by founding or a Missionary: at the start of a turn, by their neighbours'
+  //  pressure, or by growing or shrinking. Not a city left following none, nor a holy city back to its own.
   byNeighbours: 0,
   // Missionaries that spread more often than they can, or weren't used up by their last.
   overspent: 0,
-  // Religions founded while the world had more than it can (`religionsAllowed`), counted as each was founded.
+  // Religions founded while the world had more than half its players holding a city (the barbarians not counted), and
+  //  one: counted here as each is founded, not from the add-on's own count.
   overCap: 0,
   // Spreads a page couldn't ask for: the renderer's worker finds an order among the unit's actions towards the tile
   //  the order is aimed at, so one there must spread to the same city.
@@ -176,9 +177,21 @@ const count = async (): Promise<void> => {
       'religion-integration:religion/founded/converted',
       new Effect((founded: any): void => {
         const holyCity = founded.holyCity(),
-          state = stateOf(defaultGame)!;
+          holding = defaultGame.players
+            .entries()
+            .filter(
+              (player) =>
+                typeNameOf(player.civilization().constructor as never) !==
+                  'Barbarian' &&
+                defaultGame.cities
+                  .getByPlayer(player)
+                  .some((city) => !city.destroyed())
+            ).length;
 
-        if (state.founded().length > state.religionsAllowed()) {
+        if (
+          registry('core-religion:founded').length >
+          Math.floor(holding / 2) + 1
+        ) {
           counted.overCap++;
         }
 
@@ -918,19 +931,33 @@ const page = async (): Promise<void> => {
 
   await import('@civ-clone/ui-religion/translations/en');
 
+  // The keys of the notices sent, wherever in the data they are.
+  const noticeKeys: string[] = [];
+
+  sent
+    .filter(({ channel }) => channel === 'gameNotification')
+    .forEach(({ data }) =>
+      JSON.stringify(data, (key, value) => {
+        if (
+          key === 'key' &&
+          typeof value === 'string' &&
+          value.startsWith('Religion.')
+        ) {
+          noticeKeys.push(value);
+        }
+
+        return value;
+      })
+    );
+
   const refusedNotice =
-    sent.some(
-      ({ channel, data }) =>
-        channel === 'gameNotification' &&
-        JSON.stringify(data).includes('Religion.not-founded.religion')
-    ) &&
-    ['title', 'body'].every(
-      (part) =>
-        typeof i18next.getResource(
-          'en',
-          'notification',
-          `Religion.not-founded.religion.${part}`
-        ) === 'string'
+    noticeKeys.includes('Religion.not-founded.religion') &&
+    noticeKeys.every((key) =>
+      ['title', 'body'].every(
+        (part) =>
+          typeof i18next.getResource('en', 'notification', `${key}.${part}`) ===
+          'string'
+      )
     );
 
   // The religion, from the question itself.
@@ -1070,7 +1097,8 @@ const page = async (): Promise<void> => {
     //  each that the set's huts give anything offers faith, and whether performing it adds its amount to the store.
     //  After the save is written, as it changes the game.
     const religionAtSave = religion(),
-      countedAtSave = { ...counted };
+      countedAtSave = { ...counted },
+      faithAtSave = scenario === 'ticked' ? faithBySource() : null;
 
     probingHuts = true;
 
@@ -1130,7 +1158,7 @@ const page = async (): Promise<void> => {
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted: countedAtSave,
       hutProbe,
-      faithBySource: scenario === 'ticked' ? faithBySource() : {},
+      faithBySource: faithAtSave,
       // Each Great Prophet's birth turn and how often it spread.
       // Each Great Prophet's birth turn, how often it spread, and, if it lives, how many cities on its land it could
       //  still spread to.

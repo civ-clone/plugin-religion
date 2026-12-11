@@ -236,7 +236,7 @@ const checks = [
   ],
   // Where there's one standing at the save, it gathers faith: each source's own, counted from each city's yields.
   [
-    'faith comes from each Shrine, Temple and city following a religion standing at the end',
+    'Shrines, Temples and cities following a religion gather faith, where any stand at the save',
     ['shrines', 'temples', 'following'].map((what) => {
       const { faith, ...standing } = ticked.faithBySource,
         source = {
@@ -390,8 +390,8 @@ const checks = [
     //  the five turns is luck: the label says how many did, so a pass with none says so.
     `and plays on for five turns: the same religions, one store a player, and each change of religion told from what the city followed (${
       loaded.changedAfterLoad === 0
-        ? 'none changed, so not exercised'
-        : `${loaded.changedAfterLoad} changed`
+        ? 'no change, so not exercised'
+        : `${loaded.changedAfterLoad} changes`
     })`,
     [
       loaded.playedOn,
@@ -486,7 +486,8 @@ const checks = [
   [
     // Refused for the add-on it names, not for any other reason.
     'a save made with it is refused without it, naming it',
-    typeof missing.failure === 'string' && /religion/i.test(missing.failure),
+    typeof missing.failure === 'string' &&
+      /@civ-clone\/religion\b/.test(missing.failure),
     true,
   ],
   [
@@ -521,7 +522,7 @@ process.stdout.write(
     ...religion.pantheons.map(({ turn }) => turn)
   )}; ${ticked.counted.spreads} spreads; ${
     ticked.counted.byNeighbours
-  } changed by neighbours or growth; ${ticked.counted.hutFaith} of ${
+  } won over by neighbours or growth; ${ticked.counted.hutFaith} of ${
     ticked.counted.hutsOffering
   } huts gave faith; ${
     Object.values(ticked.majorities).filter((name) => name !== null).length
