@@ -159,6 +159,11 @@ export declare const DEEP_ROOTS_FADE: number;
 export declare const SHINING_SEAT_MULTIPLIER = 7;
 /** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */
 export declare const WATCHFUL_ELDERS_PERCENT = 25;
+/**
+ * The priority of the beliefs that make citizens content: after the sets' buildings (`Low`, 3000), before martial law
+ *  and Fundamentalism (3500) and the Wonders (4000).
+ */
+export declare const CONTENT_PRIORITY = 3100;
 /** Kindred Fires: the size from which a city has an unhappy citizen content. */
 export declare const KINDRED_FIRES_SIZE = 6;
 /** Watch Stones and Guardian Vows: how much stronger, in percent, units defending the cities they help are. */

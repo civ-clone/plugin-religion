@@ -115,8 +115,10 @@ import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
 import { Attack, Defence } from '@civ-clone/core-unit/Yields';
 import {
+  BELIEF_WEIGHT,
   COMMON_RITES_CITIES,
   COMMON_RITES_MOST,
+  CONTENT_PRIORITY,
   GREAT_HALLS_SIZE,
   GUARDIAN_VOWS_PERCENT,
   HUMBLE_HEARTHS_FOOD,
@@ -150,7 +152,6 @@ import {
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import Cost from '@civ-clone/core-city/Rules/Cost';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
-import Low from '@civ-clone/core-rule/Priorities/Low';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Unhappiness from '@civ-clone/base-city-yield-unhappiness/Unhappiness';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -748,7 +749,9 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
   );
 
   // A belief that makes `amount` of a city's unhappy citizens content, where it helps, no more than are unhappy: as a
-  //  set's Temple does, and after it (`Low`), so it calms what the set's own buildings leave.
+  //  set's Temple does, and after it, so it calms what the set's own buildings leave. The cap is the city's net
+  //  unhappiness, as Civ1's Temple has it; Civ2's buildings calm none of its military unhappiness, which a belief there
+  //  may count (civ-clone/plugin-religion#3), though Civ2's stages calm no more than its buildings may.
   const contentBelief = (
     belief: BeliefType,
     helps: (city: City) => boolean,
@@ -757,10 +760,12 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
   ): Cost =>
     new Cost(
       `religion:city/cost/${nameOf(belief.prototype)}`,
-      new Low(),
+      // Just after the sets' own buildings (`Low`), whichever registers first, and before martial law and the
+      //  Wonders.
+      new Priority(CONTENT_PRIORITY),
       new Criterion(
         (city: City, yields: Yield[]): boolean =>
-          helps(city) && reduceYield(yields, Unhappiness) > 0
+          reduceYield(yields, Unhappiness) > 0 && helps(city)
       ),
       new Effect((city: City, yields: Yield[]): Yield[] => {
         const value = Math.min(amount(city), reduceYield(yields, Unhappiness));
@@ -779,6 +784,11 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
   const cityUnder = (unit: Unit): City | null =>
     game.cities.getByTile(unit.tile());
 
+  // A computer player wants River Blessing where their cities work a river.
+  state.weigh(RiverBlessingBelief, (player) =>
+    worked(player, ['River']) > 0 ? BELIEF_WEIGHT : 0
+  );
+
   game.rules.register(
     contentBelief(
       KindredFiresBelief,
@@ -794,13 +804,17 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
         city
           .tilesWorked()
           .entries()
-          .some((tile) => matches(tile, ['River']))
+          .some((tile) => namesOnTile(tile).has('River'))
           ? 1
           : 0
     ),
     contentBelief(
       CommonRitesBelief,
       (city) => {
+        if (!state.heldBeliefs().isHeld(CommonRitesBelief)) {
+          return false;
+        }
+
         const religion = state.religionOf(city.player());
 
         return religion !== null && state.holds(religion, CommonRitesBelief);

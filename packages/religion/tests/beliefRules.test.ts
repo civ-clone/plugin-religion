@@ -605,7 +605,9 @@ describe('the beliefs that change what a city makes', (): void => {
 
     it('should make content in the founder’s cities for every 4 cities following with Common Rites, 2 at most', async (): Promise<void> => {
       const { addCity, city, follows, game, holds, world } = await setUp(),
+        // 12, and the holy city: 13 following, which would be 3 content without the cap.
         cities = [1, 2, 3, 4].flatMap((x) => [
+          addCity(world.get(x, 1)),
           addCity(world.get(x, 2)),
           addCity(world.get(x, 4)),
         ]);
@@ -626,6 +628,14 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(reduceYield(city.yields(), CommonRitesContent)).to.equal(
         -COMMON_RITES_MOST
       );
+
+      // No more than are unhappy.
+      const calm = addCity(world.get(0, 4));
+
+      unhappy(game, calm, 1);
+
+      expect(reduceYield(calm.yields(), CommonRitesContent)).to.equal(-1);
+      expect(reduceYield(calm.yields(), Unhappiness)).to.equal(0);
     });
 
     it('should have a Shrine and a Temple make one more content in a larger city following the religion', async (): Promise<void> => {
@@ -705,8 +715,17 @@ describe('the beliefs that change what a city makes', (): void => {
     });
 
     it('should make the founder’s units attacking a city following another religion stronger with Zealous Ranks', async (): Promise<void> => {
-      const { addCity, game, holds, other, player, state, world } =
-          await setUp(),
+      const {
+          addCity,
+          city,
+          follows,
+          game,
+          holds,
+          other,
+          player,
+          state,
+          world,
+        } = await setUp(),
         theirs = addCity(world.get(4, 4), other),
         defender = new Warrior(theirs, other, theirs.tile(), game.rules),
         attacker = new Warrior(null, player, world.get(3, 3), game.rules),
@@ -729,8 +748,12 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(battle(game, attacker, defender).attack).to.equal(
         10 * (1 + ZEALOUS_RANKS_PERCENT / 100)
       );
-      // Not their units, attacking back.
-      expect(battle(game, defender, attacker).attack).to.equal(10);
+      // Not the rival's units, attacking a city following another religion.
+      const ours = new Warrior(city, player, city.tile(), game.rules);
+
+      follows(city, 2);
+
+      expect(battle(game, defender, ours).attack).to.equal(10);
     });
 
     it('should give War Drums’ player faith for each battle their units win', async (): Promise<void> => {
@@ -741,11 +764,11 @@ describe('the beliefs that change what a city makes', (): void => {
         faith = state.store(player).value();
 
       pantheon(WarDrumsBelief);
-      game.rules.process(Defeated, theirs, ours, null);
+      game.rules.process(Defeated, theirs, ours, null as never);
 
       expect(state.store(player).value() - faith).to.equal(WAR_DRUMS_FAITH);
 
-      game.rules.process(Defeated, ours, theirs, null);
+      game.rules.process(Defeated, ours, theirs, null as never);
 
       expect(state.store(player).value() - faith).to.equal(WAR_DRUMS_FAITH);
     });
