@@ -228,6 +228,31 @@ export const SHINING_SEAT_MULTIPLIER = 7;
 /** Watchful Elders: how much less hard, in percent, other religions' Missionaries and Great Prophets press its cities. */
 export const WATCHFUL_ELDERS_PERCENT = 25;
 
+/** Kindred Fires: the size from which a city has an unhappy citizen content. */
+export const KINDRED_FIRES_SIZE = 6;
+
+/** Watch Stones and Guardian Vows: how much stronger, in percent, units defending the cities they help are. */
+export const WATCH_STONES_PERCENT = 25;
+export const GUARDIAN_VOWS_PERCENT = 20;
+
+/** Zealous Ranks: how much stronger, in percent, the founder's units attacking a city following another religion are. */
+export const ZEALOUS_RANKS_PERCENT = 20;
+
+/** War Drums: the faith a player is given each time one of their units wins a battle. */
+export const WAR_DRUMS_FAITH = 5;
+
+/** Common Rites: one content citizen in each of the founder's cities per so many cities following it, and at most. */
+export const COMMON_RITES_CITIES = 4;
+export const COMMON_RITES_MOST = 2;
+
+/** Quiet Rooms and Great Halls: the size from which a city's Shrine, or its Temple, makes one more citizen content. */
+export const QUIET_ROOMS_SIZE = 3;
+export const GREAT_HALLS_SIZE = 5;
+
+/** Humble Hearths: the largest size at which a city gathers more food, and how much. */
+export const HUMBLE_HEARTHS_SIZE = 3;
+export const HUMBLE_HEARTHS_FOOD = 1;
+
 /** How much a computer player wants a terrain belief, for each square its cities work that the belief gives more on. */
 export const TERRAIN_BELIEF_WEIGHT = 0.5;
 

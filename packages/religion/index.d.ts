@@ -16,3 +16,4 @@ export {
   unitSpreads,
 } from './registerAdditionalData';
 export * from './Wonders';
+export * from './Yields';

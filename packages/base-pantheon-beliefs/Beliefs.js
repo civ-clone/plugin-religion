@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CradleSongsBelief = exports.FirstHearthBelief = exports.CoinSpiritsBelief = exports.ElderCouncilsBelief = exports.FordShrinesBelief = exports.SpringKeepersBelief = exports.OpenFurrowsBelief = exports.DeepDelversBelief = exports.NetBlessersBelief = exports.SnowWatchersBelief = exports.MarshLanternsBelief = exports.StoneRaisersBelief = exports.SmithsFireBelief = exports.SeedMothersBelief = exports.HerdWatchersBelief = exports.HuntersMoonBelief = exports.TideCallersBelief = exports.DuneSongsBelief = exports.MountainOraclesBelief = exports.GroveKeepersBelief = exports.SteadfastHeartsBelief = exports.SacredFlameBelief = exports.WanderingTeachersBelief = exports.HearthSpiritsBelief = void 0;
+exports.WarDrumsBelief = exports.WatchStonesBelief = exports.RiverBlessingBelief = exports.KindredFiresBelief = exports.CradleSongsBelief = exports.FirstHearthBelief = exports.CoinSpiritsBelief = exports.ElderCouncilsBelief = exports.FordShrinesBelief = exports.SpringKeepersBelief = exports.OpenFurrowsBelief = exports.DeepDelversBelief = exports.NetBlessersBelief = exports.SnowWatchersBelief = exports.MarshLanternsBelief = exports.StoneRaisersBelief = exports.SmithsFireBelief = exports.SeedMothersBelief = exports.HerdWatchersBelief = exports.HuntersMoonBelief = exports.TideCallersBelief = exports.DuneSongsBelief = exports.MountainOraclesBelief = exports.GroveKeepersBelief = exports.SteadfastHeartsBelief = exports.SacredFlameBelief = exports.WanderingTeachersBelief = exports.HearthSpiritsBelief = void 0;
 const Belief_1 = __importDefault(require("@civ-clone/core-religion/Belief"));
 // Pantheon beliefs of this plugin's own, in the order they're offered. What each does is the rules package's. Each is
 //  named with its kind, as a new kind that reuses names is (plugin-design decision 13.11); a save made before then names
@@ -108,4 +108,20 @@ exports.FirstHearthBelief = FirstHearthBelief;
 class CradleSongsBelief extends Belief_1.default {
 }
 exports.CradleSongsBelief = CradleSongsBelief;
+/** An unhappy citizen is content in each of the player's larger cities. */
+class KindredFiresBelief extends Belief_1.default {
+}
+exports.KindredFiresBelief = KindredFiresBelief;
+/** An unhappy citizen is content in each of the player's cities working a river. */
+class RiverBlessingBelief extends Belief_1.default {
+}
+exports.RiverBlessingBelief = RiverBlessingBelief;
+/** The player's units defending their own cities are stronger. */
+class WatchStonesBelief extends Belief_1.default {
+}
+exports.WatchStonesBelief = WatchStonesBelief;
+/** The player is given faith each time one of their units wins a battle. */
+class WarDrumsBelief extends Belief_1.default {
+}
+exports.WarDrumsBelief = WarDrumsBelief;
 //# sourceMappingURL=Beliefs.js.map

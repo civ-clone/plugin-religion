@@ -55,3 +55,11 @@ export declare class CoinSpiritsBelief extends Belief {}
 export declare class FirstHearthBelief extends Belief {}
 /** The player's smaller cities gather more food. */
 export declare class CradleSongsBelief extends Belief {}
+/** An unhappy citizen is content in each of the player's larger cities. */
+export declare class KindredFiresBelief extends Belief {}
+/** An unhappy citizen is content in each of the player's cities working a river. */
+export declare class RiverBlessingBelief extends Belief {}
+/** The player's units defending their own cities are stronger. */
+export declare class WatchStonesBelief extends Belief {}
+/** The player is given faith each time one of their units wins a battle. */
+export declare class WarDrumsBelief extends Belief {}

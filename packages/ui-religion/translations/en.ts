@@ -146,6 +146,18 @@ i18next.addResources('en', 'default', {
   'Belief.name.CradleSongsBelief': 'Cradle Songs',
   'Belief.text.CradleSongsBelief':
     'Each of your cities of size 3 or less gathers 1 more food a turn.',
+  'Belief.name.KindredFiresBelief': 'Kindred Fires',
+  'Belief.text.KindredFiresBelief':
+    'In each of your cities of size 6 or more, 1 unhappy citizen is content.',
+  'Belief.name.RiverBlessingBelief': 'River Blessing',
+  'Belief.text.RiverBlessingBelief':
+    'In each of your cities working a river square, 1 unhappy citizen is content.',
+  'Belief.name.WatchStonesBelief': 'Watch Stones',
+  'Belief.text.WatchStonesBelief':
+    'Your units defending your cities are a quarter stronger.',
+  'Belief.name.WarDrumsBelief': 'War Drums',
+  'Belief.text.WarDrumsBelief':
+    'You are given 5 faith each time one of your units wins a battle.',
   'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
   // The first time a player can found a pantheon or a religion, a question in the Next Turn queue, which must be
@@ -223,6 +235,9 @@ i18next.addResources('en', 'default', {
   'Belief.name.FirstMissionBelief': 'First Mission',
   'Belief.text.FirstMissionBelief':
     'A Missionary appears in the holy city as the religion is founded.',
+  'Belief.name.CommonRitesBelief': 'Common Rites',
+  'Belief.text.CommonRitesBelief':
+    'In each of your cities, 1 unhappy citizen is content for every 4 cities following the religion, 2 at most.',
   'Belief.name.ShrineKeepersBelief': 'Shrine Keepers',
   'Belief.text.ShrineKeepersBelief':
     'A Shrine in a city following the religion gathers 1 more faith a turn.',
@@ -283,6 +298,15 @@ i18next.addResources('en', 'default', {
   'Belief.name.FieldBlessingsBelief': 'Field Blessings',
   'Belief.text.FieldBlessingsBelief':
     'A city following the religion gathers 1 more food from each Plains square it works.',
+  'Belief.name.QuietRoomsBelief': 'Quiet Rooms',
+  'Belief.text.QuietRoomsBelief':
+    'A Shrine makes 1 unhappy citizen content in a city of size 3 or more following the religion.',
+  'Belief.name.GreatHallsBelief': 'Great Halls',
+  'Belief.text.GreatHallsBelief':
+    'A Temple makes 1 more unhappy citizen content in a city of size 5 or more following the religion.',
+  'Belief.name.HumbleHearthsBelief': 'Humble Hearths',
+  'Belief.text.HumbleHearthsBelief':
+    'A city of size 3 or less following the religion gathers 1 more food a turn.',
   'Belief.name.LongRoadsBelief': 'Long Roads',
   'Belief.text.LongRoadsBelief':
     'Cities following the religion press it on cities up to 13 squares away, not 10.',
@@ -310,6 +334,18 @@ i18next.addResources('en', 'default', {
   'Belief.name.WatchfulEldersBelief': 'Watchful Elders',
   'Belief.text.WatchfulEldersBelief':
     'Other religions’ Missionaries and Great Prophets spread a quarter less hard in the cities following the religion.',
+  'Belief.name.GuardianVowsBelief': 'Guardian Vows',
+  'Belief.text.GuardianVowsBelief':
+    'Units defending their own city, where it follows the religion, are a fifth stronger.',
+  'Belief.name.ZealousRanksBelief': 'Zealous Ranks',
+  'Belief.text.ZealousRanksBelief':
+    'The founder’s units attacking a city following another religion are a fifth stronger.',
+  // Which belief made a citizen content, in the city's happiness.
+  'City.Happiness.reason.KindredFiresContent': 'Kindred Fires',
+  'City.Happiness.reason.RiverBlessingContent': 'River Blessing',
+  'City.Happiness.reason.CommonRitesContent': 'Common Rites',
+  'City.Happiness.reason.QuietRoomsContent': 'Quiet Rooms',
+  'City.Happiness.reason.GreatHallsContent': 'Great Halls',
   'City.religion.belief': 'Belief: {{belief}}',
   'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
   'City.religion.buyTitle': 'Buy with faith',

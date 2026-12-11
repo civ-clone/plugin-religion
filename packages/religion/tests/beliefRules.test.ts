@@ -21,6 +21,46 @@ import {
   WELCOME_GIFTS_GOLD,
 } from '../numbers';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
+import { Attack, Defence } from '@civ-clone/core-unit/Yields';
+import {
+  CommonRitesBelief,
+  GreatHallsBelief,
+  GuardianVowsBelief,
+  HumbleHearthsBelief,
+  QuietRoomsBelief,
+  ZealousRanksBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import {
+  CommonRitesContent,
+  GreatHallsContent,
+  KindredFiresContent,
+  QuietRoomsContent,
+  RiverBlessingContent,
+} from '../Yields';
+import {
+  KindredFiresBelief,
+  RiverBlessingBelief,
+  WarDrumsBelief,
+  WatchStonesBelief,
+} from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import {
+  COMMON_RITES_CITIES,
+  COMMON_RITES_MOST,
+  GREAT_HALLS_SIZE,
+  GUARDIAN_VOWS_PERCENT,
+  HUMBLE_HEARTHS_FOOD,
+  HUMBLE_HEARTHS_SIZE,
+  KINDRED_FIRES_SIZE,
+  QUIET_ROOMS_SIZE,
+  WAR_DRUMS_FAITH,
+  WATCH_STONES_PERCENT,
+  ZEALOUS_RANKS_PERCENT,
+} from '../numbers';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Defeated from '@civ-clone/core-unit/Rules/Defeated';
+import Strength from '@civ-clone/core-unit/Rules/Strength';
+import Temple from '@civ-clone/base-city-improvement-temple/Temple';
+import Unhappiness from '@civ-clone/base-city-yield-unhappiness/Unhappiness';
 import UnitCreated from '@civ-clone/core-unit/Rules/Created';
 import Unit from '@civ-clone/core-unit/Unit';
 import GreatProphet from '../GreatProphet';
@@ -94,6 +134,7 @@ class OtherReligion extends Religion {}
 class Plains extends Land {}
 class Forest extends Land {}
 class Ocean extends Water {}
+class River extends Land {}
 
 // A world of plains, with a Forest at (1, 0) and an Ocean at (2, 0).
 class TestGenerator extends Generator {
@@ -502,6 +543,211 @@ describe('the beliefs that change what a city makes', (): void => {
           .getByTile(city.tile())
           .some((unit) => unit instanceof Missionary)
       ).to.equal(true);
+    });
+  });
+
+  describe('the beliefs that make citizens content, and that change battles', (): void => {
+    // `unhappy` of `city`'s citizens unhappy, as a set's rules have them, before its buildings and the beliefs.
+    const unhappy = (game: Game, city: City, unhappy: number): void =>
+      game.rules.register(
+        new CityYield(
+          new Criterion((of: City): boolean => of === city),
+          new Effect((): Yield => new Unhappiness(unhappy, 'test'))
+        )
+      );
+
+    it('should make an unhappy citizen content in a larger city of Kindred Fires’ pantheon, no more than are unhappy', async (): Promise<void> => {
+      const { addCity, city, game, other, pantheon, sizes, world } =
+          await setUp(),
+        theirs = addCity(world.get(4, 4), other);
+
+      unhappy(game, city, 2);
+      unhappy(game, theirs, 2);
+      pantheon(KindredFiresBelief);
+      sizes.set(city, KINDRED_FIRES_SIZE - 1);
+      sizes.set(theirs, KINDRED_FIRES_SIZE);
+
+      expect(reduceYield(city.yields(), KindredFiresContent)).to.equal(0);
+      expect(reduceYield(theirs.yields(), KindredFiresContent)).to.equal(0);
+
+      sizes.set(city, KINDRED_FIRES_SIZE);
+
+      expect(reduceYield(city.yields(), KindredFiresContent)).to.equal(-1);
+      expect(reduceYield(city.yields(), Unhappiness)).to.equal(1);
+    });
+
+    it('should make no citizen content where none is unhappy', async (): Promise<void> => {
+      const { city, pantheon, sizes } = await setUp();
+
+      pantheon(KindredFiresBelief);
+      sizes.set(city, KINDRED_FIRES_SIZE);
+
+      expect(
+        city
+          .yields()
+          .some((cityYield) => cityYield instanceof KindredFiresContent)
+      ).to.equal(false);
+    });
+
+    it('should make an unhappy citizen content in a city of River Blessing’s pantheon working a river', async (): Promise<void> => {
+      const { city, game, pantheon } = await setUp(),
+        river = { terrain: () => new River() };
+
+      unhappy(game, city, 1);
+      pantheon(RiverBlessingBelief);
+
+      expect(reduceYield(city.yields(), RiverBlessingContent)).to.equal(0);
+
+      city.tilesWorked = (() => ({ entries: () => [river] })) as never;
+
+      expect(reduceYield(city.yields(), RiverBlessingContent)).to.equal(-1);
+    });
+
+    it('should make content in the founder’s cities for every 4 cities following with Common Rites, 2 at most', async (): Promise<void> => {
+      const { addCity, city, follows, game, holds, world } = await setUp(),
+        cities = [1, 2, 3, 4].flatMap((x) => [
+          addCity(world.get(x, 2)),
+          addCity(world.get(x, 4)),
+        ]);
+
+      unhappy(game, city, 3);
+      holds(CommonRitesBelief);
+      cities.slice(0, COMMON_RITES_CITIES - 1).forEach((of) => follows(of, 1));
+
+      expect(reduceYield(city.yields(), CommonRitesContent)).to.equal(0);
+
+      follows(cities[COMMON_RITES_CITIES - 1]!, 1);
+
+      expect(reduceYield(city.yields(), CommonRitesContent)).to.equal(-1);
+
+      cities.forEach((of) => follows(of, 1));
+      follows(city, 1);
+
+      expect(reduceYield(city.yields(), CommonRitesContent)).to.equal(
+        -COMMON_RITES_MOST
+      );
+    });
+
+    it('should have a Shrine and a Temple make one more content in a larger city following the religion', async (): Promise<void> => {
+      const { city, follows, game, holds } = await setUp();
+
+      unhappy(game, city, 3);
+      holds(QuietRoomsBelief);
+      holds(GreatHallsBelief);
+      follows(city, GREAT_HALLS_SIZE);
+
+      expect(reduceYield(city.yields(), QuietRoomsContent)).to.equal(0);
+
+      game.cityImprovements.register(new Shrine(city, game.rules));
+      game.cityImprovements.register(new Temple(city, game.rules));
+
+      expect(reduceYield(city.yields(), QuietRoomsContent)).to.equal(-1);
+      expect(reduceYield(city.yields(), GreatHallsContent)).to.equal(-1);
+
+      follows(city, QUIET_ROOMS_SIZE);
+
+      expect(reduceYield(city.yields(), GreatHallsContent)).to.equal(0);
+    });
+
+    it('should give a small city following the religion more food with Humble Hearths', async (): Promise<void> => {
+      const { city, cityYield, follows, holds } = await setUp();
+
+      follows(city, HUMBLE_HEARTHS_SIZE + 1);
+
+      const before = cityYield(Food);
+
+      holds(HumbleHearthsBelief);
+
+      expect(cityYield(Food)).to.equal(before);
+
+      follows(city, HUMBLE_HEARTHS_SIZE);
+
+      expect(cityYield(Food) - before).to.equal(HUMBLE_HEARTHS_FOOD);
+    });
+
+    // The defence `defender` has against `attacker`, of 10, and the attack `attacker` has, of 10, after the rules.
+    const battle = (game: Game, attacker: Unit, defender: Unit) => {
+      const attack = new Attack(10),
+        defence = new Defence(10);
+
+      game.rules.process(Strength, attacker, defender, attack, defence);
+
+      return { attack: attack.value(), defence: defence.value() };
+    };
+
+    class Warrior extends Unit {}
+
+    it('should make units defending their own cities stronger with Watch Stones and Guardian Vows', async (): Promise<void> => {
+      const { city, follows, game, holds, other, pantheon, player, world } =
+          await setUp(),
+        defender = new Warrior(city, player, city.tile(), game.rules),
+        outside = new Warrior(city, player, world.get(1, 1), game.rules),
+        attacker = new Warrior(null, other, world.get(1, 1), game.rules);
+
+      expect(battle(game, attacker, defender).defence).to.equal(10);
+
+      pantheon(WatchStonesBelief);
+
+      expect(battle(game, attacker, defender).defence).to.equal(
+        10 * (1 + WATCH_STONES_PERCENT / 100)
+      );
+      expect(battle(game, attacker, outside).defence).to.equal(10);
+
+      holds(GuardianVowsBelief);
+      follows(city, 2);
+
+      expect(battle(game, attacker, defender).defence).to.be.closeTo(
+        10 *
+          (1 + WATCH_STONES_PERCENT / 100) *
+          (1 + GUARDIAN_VOWS_PERCENT / 100),
+        0.001
+      );
+    });
+
+    it('should make the founder’s units attacking a city following another religion stronger with Zealous Ranks', async (): Promise<void> => {
+      const { addCity, game, holds, other, player, state, world } =
+          await setUp(),
+        theirs = addCity(world.get(4, 4), other),
+        defender = new Warrior(theirs, other, theirs.tile(), game.rules),
+        attacker = new Warrior(null, player, world.get(3, 3), game.rules),
+        rival = new FoundedReligion(
+          OtherReligion,
+          other,
+          theirs,
+          1,
+          game.extension(foundedReligions)
+        );
+
+      game.extension(foundedReligions).register(rival);
+      holds(ZealousRanksBelief);
+
+      expect(battle(game, attacker, defender).attack).to.equal(10);
+
+      state.pressures().add(theirs, rival, PRESSURE_PER_CITIZEN * 2);
+      state.refresh(theirs);
+
+      expect(battle(game, attacker, defender).attack).to.equal(
+        10 * (1 + ZEALOUS_RANKS_PERCENT / 100)
+      );
+      // Not their units, attacking back.
+      expect(battle(game, defender, attacker).attack).to.equal(10);
+    });
+
+    it('should give War Drums’ player faith for each battle their units win', async (): Promise<void> => {
+      const { city, game, other, pantheon, player, state, world } =
+          await setUp(),
+        ours = new Warrior(city, player, city.tile(), game.rules),
+        theirs = new Warrior(null, other, world.get(1, 1), game.rules),
+        faith = state.store(player).value();
+
+      pantheon(WarDrumsBelief);
+      game.rules.process(Defeated, theirs, ours, null);
+
+      expect(state.store(player).value() - faith).to.equal(WAR_DRUMS_FAITH);
+
+      game.rules.process(Defeated, ours, theirs, null);
+
+      expect(state.store(player).value() - faith).to.equal(WAR_DRUMS_FAITH);
     });
   });
 });

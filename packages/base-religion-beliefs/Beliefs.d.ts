@@ -34,6 +34,8 @@ export declare class ConvertOfferingsBelief extends FounderBelief {}
 export declare class ScholarsExchangeBelief extends FounderBelief {}
 /** A Missionary appears in the holy city when the religion is founded. */
 export declare class FirstMissionBelief extends FounderBelief {}
+/** Unhappy citizens are content in each of the founder's cities, for the cities following the religion. */
+export declare class CommonRitesBelief extends FounderBelief {}
 /** Each city following the religion gathers more faith. */
 export declare class DevotionBelief extends FollowerBelief {
   static readonly aliases: string[];
@@ -104,3 +106,13 @@ export declare class DeepRootsBelief extends EnhancerBelief {}
 export declare class ShiningSeatBelief extends EnhancerBelief {}
 /** Other religions' Missionaries and Great Prophets press less hard on the cities following the religion. */
 export declare class WatchfulEldersBelief extends EnhancerBelief {}
+/** A Shrine makes an unhappy citizen content in a larger city following the religion. */
+export declare class QuietRoomsBelief extends FollowerBelief {}
+/** A Temple makes one more unhappy citizen content in a larger city following the religion. */
+export declare class GreatHallsBelief extends FollowerBelief {}
+/** A small city following the religion gathers more food. */
+export declare class HumbleHearthsBelief extends FollowerBelief {}
+/** Units defending a city following the religion are stronger. */
+export declare class GuardianVowsBelief extends EnhancerBelief {}
+/** The founder's units attacking a city following another religion are stronger. */
+export declare class ZealousRanksBelief extends EnhancerBelief {}
