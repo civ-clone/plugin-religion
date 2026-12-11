@@ -667,6 +667,9 @@ describe('religion rules', (): void => {
     });
 
     it('should give a holy city whose religion holds Pilgrimage 1 for each so many cities following it, and no other city', (): void => {
+      // The test needs a count of followers short of PILGRIMAGE_CITIES, the holy city counted.
+      expect(PILGRIMAGE_CITIES).to.be.at.least(2);
+
       const few = believing([Pilgrimage], PILGRIMAGE_CITIES - 2),
         many = believing([Pilgrimage], 2 * PILGRIMAGE_CITIES - 1),
         plain = believing([], 2 * PILGRIMAGE_CITIES - 1),

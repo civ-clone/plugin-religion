@@ -180,8 +180,13 @@ describe('ReligionState', (): void => {
         purchase = state.purchase(city)!,
         stranger = new Player(game.rules);
 
+      // With the faith: refused for not holding the city alone.
+      state.store(stranger).add(MISSIONARY_FAITH_COST);
+
       expect(state.buy(stranger, purchase)).to.equal(null);
       expect(state.store(player).value()).to.equal(MISSIONARY_FAITH_COST);
+      expect(state.store(stranger).value()).to.equal(MISSIONARY_FAITH_COST);
+      expect(state.purchase(city)).to.equal(purchase);
     });
 
     it('should refuse a city taken since, to its old player and its new, and spend nothing', (): void => {
@@ -482,11 +487,16 @@ describe('ReligionState', (): void => {
     });
 
     it('should refuse no belief while beliefs are left, a belief not offered, and another religion than offered', (): void => {
-      const { other, state } = founding();
+      const { game, other, state } = founding();
 
+      // Unfounded, but not the one offered, which is the first unfounded.
+      game.extension(religions).register(ThirdReligion);
+
+      expect(state.offerFor(other)).to.equal(OtherReligion);
       expect(state.found(other, OtherReligion, null)).to.equal(null);
       expect(state.found(other, OtherReligion, Sanctuary)).to.equal(null);
       expect(state.found(other, TestReligion, Devotion)).to.equal(null);
+      expect(state.found(other, ThirdReligion, Devotion)).to.equal(null);
       expect(state.founded().byFounder(other)).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
     });
@@ -524,12 +534,23 @@ describe('ReligionState', (): void => {
 
   describe('refusals for a player who can’t found', (): void => {
     it('should say a player holding no city has none, and offer them nothing', (): void => {
-      const { game, state } = setUp(0),
+      const { game, player, state } = setUp(0),
         homeless = new Player(game.rules);
 
+      game.players.register(player, homeless);
+      // Two more players holding a city, so the world has room for another religion.
+      [new Player(game.rules), new Player(game.rules)].forEach((another) => {
+        const [theirs, theirGrowth] = cityOf(another);
+
+        game.players.register(another);
+        game.cities.register(theirs);
+        game.cityGrowth.register(theirGrowth);
+      });
       game.extension(pantheonBeliefs).register(WanderingTeachers);
       game.extension(religions).register(TestReligion, OtherReligion);
       state.store(homeless).add(10_000);
+
+      expect(state.religionsLeft()).to.equal(1);
 
       expect(state.pantheonRefusal(homeless)).to.equal('no-city');
       expect(state.foundingRefusal(homeless)).to.equal('no-city');
@@ -548,17 +569,27 @@ describe('ReligionState', (): void => {
       game.players.register(player, barbarian);
       game.cities.register(city);
       game.cityGrowth.register(growth);
+      // Two more players holding a city, so the world has room for another religion.
+      [new Player(game.rules), new Player(game.rules)].forEach((another) => {
+        const [theirs, theirGrowth] = cityOf(another);
+
+        game.players.register(another);
+        game.cities.register(theirs);
+        game.cityGrowth.register(theirGrowth);
+      });
       game.extension(pantheonBeliefs).register(WanderingTeachers);
       game.extension(religions).register(TestReligion, OtherReligion);
       state.store(barbarian).add(10_000);
 
+      // Three players and the barbarians, who aren't counted: room for one more religion.
+      expect(state.religionsAllowed()).to.equal(maxReligions(3));
+      expect(state.religionsLeft()).to.equal(1);
       expect(state.pantheonRefusal(barbarian)).to.equal('barbarian');
       expect(state.foundingRefusal(barbarian)).to.equal('barbarian');
       expect(state.pantheonBeliefsFor(barbarian)).to.equal(null);
       expect(state.pantheonOffer(barbarian)).to.equal(null);
       expect(state.offerFor(barbarian)).to.equal(null);
       expect(state.offer(barbarian)).to.equal(null);
-      expect(state.religionsAllowed()).to.equal(maxReligions(1));
     });
 
     it('should say the world has all the religions it can have, with religions still unfounded', (): void => {
