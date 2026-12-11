@@ -11,8 +11,8 @@ const PlayerAction_1 = __importDefault(require("@civ-clone/core-player/PlayerAct
  *  religions and one of the offered beliefs, or `perform` where none are). What founding costs and does is the rules
  *  package's, handed in as `found`.
  *
- * Its value is the offer (`FoundingOffer`), whose id stays the same for as long as the religions, the cost and the
- *  beliefs do: the renderer's worker matches what a page sends to the player's actions by the id of each one's value,
+ * Its value is the offer's id (`OfferId`), sent to a client as `{ offer }`, which stays the same for as long as the religions, the cost and the
+ *  beliefs do (the offer itself is `offered()`, and stays in the game): the renderer's worker matches what a page sends to the player's actions by the id of each one's value,
  *  and a page keeps an action it was sent until one with another value replaces it. The religions, the cost and the
  *  beliefs are its keys too, for the page to show.
  */
@@ -52,9 +52,8 @@ class FoundReligion extends PlayerAction_1.default {
         return this._offer.picks();
     }
     /**
-     * The id of the offer (its value's), as a key of its own: a client sends it back to take this offer. The value goes
-     *  to a page only as a reference, which it can't follow to an offer made since it was last sent the whole player,
-     *  as one is each time another player founds, so the id goes as a plain key too.
+     * The id of the offer, as a key of its own, which its value (`OfferId`, sent as `{ offer }`) holds too: a client sends
+     *  it back to take this offer.
      */
     offer() {
         return this._offer.id();

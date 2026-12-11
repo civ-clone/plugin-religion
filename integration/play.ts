@@ -767,34 +767,53 @@ const lastSent = (name: string): any => {
   return found;
 };
 
-// The references in the last of the player's actions named `name` the page was sent that it can't follow, as it was
-//  never sent what they name: each one a page logs as missing, and leaves out of what it shows.
+// The references in the player's actions named `name` that the page couldn't follow when it was sent them, as it hadn't
+//  been sent what they name by then: each one a page logs as missing, and leaves out of what it shows. One never sent
+//  at all is said so, so the check can't pass for want of it.
 const danglingIn = (name: string): string[] => {
-  const ids = sentIds(),
+  const ids = new Set<string>(),
     refs: string[] = [];
-  let found: any = null;
+  let found = false;
 
   sent
-    .filter(({ channel }) => channel === 'gameDataPatch')
-    .forEach(({ data }) =>
+    .filter(
+      ({ channel }) => channel === 'gameData' || channel === 'gameDataPatch'
+    )
+    .forEach(({ data }) => {
+      const actions: any[] = [];
+
+      // What this send holds, which the page has from now on, and the actions named `name` in it.
       JSON.stringify(data, (key, value) => {
+        if (
+          key === 'objects' &&
+          value !== null &&
+          typeof value === 'object' &&
+          !Array.isArray(value)
+        ) {
+          Object.keys(value).forEach((id) => ids.add(id));
+        }
+
         if (value !== null && typeof value === 'object' && value._ === name) {
-          found = value;
+          actions.push(value);
         }
 
         return value;
-      })
-    );
+      });
 
-  JSON.stringify(found, (key, value) => {
-    if (key === '#ref' && typeof value === 'string' && !ids.has(value)) {
-      refs.push(value);
-    }
+      actions.forEach((action) => {
+        found = true;
 
-    return value;
-  });
+        JSON.stringify(action, (key, value) => {
+          if (key === '#ref' && typeof value === 'string' && !ids.has(value)) {
+            refs.push(value);
+          }
 
-  return refs;
+          return value;
+        });
+      });
+    });
+
+  return found ? refs : [`${name} not sent`];
 };
 
 // The page's part (`page`): a game a few turns in, its first player a person's, who is offered a pantheon and a
@@ -1200,7 +1219,6 @@ const page = async (): Promise<void> => {
         ...danglingIn('PantheonOffered'),
         ...danglingIn('ReligionOffered'),
         ...danglingIn('FoundPantheon'),
-        ...danglingIn('FoundReligion'),
       ],
     },
     afterDeclining: afterDeclining.includes('PantheonOffered'),

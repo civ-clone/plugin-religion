@@ -329,14 +329,12 @@ describe('ReligionEnhancementOffered', (): void => {
 describe('what a client is sent of each question', (): void => {
   // As the renderer's worker sends a player's actions: each action whole, and anything else the game holds as a
   //  reference, which a page can only follow to what it has been sent. The objects sent, the action among them.
-  const sent = (action: PlayerAction): string =>
-    JSON.stringify(
-      action.toPlainObject((object: unknown) =>
-        object instanceof PlayerAction || !(object instanceof DataObject)
-          ? object
-          : { '#ref': object.id() }
-      ).objects
-    );
+  const sent = (action: PlayerAction): Record<string, any> =>
+    action.toPlainObject((object: unknown) =>
+      object instanceof PlayerAction || !(object instanceof DataObject)
+        ? object
+        : { '#ref': object.id() }
+    ).objects[action.id()] as Record<string, any>;
 
   it('should hold no reference to the offer, nor to anything the offer holds', (): void => {
     const founded = new FoundedReligionRegistry(),
@@ -380,17 +378,17 @@ describe('what a client is sent of each question', (): void => {
       ];
 
     questions.forEach((question) => {
-      const plain = sent(question);
+      const plain = sent(question),
+        // Each key bar the player, which the page holds already.
+        { player, ...rest } = plain;
 
-      expect(plain).to.not.include('#ref');
-      expect(plain).to.include(question.offer());
+      expect(plain.value).to.eql({ offer: question.offer() });
+      expect(JSON.stringify(rest)).to.not.include('#ref');
       // And the question names its offer by its value's id, as a page's answer is found.
       expect(question.value().id()).to.equal(question.offer());
     });
 
     // The religion it would enhance, by its name.
-    expect(sent(questions[4]!)).to.include(
-      '"religionType":{"_":"FirstReligion"'
-    );
+    expect(sent(questions[4]!).religionType._).to.equal('FirstReligion');
   });
 });

@@ -25,8 +25,7 @@ declare global {
 type FoundPantheonOffer = PlayerAction & {
   beliefs?: { _: string }[];
   cost?: number;
-  // The id of the offer, which is sent back to take it: the value is a reference the page can't follow to an offer
-  //  made since it was last sent the whole player.
+  // The id of the offer, which is sent back to take it, as the value (`{ offer }`) holds it too.
   offer?: string;
 };
 

@@ -12,7 +12,8 @@ import Player from '@civ-clone/core-player/Player';
  *  (`decline`), which keeps the unit. What enhancing does, and what declining keeps, are the rules package's, handed in
  *  as `enhance` and `decline`.
  *
- * Its value is the offer, and `offer` its id, which a client sends back to answer it, as a `ReligionOffered`'s.
+ * Its value is the offer's id (`OfferId`), and `offer` that id too, which a client sends back to answer it, as a
+ *  `ReligionOffered`'s. The offer itself is `offered()`.
  */
 export class ReligionEnhancementOffered extends MandatoryPlayerAction<OfferId> {
   static readonly transient = ['_enhance', '_decline', '_offer'];

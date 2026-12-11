@@ -12,7 +12,8 @@ const OfferId_1 = __importDefault(require("./OfferId"));
  *  later. What founding costs and does, and what declining keeps, are the rules package's, handed in as `found` and
  *  `decline`.
  *
- * Its value is the offer, as a `FoundPantheon`'s is, and `offer` its id, which a client sends back to answer it.
+ * Its value is the offer's id (`OfferId`), as a `FoundPantheon`'s is, and `offer` that id too, which a client sends
+ *  back to answer it. The offer itself is `offered()`.
  */
 class PantheonOffered extends MandatoryPlayerAction_1.default {
     constructor(player, offer, found, decline) {

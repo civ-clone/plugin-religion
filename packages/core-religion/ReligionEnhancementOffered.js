@@ -12,7 +12,8 @@ const OfferId_1 = __importDefault(require("./OfferId"));
  *  (`decline`), which keeps the unit. What enhancing does, and what declining keeps, are the rules package's, handed in
  *  as `enhance` and `decline`.
  *
- * Its value is the offer, and `offer` its id, which a client sends back to answer it, as a `ReligionOffered`'s.
+ * Its value is the offer's id (`OfferId`), and `offer` that id too, which a client sends back to answer it, as a
+ *  `ReligionOffered`'s. The offer itself is `offered()`.
  */
 class ReligionEnhancementOffered extends MandatoryPlayerAction_1.default {
     constructor(player, offer, enhance, decline) {
