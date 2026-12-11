@@ -101,6 +101,11 @@ class ReligionState {
     majority(city) {
         return (0, followers_1.majority)(this.pressures().forCity(city), this.size(city), numbers_1.PRESSURE_PER_CITIZEN);
     }
+    /** How many of `city`'s citizens follow `religion`. */
+    followersOf(city, religion) {
+        var _a, _b;
+        return ((_b = (_a = (0, followers_1.followers)(this.pressures().forCity(city), this.size(city), numbers_1.PRESSURE_PER_CITIZEN).find((following) => following.religion === religion)) === null || _a === void 0 ? void 0 : _a.followers) !== null && _b !== void 0 ? _b : 0);
+    }
     /** `player`'s cities, without those destroyed, which the registry keeps. */
     cities(player) {
         return this._game.cities

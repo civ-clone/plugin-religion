@@ -125,7 +125,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.text.HolySite':
     'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':
-    'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city that doesn’t follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
+    'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city, yours or another player’s, where some citizens don’t yet follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
   'Civilopedia.text.Stonehenge':
     'A ring of standing stones, raised to the heavens. Its city gathers 5 more faith a turn.',
   'Civilopedia.text.GreatMosqueOfDjenne':
