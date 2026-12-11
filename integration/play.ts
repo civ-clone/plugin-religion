@@ -63,14 +63,16 @@ const counted = {
   // Of them, a Great Prophet's.
   prophetSpreads: 0,
   majorityChanges: 0,
-  // Cities won over by their neighbours' pressure, at the start of a turn: neither by founding nor by a Missionary.
+  // Cities won over to a religion other than by founding or a Missionary: at the start of a turn, by their neighbours'
+  //  pressure, or by growing or shrinking. Not a city left following none, nor a holy city back to its own.
   byNeighbours: 0,
   // Missionaries that spread more often than they can, or weren't used up by their last.
   overspent: 0,
-  // Holy cities that weren't their founder's.
-  foreignHolyCities: 0,
+  // Religions founded while the world had more than half its players holding a city (the barbarians not counted), and
+  //  one: counted here as each is founded, not from the add-on's own count.
+  overCap: 0,
   // Spreads a page couldn't ask for: the renderer's worker finds an order among the unit's actions towards the tile
-  //  the order is aimed at.
+  //  the order is aimed at, so one there must spread to the same city.
   unaskable: 0,
   // Spreads that didn't add exactly the Missionary's pressure for its own player's religion to the city it stood in.
   misspread: 0,
@@ -174,10 +176,23 @@ const count = async (): Promise<void> => {
     new Founded(
       'religion-integration:religion/founded/converted',
       new Effect((founded: any): void => {
-        const holyCity = founded.holyCity();
+        const holyCity = founded.holyCity(),
+          holding = defaultGame.players
+            .entries()
+            .filter(
+              (player) =>
+                typeNameOf(player.civilization().constructor as never) !==
+                  'Barbarian' &&
+                defaultGame.cities
+                  .getByPlayer(player)
+                  .some((city) => !city.destroyed())
+            ).length;
 
-        if (holyCity.player() !== founded.founder()) {
-          counted.foreignHolyCities++;
+        if (
+          registry('core-religion:founded').length >
+          Math.floor(holding / 2) + 1
+        ) {
+          counted.overCap++;
         }
 
         if (
@@ -216,7 +231,10 @@ const count = async (): Promise<void> => {
     if (
       !this.unit()
         .actions(this.to())
-        .some((action: unknown) => action instanceof SpreadReligion)
+        .some(
+          (action: unknown) =>
+            action instanceof SpreadReligion && action.city() === city
+        )
     ) {
       counted.unaskable++;
     }
@@ -603,10 +621,53 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       )
       .map((unit) => String(unit.id()))
       .sort(),
-    spreadsUsed: registry('religion:missionary-spreads').map((spreads) =>
-      spreads.used()
-    ),
+    spreadsUsed: registry('religion:missionary-spreads')
+      .map((spreads) => `${spreads.unit().id()} ${spreads.used()}`)
+      .sort(),
   }),
+  // The faith every city standing gathers a turn, by where it comes from (`religion:shrine`, `religion:following`...),
+  //  and what of it there is to gather it: Shrines, Temples and cities following a religion.
+  faithBySource = (): {
+    faith: { [source: string]: number };
+    shrines: number;
+    temples: number;
+    following: number;
+  } => {
+    const cities = defaultGame.cities
+        .entries()
+        .filter((city) => !city.destroyed()),
+      standing = (name: string): number =>
+        defaultGame.cityImprovements
+          .entries()
+          .filter(
+            (improvement) =>
+              typeNameOf(improvement.constructor as never) === name &&
+              !improvement.destroyed() &&
+              !improvement.city().destroyed()
+          ).length,
+      state = stateOf(defaultGame)!,
+      faith: { [source: string]: number } = {};
+
+    cities.forEach((city) =>
+      city
+        .yields()
+        .filter(
+          (cityYield) => typeNameOf(cityYield.constructor as never) === 'Faith'
+        )
+        .forEach((cityYield) =>
+          cityYield.values().forEach(([value, source]) => {
+            faith[source] = (faith[source] ?? 0) + value;
+          })
+        )
+    );
+
+    return {
+      faith,
+      shrines: standing('Shrine'),
+      temples: standing('Temple'),
+      following: cities.filter((city) => state.majority(city) !== null).length,
+    };
+  },
   // Each city's religion, by the add-on's own reckoning, once it's in the game.
   majorities = async (): Promise<{ [city: string]: string | null }> => {
     const { majority } = await import('@civ-clone/core-religion/followers'),
@@ -825,7 +886,18 @@ const page = async (): Promise<void> => {
     asked = mandatory(),
     pantheonQuestion = lastSent('PantheonOffered'),
     religionQuestion = lastSent('ReligionOffered'),
-    standingBefore = lastSent('FoundPantheon') !== null;
+    standingBefore = lastSent('FoundPantheon') !== null,
+    // The id each question was sent with, from its own key: the page sends it back as it is, whatever its value, a
+    //  reference the page may not be able to follow, gives (`offerId`). It's the offer standing now.
+    offerKeys = [
+      [pantheonQuestion, state.pantheonOffer(person)],
+      [religionQuestion, state.offer(person)],
+    ].map(
+      ([question, offer]) =>
+        typeof question?.offer === 'string' &&
+        offer !== null &&
+        question.offer === String(offer.id())
+    );
 
   // Not now, for the pantheon: it's answered, and stands as an offer beside End Turn, which founds it.
   await act({
@@ -850,11 +922,43 @@ const page = async (): Promise<void> => {
     chosen: 'NoSuchBelief',
   });
 
-  const refusedNotice = sent.some(
-    ({ channel, data }) =>
-      channel === 'gameNotification' &&
-      JSON.stringify(data).includes('Religion.not-founded.religion')
-  );
+  // The notice, and the words the page shows for it: its key's title and body in the `notification` namespace.
+  const { default: i18next } = await import('i18next');
+
+  if (!i18next.isInitialized) {
+    await i18next.init({ lng: 'en', resources: {} });
+  }
+
+  await import('@civ-clone/ui-religion/translations/en');
+
+  // The keys of the notices sent, wherever in the data they are.
+  const noticeKeys: string[] = [];
+
+  sent
+    .filter(({ channel }) => channel === 'gameNotification')
+    .forEach(({ data }) =>
+      JSON.stringify(data, (key, value) => {
+        if (
+          key === 'key' &&
+          typeof value === 'string' &&
+          value.startsWith('Religion.')
+        ) {
+          noticeKeys.push(value);
+        }
+
+        return value;
+      })
+    );
+
+  const refusedNotice =
+    noticeKeys.includes('Religion.not-founded.religion') &&
+    noticeKeys.every((key) =>
+      ['title', 'body'].every(
+        (part) =>
+          typeof i18next.getResource('en', 'notification', `${key}.${part}`) ===
+          'string'
+      )
+    );
 
   // The religion, from the question itself.
   await act({
@@ -914,6 +1018,7 @@ const page = async (): Promise<void> => {
       ['PantheonOffered', 'ReligionOffered'].includes(name)
     ),
     refusedNotice,
+    offerKeys,
     workerErrors: workerErrors(),
   });
 };
@@ -992,7 +1097,8 @@ const page = async (): Promise<void> => {
     //  each that the set's huts give anything offers faith, and whether performing it adds its amount to the store.
     //  After the save is written, as it changes the game.
     const religionAtSave = religion(),
-      countedAtSave = { ...counted };
+      countedAtSave = { ...counted },
+      faithAtSave = scenario === 'ticked' ? faithBySource() : null;
 
     probingHuts = true;
 
@@ -1052,6 +1158,7 @@ const page = async (): Promise<void> => {
       majorities: scenario === 'ticked' ? await majorities() : {},
       counted: countedAtSave,
       hutProbe,
+      faithBySource: faithAtSave,
       // Each Great Prophet's birth turn and how often it spread.
       // Each Great Prophet's birth turn, how often it spread, and, if it lives, how many cities on its land it could
       //  still spread to.

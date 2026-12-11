@@ -234,22 +234,36 @@ const checks = [
       religion.pantheons.length > 0,
     true,
   ],
+  // Where there's one standing at the save, it gathers faith: each source's own, counted from each city's yields.
   [
-    'computer players found religions, each one, each a different religion, in a city of their own',
+    'Shrines, Temples and cities following a religion gather faith, where any stand at the save',
+    ['shrines', 'temples', 'following'].map((what) => {
+      const { faith, ...standing } = ticked.faithBySource,
+        source = {
+          shrines: 'religion:shrine',
+          temples: 'religion:temple',
+          following: 'religion:following',
+        }[what];
+
+      return standing[what] === 0 || (faith[source] ?? 0) > 0;
+    }),
+    [true, true, true],
+  ],
+  [
+    // Its holy city is its founder's oldest city, as `found` has it (the unit tests).
+    'computer players found religions, each one, each a different religion',
     [
-      ticked.counted.foreignHolyCities,
       religion.founded.length > 0,
       new Set(founders).size === founders.length,
       new Set(religion.founded.map(({ religion }) => religion)).size ===
         religion.founded.length,
     ],
-    [0, true, true, true],
+    [true, true, true],
   ],
   [
-    'no more religions than half the players and one',
-    // Counted as each was founded, so by the seats, unless a player had fallen by then.
-    religion.founded.length <= Math.floor(ticked.seats / 2) + 1,
-    true,
+    'no more religions than half the players holding a city and one, as each is founded',
+    ticked.counted.overCap,
+    0,
   ],
   // Not that it keeps it: a holy city can be won over later, as in Civilization V.
   [
@@ -354,8 +368,12 @@ const checks = [
     [[], [], ...otherSets.map(() => [])],
   ],
   [
-    "no Missionary or Great Prophet fails to act or uses up a computer player's turn",
-    [...ticked.aiFailures, ...loaded.aiFailures].filter(
+    "no Missionary or Great Prophet fails to act or uses up a computer player's turn, in any set",
+    [
+      ...ticked.aiFailures,
+      ...loaded.aiFailures,
+      ...otherSets.flatMap(([, report]) => report.aiFailures),
+    ].filter(
       (failure) =>
         failure.endsWith(' Missionary') || failure.endsWith(' GreatProphet')
     ),
@@ -368,8 +386,13 @@ const checks = [
     unsaved(religion),
   ],
   [
-    // A player born later (in a civil war, or a barbarian) has a store of their own.
-    'and plays on for five turns: the same religions, one store a player, and each change of religion told from what the city followed',
+    // A player born later (in a civil war, or a barbarian) has a store of their own. Whether a city changes religion in
+    //  the five turns is luck: the label says how many did, so a pass with none says so.
+    `and plays on for five turns: the same religions, one store a player, and each change of religion told from what the city followed (${
+      loaded.changedAfterLoad === 0
+        ? 'no change, so not exercised'
+        : `${loaded.changedAfterLoad} changes`
+    })`,
     [
       loaded.playedOn,
       loaded.later.founded.slice(0, religion.founded.length),
@@ -451,13 +474,25 @@ const checks = [
     },
   ],
   [
-    'a founding the offer does not hold is refused, and the person told so',
+    'a founding the offer does not hold is refused, and the person told so, in words the page has',
     asPerson.refusedNotice,
     true,
   ],
   [
-    'a save made with it is refused without it',
-    typeof missing.failure === 'string',
+    "each question is sent with its offer's id under its own key, the offer standing now, which the page sends back",
+    asPerson.offerKeys,
+    [true, true],
+  ],
+  [
+    // Refused for the add-on it names, not for any other reason.
+    'a save made with it is refused without it, naming it',
+    // As the renderer refuses it ("There is no "religion" add-on here"), or the engine ("Save needs plugins that are not
+    //  loaded: @civ-clone/religion"); the message itself where it's anything else.
+    typeof missing.failure === 'string' &&
+    (/"religion" add-on/.test(missing.failure) ||
+      /not loaded: .*@civ-clone\/religion\b/.test(missing.failure))
+      ? true
+      : missing.failure,
     true,
   ],
   [
@@ -492,7 +527,7 @@ process.stdout.write(
     ...religion.pantheons.map(({ turn }) => turn)
   )}; ${ticked.counted.spreads} spreads; ${
     ticked.counted.byNeighbours
-  } won by neighbours; ${ticked.counted.hutFaith} of ${
+  } won over by neighbours or growth; ${ticked.counted.hutFaith} of ${
     ticked.counted.hutsOffering
   } huts gave faith; ${
     Object.values(ticked.majorities).filter((name) => name !== null).length
