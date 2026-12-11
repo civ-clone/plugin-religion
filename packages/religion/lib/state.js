@@ -40,6 +40,7 @@ exports.ReligionState = exports.stateOf = void 0;
 const isBarbarian_1 = __importDefault(require("@civ-clone/base-civilization-barbarian/isBarbarian"));
 const numbers_1 = require("../numbers");
 const Pantheon_1 = __importStar(require("@civ-clone/core-religion/Pantheon"));
+const Belief_1 = require("@civ-clone/core-religion/Belief");
 const PantheonOffer_1 = __importDefault(require("@civ-clone/core-religion/PantheonOffer"));
 const Beliefs_1 = require("@civ-clone/base-pantheon-beliefs/Beliefs");
 const BeliefRegistry_1 = require("@civ-clone/core-religion/BeliefRegistry");
@@ -379,14 +380,15 @@ class ReligionState {
         return (_a = this.religionsFor(player)[0]) !== null && _a !== void 0 ? _a : null;
     }
     /**
-     * Founds `religion` for `player` with `belief`, if they still can and it's one they may choose (`religionsFor`): spends
-     *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `belief` must
-     *  be one of them; where none are, none.
+     * Founds `religion` for `player` with `beliefs`, if they still can and it's one they may choose (`religionsFor`): spends
+     *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `beliefs` must
+     *  be one of each kind left of them (`foundingPicks`); where none are, none. A single belief, or null, is a list of
+     *  it, or of none.
      */
-    found(player, religion, belief) {
-        const left = this.religionBeliefsLeft();
+    found(player, religion, beliefs) {
+        const left = this.religionBeliefsLeft(), chosen = beliefs === null ? [] : Array.isArray(beliefs) ? beliefs : [beliefs];
         if (!this.religionsFor(player).includes(religion) ||
-            (belief === null ? left.length > 0 : !left.includes(belief))) {
+            !(0, Belief_1.fillsPicks)((0, Belief_1.foundingPicks)(left), left, chosen)) {
             return null;
         }
         const [holyCity] = this.cities(player), founded = this.founded();
@@ -395,10 +397,8 @@ class ReligionState {
         }
         const foundedReligion = new FoundedReligion_1.default(religion, player, holyCity, this._turn(), founded);
         founded.register(foundedReligion);
-        if (belief !== null) {
-            const held = this.heldBeliefs();
-            held.register(new HeldBelief_1.default(foundedReligion, belief, held));
-        }
+        const held = this.heldBeliefs();
+        chosen.forEach((belief) => held.register(new HeldBelief_1.default(foundedReligion, belief, held)));
         this._offers.delete(player);
         // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there
         //  together, by FOUNDING_PRESSURE more, so most of its citizens follow it.

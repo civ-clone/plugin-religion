@@ -19,7 +19,11 @@ import Pantheon, {
   PantheonRegistry,
   pantheons,
 } from '@civ-clone/core-religion/Pantheon';
-import { BeliefType } from '@civ-clone/core-religion/Belief';
+import {
+  BeliefType,
+  fillsPicks,
+  foundingPicks,
+} from '@civ-clone/core-religion/Belief';
 import PantheonOffer from '@civ-clone/core-religion/PantheonOffer';
 import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import {
@@ -521,20 +525,23 @@ export class ReligionState {
   }
 
   /**
-   * Founds `religion` for `player` with `belief`, if they still can and it's one they may choose (`religionsFor`): spends
-   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `belief` must
-   *  be one of them; where none are, none.
+   * Founds `religion` for `player` with `beliefs`, if they still can and it's one they may choose (`religionsFor`): spends
+   *  the faith, and converts their oldest city standing, its holy city. Where religion beliefs are left, `beliefs` must
+   *  be one of each kind left of them (`foundingPicks`); where none are, none. A single belief, or null, is a list of
+   *  it, or of none.
    */
   found(
     player: Player,
     religion: ReligionType,
-    belief: BeliefType | null
+    beliefs: BeliefType | BeliefType[] | null
   ): FoundedReligion | null {
-    const left = this.religionBeliefsLeft();
+    const left = this.religionBeliefsLeft(),
+      chosen =
+        beliefs === null ? [] : Array.isArray(beliefs) ? beliefs : [beliefs];
 
     if (
       !this.religionsFor(player).includes(religion) ||
-      (belief === null ? left.length > 0 : !left.includes(belief))
+      !fillsPicks(foundingPicks(left), left, chosen)
     ) {
       return null;
     }
@@ -556,11 +563,11 @@ export class ReligionState {
 
     founded.register(foundedReligion);
 
-    if (belief !== null) {
-      const held = this.heldBeliefs();
+    const held = this.heldBeliefs();
 
-      held.register(new HeldBelief(foundedReligion, belief, held));
-    }
+    chosen.forEach((belief) =>
+      held.register(new HeldBelief(foundedReligion, belief, held))
+    );
 
     this._offers.delete(player);
     // As in Civilization V, the holy city converts: its new religion outweighs no religion and every other there

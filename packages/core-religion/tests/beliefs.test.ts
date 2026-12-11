@@ -1,5 +1,15 @@
 import Pantheon, { PantheonRegistry } from '../Pantheon';
-import Belief, { BeliefType } from '../Belief';
+import Belief, {
+  BeliefType,
+  EnhancerBelief,
+  FollowerBelief,
+  FounderBelief,
+  kindOf,
+} from '../Belief';
+import Enhancement, { EnhancementRegistry } from '../Enhancement';
+import EnhancementOffer from '../EnhancementOffer';
+import ReligionEnhancementOffered from '../ReligionEnhancementOffered';
+import Unit from '@civ-clone/core-unit/Unit';
 import FoundReligion from '../FoundReligion';
 import FoundedReligion, { FoundedReligionRegistry } from '../FoundedReligion';
 import FoundingOffer from '../FoundingOffer';
@@ -12,6 +22,12 @@ import { expect } from 'chai';
 
 class First extends Belief {}
 class Second extends Belief {}
+class Founder extends FounderBelief {}
+class OtherFounder extends FounderBelief {}
+class Follower extends FollowerBelief {}
+class OtherFollower extends FollowerBelief {}
+class ThirdFollower extends FollowerBelief {}
+class Enhancer extends EnhancerBelief {}
 class FirstReligion extends Religion {}
 class SecondReligion extends Religion {}
 class ThirdReligion extends Religion {}
@@ -84,12 +100,12 @@ describe('HeldBelief', (): void => {
 
 describe('FoundReligion', (): void => {
   it('should found only with an offered belief, and with one where any are offered', (): void => {
-    const found: (BeliefType | null)[] = [],
+    const found: BeliefType[][] = [],
       action = new FoundReligion(
         one,
         new FoundingOffer(FirstReligion, 200, [First]),
-        (player, religion, belief) => {
-          found.push(belief);
+        (player, religion, beliefs) => {
+          found.push(beliefs);
 
           return true;
         }
@@ -98,7 +114,7 @@ describe('FoundReligion', (): void => {
     expect(action.choose(Second)).to.equal(false);
     expect(action.choose(null)).to.equal(false);
     expect(action.choose(First)).to.equal(true);
-    expect(found).to.eql([First]);
+    expect(found).to.eql([[First]]);
   });
 
   it('should found the religion chosen, only one offered, and the first where none is named', (): void => {
@@ -126,12 +142,12 @@ describe('FoundReligion', (): void => {
   });
 
   it('should found with no belief where none is offered', (): void => {
-    const found: (BeliefType | null)[] = [],
+    const found: BeliefType[][] = [],
       action = new FoundReligion(
         one,
         new FoundingOffer(FirstReligion, 200),
-        (player, religion, belief) => {
-          found.push(belief);
+        (player, religion, beliefs) => {
+          found.push(beliefs);
 
           return true;
         }
@@ -139,6 +155,168 @@ describe('FoundReligion', (): void => {
 
     expect(action.choose(First)).to.equal(false);
     action.perform();
-    expect(found).to.eql([null]);
+    expect(found).to.eql([[]]);
+  });
+});
+
+describe('belief kinds', (): void => {
+  it('should know each belief’s kind, and none for a belief of none', (): void => {
+    expect(kindOf(Founder)).to.equal('founder');
+    expect(kindOf(Follower)).to.equal('follower');
+    expect(kindOf(Enhancer)).to.equal('enhancer');
+    expect(kindOf(First)).to.equal(null);
+  });
+});
+
+describe('FoundingOffer, by kind', (): void => {
+  const offer = new FoundingOffer(FirstReligion, 200, [
+    Follower,
+    Founder,
+    OtherFounder,
+    OtherFollower,
+  ]);
+
+  it('should offer one of each kind it holds, founder first', (): void => {
+    expect(offer.picks()).to.eql(['founder', 'follower']);
+    expect(offer.founderBeliefs()).to.eql([Founder, OtherFounder]);
+    expect(offer.followerBeliefs()).to.eql([Follower, OtherFollower]);
+  });
+
+  it('should accept only one belief of each kind, each offered', (): void => {
+    expect(offer.accepts([Founder, Follower])).to.equal(true);
+    expect(offer.accepts([Follower, OtherFounder])).to.equal(true);
+    expect(offer.accepts([Founder])).to.equal(false);
+    expect(offer.accepts([Founder, OtherFounder])).to.equal(false);
+    expect(offer.accepts([Founder, Follower, OtherFollower])).to.equal(false);
+    expect(offer.accepts([Founder, Follower, Follower])).to.equal(false);
+    expect(offer.accepts([Founder, ThirdFollower])).to.equal(false);
+  });
+
+  it('should ask for no enhancer, which comes with enhancing, nor a belief of no kind beside kinds', (): void => {
+    const mixed = new FoundingOffer(FirstReligion, 200, [
+      Founder,
+      Follower,
+      Enhancer,
+      First,
+    ]);
+
+    expect(mixed.picks()).to.eql(['founder', 'follower']);
+    expect(mixed.accepts([Founder, Follower])).to.equal(true);
+    expect(mixed.accepts([Founder, Follower, Enhancer])).to.equal(false);
+    expect(new FoundingOffer(FirstReligion, 200, [First]).picks()).to.eql([
+      null,
+    ]);
+  });
+
+  it('should ask for none of a kind it has none of left', (): void => {
+    const founderOnly = new FoundingOffer(FirstReligion, 200, [Founder]);
+
+    expect(founderOnly.picks()).to.eql(['founder']);
+    expect(founderOnly.accepts([Founder])).to.equal(true);
+  });
+
+  it('should found with a belief of each kind, through the action', (): void => {
+    const found: BeliefType[][] = [],
+      action = new FoundReligion(one, offer, (player, religion, beliefs) => {
+        found.push(beliefs);
+
+        return true;
+      });
+
+    expect(action.choose(Founder)).to.equal(false);
+    expect(action.choose([Founder, Follower])).to.equal(true);
+    expect(found).to.eql([[Founder, Follower]]);
+    expect(action.picks()).to.eql(['founder', 'follower']);
+  });
+});
+
+describe('Enhancement', (): void => {
+  it('should say which religions are enhanced', (): void => {
+    const founded = new FoundedReligionRegistry(),
+      first = new FoundedReligion(FirstReligion, one, {} as City, 1, founded),
+      second = new FoundedReligion(
+        SecondReligion,
+        another,
+        {} as City,
+        1,
+        founded
+      ),
+      registry = new EnhancementRegistry(),
+      enhancement = new Enhancement(first, 5, registry);
+
+    registry.register(enhancement);
+
+    expect(registry.byReligion(first)).to.equal(enhancement);
+    expect(registry.isEnhanced(first)).to.equal(true);
+    expect(registry.isEnhanced(second)).to.equal(false);
+    expect(registry.isEnhanced(null)).to.equal(false);
+  });
+});
+
+describe('ReligionEnhancementOffered', (): void => {
+  const founded = new FoundedReligionRegistry(),
+    religion = new FoundedReligion(FirstReligion, one, {} as City, 1, founded),
+    unit = {} as Unit;
+
+  it('should enhance with what fills its picks, and decline', (): void => {
+    const enhanced: BeliefType[][] = [],
+      declined: Player[] = [],
+      offer = new EnhancementOffer(
+        religion,
+        unit,
+        [Follower, OtherFollower, Enhancer],
+        ['follower', 'enhancer']
+      ),
+      question = new ReligionEnhancementOffered(
+        one,
+        offer,
+        (player, given, beliefs) => {
+          expect(given).to.equal(offer);
+          enhanced.push(beliefs);
+
+          return true;
+        },
+        (player) => declined.push(player)
+      );
+
+    expect(question.followerBeliefs()).to.eql([Follower, OtherFollower]);
+    expect(question.enhancerBeliefs()).to.eql([Enhancer]);
+    expect(question.founderBeliefs()).to.eql([]);
+    expect(question.choose([Follower])).to.equal(false);
+    expect(question.choose([Follower, OtherFollower])).to.equal(false);
+    expect(question.choose([Enhancer, OtherFollower])).to.equal(true);
+    expect(enhanced).to.eql([[Enhancer, OtherFollower]]);
+    expect(offer.named('Enhancer')).to.equal(Enhancer);
+    expect(offer.unit()).to.equal(unit);
+
+    question.decline();
+
+    expect(declined).to.eql([one]);
+  });
+
+  it('should take two of a kind picked twice, and as many as are left of one short', (): void => {
+    const twice = new EnhancementOffer(
+        religion,
+        unit,
+        [Founder, Follower, OtherFollower, Enhancer],
+        ['founder', 'follower', 'follower', 'enhancer']
+      ),
+      short = new EnhancementOffer(
+        religion,
+        unit,
+        [Follower],
+        ['follower', 'follower', 'enhancer']
+      );
+
+    expect(
+      twice.accepts([Founder, Follower, OtherFollower, Enhancer])
+    ).to.equal(true);
+    expect(twice.accepts([Founder, Follower, Enhancer])).to.equal(false);
+    expect(short.accepts([Follower])).to.equal(true);
+    expect(short.accepts([])).to.equal(false);
+    // Nothing left to choose: nothing fills it, so a unit isn't used up for nothing.
+    expect(
+      new EnhancementOffer(religion, unit, [], ['enhancer']).accepts([])
+    ).to.equal(false);
   });
 });
