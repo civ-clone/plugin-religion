@@ -7,13 +7,13 @@ import {
 } from '@civ-clone/ui-hud/components/PlayerDetails';
 import FoundPantheonAction, { beliefName } from './FoundPantheonAction';
 import FoundReligionAction from './FoundReligionAction';
-import ReligionMarks from './ReligionMarks';
 import ReligionReport from './ReligionReport';
 import { registerReport } from '@civ-clone/ui-reports/components/reports';
 import { improvementLooks } from '@civ-clone/ui-map/lib/improvementLooks';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
-import { mapLayers } from '@civ-clone/ui-map/lib/mapLayers';
+import { cityPlateBadges } from '@civ-clone/ui-map/lib/cityPlateBadges';
 import cityReligionSection from './CityReligion';
+import religionBadge from './religionBadge';
 import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
 import faith from './art/faith.png';
@@ -94,7 +94,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  * Religion's page part, started in a game that has it:
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
  *    their cities make a turn;
- *  - each city that follows a religion has a mark on the 2D map, in the religion's colour;
+ *  - each city that follows a religion has a badge on its plate on the map, in the religion's colour with its initial,
+ *    ringed in white for that religion's holy city, on the 2D map and the 3D one;
  *  - the city screen has a Religion section, saying what the city follows, or that it follows none, and how many of its
  *    citizens follow each;
  *  - the Game menu's reports have a Religion report: the player's faith, pantheon and religion and what each belief
@@ -122,11 +123,7 @@ export default (scope: GameScope): void => {
     drawn: { version: FAITH_DRAWING_VERSION, draw: drawFaith },
   });
   scope.register(citySections, 'religion', cityReligionSection);
-  scope.register(mapLayers, 'religion', {
-    above: 'cities',
-    layer: ReligionMarks,
-    order: 1,
-  });
+  scope.register(cityPlateBadges, 'religion', religionBadge);
   scope.register(playerStats, 'faith', {
     order: 46,
     pill: faithPill,
