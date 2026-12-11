@@ -486,8 +486,13 @@ const checks = [
   [
     // Refused for the add-on it names, not for any other reason.
     'a save made with it is refused without it, naming it',
+    // As the renderer refuses it ("There is no "religion" add-on here"), or the engine ("Save needs plugins that are not
+    //  loaded: @civ-clone/religion"); the message itself where it's anything else.
     typeof missing.failure === 'string' &&
-      /@civ-clone\/religion\b/.test(missing.failure),
+    (/"religion" add-on/.test(missing.failure) ||
+      /not loaded: .*@civ-clone\/religion\b/.test(missing.failure))
+      ? true
+      : missing.failure,
     true,
   ],
   [
