@@ -15,7 +15,7 @@ import {
   MISSIONARY_COST,
   NEIGHBOUR_DISTANCE,
   NEIGHBOUR_PRESSURE,
-  PILGRIMAGE_CITIES,
+  PILGRIM_ROADS_CITIES,
   PRESSURE_FADE,
   PRESSURE_PER_CITIZEN,
   SACRED_FLAME_PERCENT,
@@ -61,16 +61,16 @@ import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
 import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import {
-  Devotion,
-  Fervour,
-  Pilgrimage,
-  Sanctuary,
+  DevotionBelief,
+  FervourBelief,
+  PilgrimRoadsBelief,
+  SanctuaryBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import Game from '@civ-clone/core-game/Game';
 import {
-  HearthSpirits,
-  SacredFlame,
-  SteadfastHearts,
+  HearthSpiritsBelief,
+  SacredFlameBelief,
+  SteadfastHeartsBelief,
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import IgnoresZoneOfControl from '@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl';
 import GreatProphet from './GreatProphet';
@@ -119,20 +119,21 @@ export const register = (game: Game): void => {
     },
     // What `source`, following `religion`, presses on `city` a turn: harder from a holy city, and as the pantheons of
     //  each side's players and the beliefs of each side's religions have it.
-    // The religion `city` is the holy city of, if that religion holds Pilgrimage.
-    holyPilgrimage = (city: City): FoundedReligion | null =>
+    // The religion `city` is the holy city of, if that religion holds Pilgrim Roads.
+    holyPilgrimRoads = (city: City): FoundedReligion | null =>
       state
         .founded()
         .entries()
         .find(
           (founded) =>
-            founded.holyCity() === city && state.holds(founded, Pilgrimage)
+            founded.holyCity() === city &&
+            state.holds(founded, PilgrimRoadsBelief)
         ) ?? null,
     //  `follows` is what `city` followed at the start of the turn.
-    // What Pilgrimage gives `city`: for its holy city, 1 for each PILGRIMAGE_CITIES cities following its religion, as
+    // What Pilgrim Roads gives `city`: for its holy city, 1 for each PILGRIM_ROADS_CITIES cities following its religion, as
     //  last recorded; for any other, none.
-    pilgrimageFaith = (city: City): number => {
-      const religion = holyPilgrimage(city);
+    pilgrimRoadsFaith = (city: City): number => {
+      const religion = holyPilgrimRoads(city);
 
       return religion === null
         ? 0
@@ -144,7 +145,7 @@ export const register = (game: Game): void => {
                 (majority) =>
                   majority.religion() === religion &&
                   !majority.city().destroyed()
-              ).length / PILGRIMAGE_CITIES
+              ).length / PILGRIM_ROADS_CITIES
           );
     },
     pressureOn = (
@@ -156,15 +157,17 @@ export const register = (game: Game): void => {
       Math.round(
         NEIGHBOUR_PRESSURE *
           (religion.holyCity() === source ? HOLY_CITY_MULTIPLIER : 1) *
-          (state.belief(source.player()) === SacredFlame
+          (state.belief(source.player()) === SacredFlameBelief
             ? 1 + SACRED_FLAME_PERCENT / 100
             : 1) *
-          (state.belief(city.player()) === SteadfastHearts &&
+          (state.belief(city.player()) === SteadfastHeartsBelief &&
           religion.founder() !== city.player()
             ? 1 - STEADFAST_HEARTS_PERCENT / 100
             : 1) *
-          (state.holds(religion, Fervour) ? 1 + FERVOUR_PERCENT / 100 : 1) *
-          (follows !== religion && state.holds(follows, Sanctuary)
+          (state.holds(religion, FervourBelief)
+            ? 1 + FERVOUR_PERCENT / 100
+            : 1) *
+          (follows !== religion && state.holds(follows, SanctuaryBelief)
             ? 1 - SANCTUARY_PERCENT / 100
             : 1)
       ),
@@ -273,18 +276,18 @@ export const register = (game: Game): void => {
     new CityYield(
       'religion:city/yield/devotion',
       new Criterion((city: City): boolean =>
-        state.holds(state.majority(city), Devotion)
+        state.holds(state.majority(city), DevotionBelief)
       ),
       new Effect((): Yield => new Faith(DEVOTION_FAITH, 'religion:devotion'))
     ),
 
-    // Pilgrimage: a holy city whose religion holds it gathers more for the cities following it, wherever they are.
+    // Pilgrim Roads: a holy city whose religion holds it gathers more for the cities following it, wherever they are.
     new CityYield(
-      'religion:city/yield/pilgrimage',
-      new Criterion((city: City): boolean => pilgrimageFaith(city) > 0),
+      'religion:city/yield/pilgrim-roads',
+      new Criterion((city: City): boolean => pilgrimRoadsFaith(city) > 0),
       new Effect(
         (city: City): Yield =>
-          new Faith(pilgrimageFaith(city), 'religion:pilgrimage')
+          new Faith(pilgrimRoadsFaith(city), 'religion:pilgrim-roads')
       )
     ),
 
@@ -292,7 +295,8 @@ export const register = (game: Game): void => {
     new CityYield(
       'religion:city/yield/hearth-spirits',
       new Criterion(
-        (city: City): boolean => state.belief(city.player()) === HearthSpirits
+        (city: City): boolean =>
+          state.belief(city.player()) === HearthSpiritsBelief
       ),
       new Effect(
         (): Yield => new Faith(HEARTH_SPIRITS_FAITH, 'religion:hearth-spirits')

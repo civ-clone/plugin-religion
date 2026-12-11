@@ -9,7 +9,7 @@ import {
   MISSIONARY_PRESSURE,
   NEIGHBOUR_PRESSURE,
   PRESSURE_FADE,
-  PILGRIMAGE_CITIES,
+  PILGRIM_ROADS_CITIES,
   PRESSURE_PER_CITIZEN,
   SANCTUARY_PERCENT,
   SHRINE_FAITH,
@@ -33,7 +33,7 @@ import Shrine from '../Shrine';
 import Temple from '@civ-clone/base-city-improvement-temple/Temple';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
-import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import AnswerFoundingQuestion from '../Strategies/AnswerFoundingQuestion';
 import FoundPantheon from '@civ-clone/core-religion/FoundPantheon';
 import FoundReligion from '@civ-clone/core-religion/FoundReligion';
@@ -46,10 +46,10 @@ import {
 } from '@civ-clone/core-religion/BeliefRegistry';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 import {
-  Devotion,
-  Fervour,
-  Pilgrimage,
-  Sanctuary,
+  DevotionBelief,
+  FervourBelief,
+  PilgrimRoadsBelief,
+  SanctuaryBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import HeldBelief, { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { FIRST_FOUNDING_COST, FIRST_PANTHEON_COST } from '../numbers';
@@ -574,12 +574,12 @@ describe('religion rules', (): void => {
       expect(state.majority(holy)).to.equal(founded);
     });
 
-    it('should press harder for a religion holding Fervour', (): void => {
+    it('should press harder for a religion holding FervourBelief', (): void => {
       const plain = pressing(3, [1]),
         fervent = pressing(3, [1]),
         held = fervent.game.extension(heldBeliefs);
 
-      held.register(new HeldBelief(fervent.founded, Fervour, held));
+      held.register(new HeldBelief(fervent.founded, FervourBelief, held));
       plain.turns(1);
       fervent.turns(1);
 
@@ -595,7 +595,7 @@ describe('religion rules', (): void => {
       );
     });
 
-    it('should press less on a city following another religion that holds Sanctuary, and not when it doesn’t', (): void => {
+    it('should press less on a city following another religion that holds SanctuaryBelief, and not when it doesn’t', (): void => {
       const pressed = (sanctuary: boolean): number => {
         const {
             game,
@@ -616,7 +616,7 @@ describe('religion rules', (): void => {
         game.extension(foundedReligions).register(rival);
 
         if (sanctuary) {
-          held.register(new HeldBelief(rival, Sanctuary, held));
+          held.register(new HeldBelief(rival, SanctuaryBelief, held));
         }
 
         // The city beside the holy city follows the rival religion, by far.
@@ -644,7 +644,10 @@ describe('religion rules', (): void => {
   describe('the religions’ beliefs’ faith', (): void => {
     // A player's holy city, following the religion they founded holding `beliefs`, and `followers` more cities of
     //  theirs following it, with one following none.
-    const believing = (beliefs: (typeof Devotion)[], followers: number) => {
+    const believing = (
+      beliefs: (typeof DevotionBelief)[],
+      followers: number
+    ) => {
       const context = setUp(),
         { add, game, player, state } = context,
         holy = cityOf(player),
@@ -673,8 +676,8 @@ describe('religion rules', (): void => {
       return { ...context, following, founded, holy, none };
     };
 
-    it('should give each city following a religion holding Devotion more, and none other', (): void => {
-      const devout = believing([Devotion], 1),
+    it('should give each city following a religion holding DevotionBelief more, and none other', (): void => {
+      const devout = believing([DevotionBelief], 1),
         devotion = devout.rule(CityYield, 'religion:city/yield/devotion'),
         plain = believing([], 1);
 
@@ -692,17 +695,17 @@ describe('religion rules', (): void => {
       ).to.equal(false);
     });
 
-    it('should give a holy city whose religion holds Pilgrimage 1 for each so many cities following it, and no other city', (): void => {
-      // The test needs a count of followers short of PILGRIMAGE_CITIES, the holy city counted.
-      expect(PILGRIMAGE_CITIES).to.be.at.least(2);
+    it('should give a holy city whose religion holds Pilgrim Roads 1 for each so many cities following it, and no other city', (): void => {
+      // The test needs a count of followers short of PILGRIM_ROADS_CITIES, the holy city counted.
+      expect(PILGRIM_ROADS_CITIES).to.be.at.least(2);
 
-      const few = believing([Pilgrimage], PILGRIMAGE_CITIES - 2),
-        many = believing([Pilgrimage], 2 * PILGRIMAGE_CITIES - 1),
-        plain = believing([], 2 * PILGRIMAGE_CITIES - 1),
+      const few = believing([PilgrimRoadsBelief], PILGRIM_ROADS_CITIES - 2),
+        many = believing([PilgrimRoadsBelief], 2 * PILGRIM_ROADS_CITIES - 1),
+        plain = believing([], 2 * PILGRIM_ROADS_CITIES - 1),
         pilgrimage = (context: typeof few) =>
-          context.rule(CityYield, 'religion:city/yield/pilgrimage');
+          context.rule(CityYield, 'religion:city/yield/pilgrim-roads');
 
-      // The holy city follows it too: one short of PILGRIMAGE_CITIES gives none, and twice as many, 2.
+      // The holy city follows it too: one short of PILGRIM_ROADS_CITIES gives none, and twice as many, 2.
       expect(pilgrimage(few).validate(few.holy, [])).to.equal(false);
       expect(pilgrimage(many).validate(many.holy, [])).to.equal(true);
       expect(
@@ -950,8 +953,8 @@ describe('religion rules', (): void => {
         { add, game, player, state } = context;
 
       add(cityOf(player));
-      game.extension(pantheonBeliefs).register(WanderingTeachers);
-      game.extension(religionBeliefs).register(Devotion);
+      game.extension(pantheonBeliefs).register(WanderingTeachersBelief);
+      game.extension(religionBeliefs).register(DevotionBelief);
       game.extension(religions).register(TestReligion);
       state.store(player).add(FIRST_PANTHEON_COST + FIRST_FOUNDING_COST);
 
@@ -1018,8 +1021,8 @@ describe('religion rules', (): void => {
           )!
           .choose(null)
       ).to.equal(false);
-      expect(question.choose(WanderingTeachers)).to.equal(true);
-      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(question.choose(WanderingTeachersBelief)).to.equal(true);
+      expect(state.belief(player)).to.equal(WanderingTeachersBelief);
       expect(state.store(player).value()).to.equal(FIRST_FOUNDING_COST);
       expect(
         player.actions().some((action) => action instanceof PantheonOffered)
@@ -1039,7 +1042,7 @@ describe('religion rules', (): void => {
         )!;
 
       expect(question.religions()).to.eql([TestReligion, RivalReligion]);
-      expect(question.choose(Devotion, RivalReligion)).to.equal(true);
+      expect(question.choose(DevotionBelief, RivalReligion)).to.equal(true);
       expect(state.founded().byFounder(player)?.religion()).to.equal(
         RivalReligion
       );
@@ -1056,7 +1059,7 @@ describe('religion rules', (): void => {
           )!,
         faith = state.store(player).value();
 
-      expect(question.choose(Devotion, RivalReligion)).to.equal(false);
+      expect(question.choose(DevotionBelief, RivalReligion)).to.equal(false);
       expect(state.founded().byFounder(player)).to.equal(null);
       expect(state.store(player).value()).to.equal(faith);
     });
@@ -1069,7 +1072,7 @@ describe('religion rules', (): void => {
       add(cityOf(rival));
       game.players.register(player, rival);
       game.extension(religions).register(RivalReligion, ThirdReligion);
-      game.extension(religionBeliefs).register(Fervour);
+      game.extension(religionBeliefs).register(FervourBelief);
       state.store(rival).add(FIRST_FOUNDING_COST);
       // Faith enough for what founding costs after the rival's, so only the offer's having gone refuses it.
       state.store(player).add(FIRST_FOUNDING_COST * 10);
@@ -1096,9 +1099,11 @@ describe('religion rules', (): void => {
         RivalReligion,
         ThirdReligion,
       ]);
-      expect(state.found(rival, RivalReligion, Fervour)).not.to.equal(null);
-      expect(held.choose(Devotion, ThirdReligion)).to.equal(false);
-      expect(question.choose(Devotion, ThirdReligion)).to.equal(false);
+      expect(state.found(rival, RivalReligion, FervourBelief)).not.to.equal(
+        null
+      );
+      expect(held.choose(DevotionBelief, ThirdReligion)).to.equal(false);
+      expect(question.choose(DevotionBelief, ThirdReligion)).to.equal(false);
       expect(state.founded().byFounder(player)).to.equal(null);
       expect(state.store(player).value()).to.equal(faith);
 
@@ -1111,7 +1116,7 @@ describe('religion rules', (): void => {
 
       expect(now.offer()).not.to.equal(held.offer());
       expect(now.religions()).to.eql([TestReligion, ThirdReligion]);
-      expect(now.choose(Devotion, ThirdReligion)).to.equal(true);
+      expect(now.choose(DevotionBelief, ThirdReligion)).to.equal(true);
     });
 
     it('should be answered by a computer player, founding where it can', (): void => {
@@ -1130,7 +1135,7 @@ describe('religion rules', (): void => {
           expect(strategy.attempt(action)).to.equal(true);
         });
 
-      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.belief(player)).to.equal(WanderingTeachersBelief);
       expect(state.founded().byFounder(player)).not.to.equal(null);
       expect(
         player

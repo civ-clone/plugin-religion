@@ -17,7 +17,7 @@ import Religion from '@civ-clone/core-religion/Religion';
 import ReligionState from '../lib/state';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import { WANDERING_TEACHERS_SPREADS } from '../numbers';
-import { WanderingTeachers } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
@@ -32,11 +32,11 @@ import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import HeldBelief, {
   heldBeliefs as heldBeliefsOf,
 } from '@civ-clone/core-religion/HeldBelief';
-import { HearthSpirits } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import { HearthSpiritsBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import {
-  Devotion,
-  Fervour,
-  Sanctuary,
+  DevotionBelief,
+  FervourBelief,
+  SanctuaryBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import { keysChanged } from '@civ-clone/core-registry/keysChanged';
 import { religionBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
@@ -288,7 +288,7 @@ describe('ReligionState', (): void => {
       state
         .pantheons()
         .register(
-          new Pantheon(player, WanderingTeachers, 1, state.pantheons())
+          new Pantheon(player, WanderingTeachersBelief, 1, state.pantheons())
         );
 
       expect(state.spreadsOf(missionary)).to.equal(
@@ -311,7 +311,7 @@ describe('ReligionState', (): void => {
       game.players.register(context.player, player);
       game.cities.register(city);
       game.cityGrowth.register(growth);
-      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(pantheonBeliefs).register(WanderingTeachersBelief);
       game.extension(religions).register(TestReligion, OtherReligion);
       state.store(player).add(faith);
 
@@ -338,7 +338,7 @@ describe('ReligionState', (): void => {
       const { other: player, player: founder, state } = other(10_000);
 
       state.store(founder).add(FIRST_PANTHEON_COST);
-      state.foundPantheon(founder, WanderingTeachers);
+      state.foundPantheon(founder, WanderingTeachersBelief);
 
       expect(state.pantheonRefusal(player)).to.equal('none-left');
       expect(state.pantheonRefusal(founder)).to.equal('founded');
@@ -386,7 +386,7 @@ describe('ReligionState', (): void => {
       game.cityGrowth.register(growth);
       game
         .extension(pantheonBeliefs)
-        .register(WanderingTeachers, HearthSpirits);
+        .register(WanderingTeachersBelief, HearthSpiritsBelief);
       state.store(player).add(faith);
       state.store(other).add(10_000);
 
@@ -398,13 +398,13 @@ describe('ReligionState', (): void => {
 
       expect(state.pantheonCost()).to.equal(FIRST_PANTHEON_COST);
 
-      state.foundPantheon(player, WanderingTeachers);
+      state.foundPantheon(player, WanderingTeachersBelief);
 
       expect(state.pantheonCost()).to.equal(
         FIRST_PANTHEON_COST + NEXT_PANTHEON_COST
       );
 
-      state.foundPantheon(other, HearthSpirits);
+      state.foundPantheon(other, HearthSpiritsBelief);
 
       expect(state.pantheonCost()).to.equal(
         FIRST_PANTHEON_COST + 2 * NEXT_PANTHEON_COST
@@ -414,23 +414,29 @@ describe('ReligionState', (): void => {
     it('should spend the cost, and refuse a second pantheon', (): void => {
       const { player, state } = pantheonsFor(FIRST_PANTHEON_COST * 3);
 
-      expect(state.foundPantheon(player, WanderingTeachers)).not.to.equal(null);
-      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.foundPantheon(player, WanderingTeachersBelief)).not.to.equal(
+        null
+      );
+      expect(state.belief(player)).to.equal(WanderingTeachersBelief);
       expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST * 2);
-      expect(state.foundPantheon(player, HearthSpirits)).to.equal(null);
-      expect(state.belief(player)).to.equal(WanderingTeachers);
+      expect(state.foundPantheon(player, HearthSpiritsBelief)).to.equal(null);
+      expect(state.belief(player)).to.equal(WanderingTeachersBelief);
       expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST * 2);
     });
 
     it('should offer no belief another player’s pantheon holds, and refuse it', (): void => {
       const { other, player, state } = pantheonsFor(10_000);
 
-      state.foundPantheon(other, WanderingTeachers);
+      state.foundPantheon(other, WanderingTeachersBelief);
 
-      expect(state.pantheonBeliefsFor(player)).to.eql([HearthSpirits]);
-      expect(state.foundPantheon(player, WanderingTeachers)).to.equal(null);
+      expect(state.pantheonBeliefsFor(player)).to.eql([HearthSpiritsBelief]);
+      expect(state.foundPantheon(player, WanderingTeachersBelief)).to.equal(
+        null
+      );
       expect(state.store(player).value()).to.equal(10_000);
-      expect(state.pantheons().byBelief(WanderingTeachers).length).to.equal(1);
+      expect(
+        state.pantheons().byBelief(WanderingTeachersBelief).length
+      ).to.equal(1);
     });
 
     it('should refuse a pantheon without the faith, and spend nothing', (): void => {
@@ -438,7 +444,9 @@ describe('ReligionState', (): void => {
 
       expect(state.pantheonBeliefsFor(player)).to.equal(null);
       expect(state.pantheonOffer(player)).to.equal(null);
-      expect(state.foundPantheon(player, WanderingTeachers)).to.equal(null);
+      expect(state.foundPantheon(player, WanderingTeachersBelief)).to.equal(
+        null
+      );
       expect(state.store(player).value()).to.equal(FIRST_PANTHEON_COST - 1);
       expect(state.pantheons().length).to.equal(0);
     });
@@ -447,16 +455,19 @@ describe('ReligionState', (): void => {
       const { other, player, state } = pantheonsFor(10_000),
         offer = state.pantheonOffer(player)!;
 
-      expect(offer.beliefs()).to.eql([WanderingTeachers, HearthSpirits]);
+      expect(offer.beliefs()).to.eql([
+        WanderingTeachersBelief,
+        HearthSpiritsBelief,
+      ]);
       expect(offer.cost()).to.equal(FIRST_PANTHEON_COST);
       expect(state.pantheonOffer(player)).to.equal(offer);
 
-      state.foundPantheon(other, WanderingTeachers);
+      state.foundPantheon(other, WanderingTeachersBelief);
 
       const changed = state.pantheonOffer(player)!;
 
       expect(changed).not.to.equal(offer);
-      expect(changed.beliefs()).to.eql([HearthSpirits]);
+      expect(changed.beliefs()).to.eql([HearthSpiritsBelief]);
       expect(changed.cost()).to.equal(FIRST_PANTHEON_COST + NEXT_PANTHEON_COST);
       expect(state.pantheonOffer(player)).to.equal(changed);
     });
@@ -474,7 +485,7 @@ describe('ReligionState', (): void => {
       game.cities.register(city);
       game.cityGrowth.register(growth);
       game.extension(religions).register(TestReligion, OtherReligion);
-      game.extension(religionBeliefs).register(Devotion, Fervour);
+      game.extension(religionBeliefs).register(DevotionBelief, FervourBelief);
       state.store(other).add(FIRST_FOUNDING_COST * 10);
 
       return { ...context, holyCity: city, other };
@@ -483,12 +494,12 @@ describe('ReligionState', (): void => {
     it('should found with a belief left, holding it, spending the cost and converting the holy city', (): void => {
       const { holyCity, other, state } = founding(),
         cost = state.foundingCost(),
-        founded = state.found(other, OtherReligion, Fervour)!;
+        founded = state.found(other, OtherReligion, FervourBelief)!;
 
       expect(founded.religion()).to.equal(OtherReligion);
       expect(founded.holyCity()).to.equal(holyCity);
-      expect(state.holds(founded, Fervour)).to.equal(true);
-      expect(state.religionBeliefsLeft()).to.eql([Devotion]);
+      expect(state.holds(founded, FervourBelief)).to.equal(true);
+      expect(state.religionBeliefsLeft()).to.eql([DevotionBelief]);
       expect(state.store(other).value()).to.equal(
         FIRST_FOUNDING_COST * 10 - cost
       );
@@ -503,7 +514,7 @@ describe('ReligionState', (): void => {
       expect(state.religionsFor(other)).to.eql([OtherReligion, ThirdReligion]);
       expect(state.offerFor(other)).to.equal(OtherReligion);
 
-      const founded = state.found(other, ThirdReligion, Devotion)!;
+      const founded = state.found(other, ThirdReligion, DevotionBelief)!;
 
       expect(founded.religion()).to.equal(ThirdReligion);
       expect(state.founded().byReligion(OtherReligion)).to.equal(null);
@@ -513,11 +524,11 @@ describe('ReligionState', (): void => {
       const { other, state } = founding();
 
       expect(state.found(other, OtherReligion, null)).to.equal(null);
-      expect(state.found(other, OtherReligion, Sanctuary)).to.equal(null);
+      expect(state.found(other, OtherReligion, SanctuaryBelief)).to.equal(null);
       // Founded already, by the first player.
-      expect(state.found(other, TestReligion, Devotion)).to.equal(null);
+      expect(state.found(other, TestReligion, DevotionBelief)).to.equal(null);
       // Not among the game's religions.
-      expect(state.found(other, ThirdReligion, Devotion)).to.equal(null);
+      expect(state.found(other, ThirdReligion, DevotionBelief)).to.equal(null);
       expect(state.founded().byFounder(other)).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
     });
@@ -526,10 +537,10 @@ describe('ReligionState', (): void => {
       const { other, religion, state } = founding(),
         held = state.heldBeliefs();
 
-      held.register(new HeldBelief(religion, Devotion, held));
+      held.register(new HeldBelief(religion, DevotionBelief, held));
 
-      expect(state.religionBeliefsLeft()).to.eql([Fervour]);
-      expect(state.found(other, OtherReligion, Devotion)).to.equal(null);
+      expect(state.religionBeliefsLeft()).to.eql([FervourBelief]);
+      expect(state.found(other, OtherReligion, DevotionBelief)).to.equal(null);
       expect(state.store(other).value()).to.equal(FIRST_FOUNDING_COST * 10);
     });
 
@@ -538,12 +549,12 @@ describe('ReligionState', (): void => {
         held = state.heldBeliefs();
 
       held.register(
-        new HeldBelief(religion, Devotion, held),
-        new HeldBelief(religion, Fervour, held)
+        new HeldBelief(religion, DevotionBelief, held),
+        new HeldBelief(religion, FervourBelief, held)
       );
 
       expect(state.religionBeliefsLeft()).to.eql([]);
-      expect(state.found(other, OtherReligion, Devotion)).to.equal(null);
+      expect(state.found(other, OtherReligion, DevotionBelief)).to.equal(null);
       expect(state.found(other, OtherReligion, null)).not.to.equal(null);
       expect(
         game
@@ -576,7 +587,7 @@ describe('ReligionState', (): void => {
       game
         .extension(religions)
         .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
-      game.extension(religionBeliefs).register(Devotion, Fervour);
+      game.extension(religionBeliefs).register(DevotionBelief, FervourBelief);
 
       return { ...context, other, third };
     };
@@ -594,7 +605,7 @@ describe('ReligionState', (): void => {
       expect(offer.religionNamed('FourthReligion')).to.equal(FourthReligion);
       expect(offer.religionNamed('TestReligion')).to.equal(null);
       expect(offer.cost()).to.equal(state.foundingCost());
-      expect(offer.beliefs()).to.eql([Devotion, Fervour]);
+      expect(offer.beliefs()).to.eql([DevotionBelief, FervourBelief]);
     });
 
     it('should keep the same offer while it stands, and make another once another player founds', (): void => {
@@ -602,14 +613,16 @@ describe('ReligionState', (): void => {
         offer = state.offer(other)!;
 
       expect(state.offer(other)).to.equal(offer);
-      expect(state.found(third, ThirdReligion, Fervour)).not.to.equal(null);
+      expect(state.found(third, ThirdReligion, FervourBelief)).not.to.equal(
+        null
+      );
 
       const changed = state.offer(other)!;
 
       expect(state.religionsLeft()).to.equal(1);
       expect(changed).not.to.equal(offer);
       expect(changed.religions()).to.eql([OtherReligion, FourthReligion]);
-      expect(changed.beliefs()).to.eql([Devotion]);
+      expect(changed.beliefs()).to.eql([DevotionBelief]);
       expect(state.offer(other)).to.equal(changed);
     });
   });
@@ -628,7 +641,7 @@ describe('ReligionState', (): void => {
         game.cities.register(theirs);
         game.cityGrowth.register(theirGrowth);
       });
-      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(pantheonBeliefs).register(WanderingTeachersBelief);
       game.extension(religions).register(TestReligion, OtherReligion);
       state.store(homeless).add(10_000);
 
@@ -660,7 +673,7 @@ describe('ReligionState', (): void => {
         game.cities.register(theirs);
         game.cityGrowth.register(theirGrowth);
       });
-      game.extension(pantheonBeliefs).register(WanderingTeachers);
+      game.extension(pantheonBeliefs).register(WanderingTeachersBelief);
       game
         .extension(religions)
         .register(TestReligion, OtherReligion, ThirdReligion);

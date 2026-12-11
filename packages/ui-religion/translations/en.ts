@@ -71,17 +71,17 @@ i18next.addResources('en', 'default', {
   'Actions.FoundPantheon.title': 'Found a pantheon',
   'Actions.FoundPantheon.body':
     'Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost}} faith. Choose the belief it holds:',
-  'Belief.name.HearthSpirits': 'Hearth Spirits',
-  'Belief.text.HearthSpirits':
+  'Belief.name.HearthSpiritsBelief': 'Hearth Spirits',
+  'Belief.text.HearthSpiritsBelief':
     'Each of your cities gathers 1 more faith a turn.',
-  'Belief.name.WanderingTeachers': 'Wandering Teachers',
-  'Belief.text.WanderingTeachers':
+  'Belief.name.WanderingTeachersBelief': 'Wandering Teachers',
+  'Belief.text.WanderingTeachersBelief':
     'Each of your Missionaries can spread its religion once more.',
-  'Belief.name.SacredFlame': 'Sacred Flame',
-  'Belief.text.SacredFlame':
+  'Belief.name.SacredFlameBelief': 'Sacred Flame',
+  'Belief.text.SacredFlameBelief':
     "Your cities press their religion half as hard again on the cities near them. A Missionary's spreading is as strong as ever.",
-  'Belief.name.SteadfastHearts': 'Steadfast Hearts',
-  'Belief.text.SteadfastHearts':
+  'Belief.name.SteadfastHeartsBelief': 'Steadfast Hearts',
+  'Belief.text.SteadfastHeartsBelief':
     "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
@@ -97,17 +97,17 @@ i18next.addResources('en', 'default', {
   'Actions.FoundReligion.confirm': 'Found it',
   'Actions.FoundReligion.choose':
     'Then choose the belief it holds, which no other religion can hold:',
-  'Belief.name.Devotion': 'Devotion',
-  'Belief.text.Devotion':
+  'Belief.name.DevotionBelief': 'Devotion',
+  'Belief.text.DevotionBelief':
     'Each city following the religion gathers 1 more faith a turn.',
-  'Belief.name.Fervour': 'Fervour',
-  'Belief.text.Fervour':
+  'Belief.name.FervourBelief': 'Fervour',
+  'Belief.text.FervourBelief':
     "Cities following the religion press it a quarter as hard again on the cities near them. A Missionary's spreading is as strong as ever.",
-  'Belief.name.Pilgrimage': 'Pilgrimage',
-  'Belief.text.Pilgrimage':
+  'Belief.name.PilgrimRoadsBelief': 'Pilgrim Roads',
+  'Belief.text.PilgrimRoadsBelief':
     "The religion's holy city gathers 1 more faith a turn for every 2 cities following it, wherever they are.",
-  'Belief.name.Sanctuary': 'Sanctuary',
-  'Belief.text.Sanctuary':
+  'Belief.name.SanctuaryBelief': 'Sanctuary',
+  'Belief.text.SanctuaryBelief':
     "Other religions press a quarter less hard on the cities following the religion from the cities near them. A Missionary's spreading is as strong as ever.",
   'City.religion.belief': 'Its belief: {{belief}}',
   'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
