@@ -108,6 +108,7 @@ export type FoundingRefusal =
 
 export class ReligionState {
   private _beliefNeeds = new Map<BeliefType, string[]>();
+  private _beliefsChanged: (() => void)[] = [];
   private _beliefWeights = new Map<BeliefType, (player: Player) => number>();
   private _enhancementOffers = new WeakMap<Player, EnhancementOffer>();
   private _enhancing = new WeakMap<Player, Unit>();
@@ -320,6 +321,15 @@ export class ReligionState {
     return FIRST_PANTHEON_COST + NEXT_PANTHEON_COST * this.pantheons().length;
   }
 
+  /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
+  whenBeliefsChange(listener: () => void): void {
+    this._beliefsChanged.push(listener);
+  }
+
+  private beliefsChanged(): void {
+    this._beliefsChanged.forEach((listener) => listener());
+  }
+
   /**
    * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
    *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.
@@ -333,15 +343,18 @@ export class ReligionState {
    *  that says nothing of its terrain features (`availableTerrainFeatures`) is taken to have them all.
    */
   available(belief: BeliefType): boolean {
-    const needs = this._beliefNeeds.get(belief),
-      features = this._game.availableTerrainFeatures
-        .entries()
-        .map((Feature) => typeNameOf(Feature as never));
+    const needs = this._beliefNeeds.get(belief);
+
+    if (needs === undefined) {
+      return true;
+    }
+
+    const features = this._game.availableTerrainFeatures
+      .entries()
+      .map((Feature) => typeNameOf(Feature as never));
 
     return (
-      needs === undefined ||
-      features.length === 0 ||
-      needs.some((name) => features.includes(name))
+      features.length === 0 || needs.some((name) => features.includes(name))
     );
   }
 
@@ -444,6 +457,7 @@ export class ReligionState {
 
     registry.register(pantheon);
     this._pantheonOffers.delete(player);
+    this.beliefsChanged();
 
     return pantheon;
   }
@@ -700,6 +714,7 @@ export class ReligionState {
       held.register(new HeldBelief(religion, belief, held))
     );
     registry.register(enhancement);
+    this.beliefsChanged();
     this.declineEnhancement(player);
     offer.unit().destroy();
 
@@ -904,6 +919,7 @@ export class ReligionState {
 
     // Founded first, so a rule told of the holy city's change of religion has already heard of the religion.
     this._game.rules.process(Founded, foundedReligion);
+    this.beliefsChanged();
     this.refresh(holyCity);
 
     return foundedReligion;

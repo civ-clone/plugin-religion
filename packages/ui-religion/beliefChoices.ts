@@ -84,7 +84,11 @@ export const beliefChoices = (
         html:
           beliefs.length === 0
             ? ''
-            : `<fieldset class="religion-belief-choices">${
+            : `<fieldset class="religion-belief-choices"${
+                legend === null
+                  ? ` aria-label="${escape(t('Actions.ChooseBelief.label'))}"`
+                  : ''
+              }>${
                 legend === null
                   ? ''
                   : `<legend>${escape(legend(kind, nth > 0))}</legend>`

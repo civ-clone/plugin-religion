@@ -71,27 +71,34 @@ export class FoundPantheonAction extends Action {
 
     new ActionWindow(t('Actions.FoundPantheon.title'), body, {
       actions: {
-        primary: {
-          label: t('Actions.FoundPantheon.confirm'),
-          action: (window) => {
-            // Read before the window closes (web-renderer#1939).
-            const [belief] = beliefs.chosen(body);
+        // With no belief offered, nothing to found.
+        ...(beliefs.html === ''
+          ? {}
+          : {
+              primary: {
+                label: t('Actions.FoundPantheon.confirm'),
+                action: (window) => {
+                  // Read before the window closes (web-renderer#1939).
+                  const [belief] = beliefs.chosen(body);
 
-            window.close();
+                  window.close();
 
-            if (belief === undefined) {
-              return;
-            }
+                  if (belief === undefined) {
+                    return;
+                  }
 
-            this.transport().send('action', {
-              name: this.#question() ? 'PantheonOffered' : 'FoundPantheon',
-              id: offerId(this.#action),
-              chosen: belief,
-            });
+                  this.transport().send('action', {
+                    name: this.#question()
+                      ? 'PantheonOffered'
+                      : 'FoundPantheon',
+                    id: offerId(this.#action),
+                    chosen: belief,
+                  });
 
-            this.complete();
-          },
-        },
+                  this.complete();
+                },
+              },
+            }),
         ...(this.#question()
           ? {
               later: {

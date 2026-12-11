@@ -167,6 +167,7 @@ i18next.addResources('en', 'default', {
   'Actions.ChooseBelief.follower_again': 'And a second follower belief:',
   'Actions.ChooseBelief.enhancer':
     'Choose an enhancer belief, which helps it spread:',
+  'Actions.ChooseBelief.label': 'Beliefs',
   'Actions.ChooseBelief.any':
     'Choose the belief it holds, which no other religion can hold:',
   'Actions.EnhanceReligion.title': 'Enhance your religion',
@@ -275,7 +276,7 @@ i18next.addResources('en', 'default', {
     'Cities following the religion press it on cities up to 13 squares away, not 10.',
   'Belief.name.HumbleOrdersBelief': 'Humble Orders',
   'Belief.text.HumbleOrdersBelief':
-    'Missionaries cost the founder 30% less faith to buy.',
+    'Missionaries cost the founder 30% less faith to buy and 30% fewer shields to build.',
   'Belief.name.BurningZealBelief': 'Burning Zeal',
   'Belief.text.BurningZealBelief':
     'The founder’s Missionaries spread the religion a quarter as hard again.',

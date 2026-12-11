@@ -10,9 +10,19 @@ import {
   TERRAIN_BELIEF_BONUS,
   WORKING_FAITH_CITIZENS,
   PRESSURE_PER_CITIZEN,
+  HOME_FIRES_FAITH,
+  FAR_FLOCKS_CITIES,
+  COPYISTS_HALLS_CITIES,
+  STONE_RAISERS_PERCENT,
 } from '../numbers';
+import CityYield from '@civ-clone/core-city/Rules/Yield';
+import Effect from '@civ-clone/core-rule/Effect';
+import Research from '@civ-clone/core-science/Yields/Research';
+import Wonder from '@civ-clone/core-wonder/Wonder';
 import {
   AlmsBowlsBelief,
+  CopyistsHallsBelief,
+  FarFlocksBelief,
   FishersChapelsBelief,
   HomeFiresBelief,
   MotherShrineBelief,
@@ -28,6 +38,7 @@ import {
   NetBlessersBelief,
   SmithsFireBelief,
   SeedMothersBelief,
+  StoneRaisersBelief,
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import { BeliefType } from '@civ-clone/core-religion/Belief';
 import BuildItem from '@civ-clone/core-city-build/BuildItem';
@@ -52,7 +63,6 @@ import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
-import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
@@ -123,20 +133,22 @@ const setUp = async () => {
       state
         .pressures()
         .add(followingCity, religion, followers * PRESSURE_PER_CITIZEN * 2);
-      game
-        .extension(cityMajorities)
-        .record(followingCity, state.majority(followingCity));
+      // As the game does, telling the rules of its change of religion.
+      state.refresh(followingCity);
     },
     holds = (belief: BeliefType): void => {
       const held = state.heldBeliefs();
 
       held.register(new HeldBelief(religion, belief, held));
+      // As a loaded game does, before its squares are asked for.
+      city.yields();
     },
     pantheon = (belief: BeliefType, owner: Player = player): void => {
       game.extension(pantheonBeliefs).register(belief);
       game
         .extension(pantheons)
         .register(new Pantheon(owner, belief, 1, game.extension(pantheons)));
+      city.yields();
     },
     tileYield = (on: Tile, Type: typeof Yield, of: City = city): number =>
       reduceYield(of.tileYields(on), Type),
@@ -227,18 +239,17 @@ describe('the beliefs that change what a city makes', (): void => {
   });
 
   it('should give a following city’s Shrine more with Shrine Keepers, and its followers shields with Working Faith', async (): Promise<void> => {
-    const { city, cityYield, follows, game, holds, state } = await setUp(),
-      faith = (): number => cityYield(Faith);
+    const { city, cityYield, follows, game, holds, state } = await setUp();
 
     follows(city, WORKING_FAITH_CITIZENS * 2);
+    game.cityImprovements.register(new Shrine(city, game.rules));
+
+    const before = cityYield(Faith);
+
     holds(ShrineKeepersBelief);
     holds(WorkingFaithBelief);
 
-    const before = faith();
-
-    game.cityImprovements.register(new Shrine(city, game.rules));
-
-    expect(faith()).to.be.at.least(before + BUILDING_BELIEF_BONUS);
+    expect(cityYield(Faith) - before).to.equal(BUILDING_BELIEF_BONUS);
     expect(cityYield(Production)).to.equal(
       Math.floor(
         state.followersOf(city, state.majority(city)!) / WORKING_FAITH_CITIZENS
@@ -251,16 +262,87 @@ describe('the beliefs that change what a city makes', (): void => {
     const { addCity, city, cityYield, follows, holds, world } = await setUp(),
       others = [1, 2, 3].map((x) => addCity(world.get(x, 4)));
 
+    [city, ...others].forEach((following) => follows(following, 2));
+
+    const holyBefore = cityYield(Faith),
+      otherBefore = cityYield(Faith, others[0]);
+
     holds(MotherShrineBelief);
     holds(AlmsBowlsBelief);
     holds(HomeFiresBelief);
-    [city, ...others].forEach((following) => follows(following, 2));
 
-    // Four cities follow it: one gold.
-    expect(ALMS_BOWLS_CITIES).to.equal(4);
-    expect(cityYield(Gold)).to.equal(1);
-    expect(cityYield(Faith)).to.be.at.least(MOTHER_SHRINE_FAITH + 1);
+    // Four cities follow it: one gold, in the holy city only.
+    expect(cityYield(Gold)).to.equal(4 / ALMS_BOWLS_CITIES);
     expect(cityYield(Gold, others[0])).to.equal(0);
+    expect(cityYield(Faith) - holyBefore).to.equal(
+      MOTHER_SHRINE_FAITH + HOME_FIRES_FAITH
+    );
+    expect(cityYield(Faith, others[0]) - otherBefore).to.equal(
+      HOME_FIRES_FAITH
+    );
+  });
+
+  it('should give the holy city research for other players’ cities with Far Flocks, and for all with Copyists’ Halls', async (): Promise<void> => {
+    const { addCity, city, cityYield, follows, holds, other, world } =
+        await setUp(),
+      own = [1, 2, 3].map((x) => addCity(world.get(x, 4))),
+      theirs = [1, 3].map((x) => addCity(world.get(x, 2), other));
+
+    [city, ...own, ...theirs].forEach((following) => follows(following, 2));
+    holds(FarFlocksBelief);
+
+    expect(cityYield(Research)).to.equal(
+      Math.floor(theirs.length / FAR_FLOCKS_CITIES)
+    );
+
+    holds(CopyistsHallsBelief);
+
+    expect(cityYield(Research)).to.equal(
+      Math.floor(theirs.length / FAR_FLOCKS_CITIES) +
+        Math.floor(6 / COPYISTS_HALLS_CITIES)
+    );
+  });
+
+  it('should give more on a square with a terrain feature, and the city research for its Mountains with Mountain Hermits', async (): Promise<void> => {
+    const { city, game, pantheon, tileYield, world } = await setUp(),
+      fishSquare = world.get(2, 0);
+
+    class Fish {}
+
+    game.terrainFeatures.getByTerrain = (terrain) =>
+      terrain === fishSquare.terrain() ? [new Fish() as never] : [];
+
+    const before = tileYield(fishSquare, Food);
+
+    pantheon(NetBlessersBelief);
+
+    expect(tileYield(fishSquare, Food) - before).to.equal(TERRAIN_BELIEF_BONUS);
+    expect(tileYield(world.get(3, 0), Food)).to.equal(0);
+    // Added to the square's own food, so that it has one.
+    expect(
+      city
+        .tileYields(fishSquare)
+        .filter((tileYield) => tileYield instanceof Food).length
+    ).to.equal(1);
+  });
+
+  it('should give a city building a Wonder more shields with Stone Raisers', async (): Promise<void> => {
+    const { city, cityYield, game, pantheon } = await setUp();
+
+    class TestWonder extends Wonder {}
+
+    game.rules.register(
+      new CityYield(new Effect((): Yield => new Production(8, 'test')))
+    );
+    game.cityBuilds.getByCity = () =>
+      ({ building: () => ({ item: () => TestWonder }) } as never);
+
+    pantheon(StoneRaisersBelief);
+
+    expect(cityYield(Production)).to.equal(
+      8 + (8 * STONE_RAISERS_PERCENT) / 100
+    );
+    expect(city).to.not.equal(null);
   });
 
   it('should make the founder’s Shrines and Missionaries cost fewer shields', async (): Promise<void> => {
@@ -279,18 +361,28 @@ describe('the beliefs that change what a city makes', (): void => {
   });
 
   it('should offer a belief needing a terrain feature only where the game has one', async (): Promise<void> => {
-    const { game, state } = await setUp();
+    const { game, player, state } = await setUp();
+
+    game
+      .extension(pantheonBeliefs)
+      .register(HerdWatchersBelief, NetBlessersBelief, GroveKeepersBelief);
+    state.store(player).add(1000);
 
     // A game that says nothing of its terrain features has them all.
-    expect(state.available(HerdWatchersBelief)).to.equal(true);
+    expect(state.pantheonBeliefsFor(player)).to.eql([
+      HerdWatchersBelief,
+      NetBlessersBelief,
+      GroveKeepersBelief,
+    ]);
 
     class Fish {}
 
     // As a set's registry holds its features' classes.
     game.availableTerrainFeatures.entries = () => [Fish as never];
 
-    expect(state.available(HerdWatchersBelief)).to.equal(false);
-    expect(state.available(NetBlessersBelief)).to.equal(true);
-    expect(state.available(GroveKeepersBelief)).to.equal(true);
+    expect(state.pantheonBeliefsFor(player)).to.eql([
+      NetBlessersBelief,
+      GroveKeepersBelief,
+    ]);
   });
 });

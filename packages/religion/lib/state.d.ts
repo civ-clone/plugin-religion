@@ -32,6 +32,7 @@ export type FoundingRefusal =
   | 'faith';
 export declare class ReligionState {
   private _beliefNeeds;
+  private _beliefsChanged;
   private _beliefWeights;
   private _enhancementOffers;
   private _enhancing;
@@ -103,6 +104,9 @@ export declare class ReligionState {
   missionarySpreads(player: Player): number;
   /** What founding the next pantheon costs. */
   pantheonCost(): number;
+  /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
+  whenBeliefsChange(listener: () => void): void;
+  private beliefsChanged;
   /**
    * Says `belief` does something only where the game has one of the terrain features `features` names, as Civ2's
    *  Buffalo, which Civ1 hasn't: it's offered only in a game that has one.

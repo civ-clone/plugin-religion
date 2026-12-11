@@ -114,6 +114,8 @@ import Wonder from '@civ-clone/core-wonder/Wonder';
 import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
+import MajorityChanged from '@civ-clone/core-religion/Rules/MajorityChanged';
+import Priority from '@civ-clone/core-rule/Priority';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
@@ -203,40 +205,160 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
         .flatMap((city) => city.tilesWorked().entries())
         .filter((tile) => matches(tile, names)).length;
 
+  // What each belief that gives more on squares gives: `Type`, `value` more, on the squares `names` match (or the
+  //  city's own, `ownSquare`), for the player whose pantheon holds it or each city following the religion that does.
+  type SquareBelief = {
+    Type: YieldType;
+    value: number;
+    names: Set<string>;
+    ownSquare: boolean;
+    source: string;
+  };
+
+  const pantheonSquares = new Map<BeliefType, SquareBelief>(),
+    followerSquares = new Map<BeliefType, SquareBelief>(),
+    // The names on each terrain, as they're asked for on each square each time a city's yields are worked out.
+    terrainNames = new WeakMap<object, Set<string>>(),
+    namesOnTile = (tile: Tile): Set<string> => {
+      const terrain = tile.terrain();
+      let names = terrainNames.get(terrain);
+
+      if (names === undefined) {
+        names = new Set(namesOn(tile));
+        terrainNames.set(terrain, names);
+      }
+
+      return names;
+    };
+
   // A belief that gives `value` more `Type` on each square of `terrains` or with `features` a city it helps works, as
-  //  the city sees the square: on the map, in the city screen and as the city places its workers.
+  //  the city sees the square: on the map, in the city screen and as the city places its workers. All are given by one
+  //  rule (`squareRule`), which looks up what a city has once rather than once for each belief.
   const terrainBelief = (
     belief: BeliefType,
-    helps: (belief: BeliefType) => (city: City) => boolean,
+    helps: 'pantheon' | 'following',
     Type: YieldType,
-    names: { terrains?: string[]; features?: string[] },
+    names: { terrains?: string[]; features?: string[]; ownSquare?: boolean },
     value: number = TERRAIN_BELIEF_BONUS
-  ): CityTileYield => {
-    const all = [...(names.terrains ?? []), ...(names.features ?? [])],
-      source = `religion:${nameOf(belief.prototype)}`;
+  ): never[] => {
+    const all = [...(names.terrains ?? []), ...(names.features ?? [])];
 
     if (names.features !== undefined && names.terrains === undefined) {
       state.needs(belief, names.features);
     }
 
-    state.weigh(
-      belief,
-      (player) => TERRAIN_BELIEF_WEIGHT * value * worked(player, all)
-    );
+    if (!names.ownSquare) {
+      state.weigh(
+        belief,
+        (player) => TERRAIN_BELIEF_WEIGHT * value * worked(player, all)
+      );
+    }
 
-    return new CityTileYield(
-      `religion:city/tile-yield/${nameOf(belief.prototype)}`,
-      new Criterion(
-        (city: City, tile: Tile): boolean =>
-          helps(belief)(city) && matches(tile, all)
-      ),
-      new Effect((city: City, tile: Tile, yields: Yield[]): void => {
-        yields.push(new Type(value, source));
-      })
-    );
+    (helps === 'pantheon' ? pantheonSquares : followerSquares).set(belief, {
+      Type,
+      value,
+      names: new Set(all),
+      ownSquare: names.ownSquare ?? false,
+      source: `religion:${nameOf(belief.prototype)}`,
+    });
+
+    return [];
   };
 
-  // A belief that gives a city it helps `amount` more `Type`, where that is more than none.
+  // What a city has of these beliefs, worked out again only when a pantheon is founded, a belief is held, a city
+  //  follows another religion or a turn passes (`generation`).
+  let generation = 0;
+
+  const citySquares = new WeakMap<
+      City,
+      { stamp: string; beliefs: SquareBelief[] }
+    >(),
+    squaresFor = (city: City): SquareBelief[] => {
+      const stamp = `${generation}:${state.pantheons().length}:${
+          state.heldBeliefs().length
+        }:${game.turn.value()}:${city.player().id()}`,
+        known = citySquares.get(city);
+
+      if (known !== undefined && known.stamp === stamp) {
+        return known.beliefs;
+      }
+
+      const pantheonBelief = state.belief(city.player()),
+        followed = [...followerSquares.keys()].some((belief) =>
+          state.heldBeliefs().isHeld(belief)
+        )
+          ? state.majority(city)
+          : null,
+        beliefs = [
+          ...(pantheonBelief !== null && pantheonSquares.has(pantheonBelief)
+            ? [pantheonSquares.get(pantheonBelief)!]
+            : []),
+          ...(followed === null
+            ? []
+            : [...followerSquares.entries()]
+                .filter(([belief]) => state.holds(followed, belief))
+                .map(([, square]) => square)),
+        ];
+
+      citySquares.set(city, { stamp, beliefs });
+
+      return beliefs;
+    };
+
+  // The one rule that gives what the square beliefs give. At the default priority, so after a set's own changes to a
+  //  square (Civ2's pollution, a government's penalty): a belief's bonus is given whole, as a building's is. Registered only once one is held, as a rule set with no
+  //  `CityTileYield` rules of its own (Civ1's) has the city use each square's own yields without copying them.
+  const squareRule = new CityTileYield(
+      'religion:city/tile-yield/square-beliefs',
+      new Criterion(
+        (city: City, tile: Tile): boolean => squaresFor(city).length > 0
+      ),
+      new Effect((city: City, tile: Tile, yields: Yield[]): void =>
+        squaresFor(city)
+          .filter((square) =>
+            square.ownSquare
+              ? tile === city.tile()
+              : [...namesOnTile(tile)].some((name) => square.names.has(name))
+          )
+          .forEach((square) => {
+            // Added to the square's own yield of the kind, where it has one, so that each kind is one yield.
+            const existing = yields.find(
+              (tileYield) => tileYield.constructor === square.Type
+            );
+
+            if (existing !== undefined) {
+              existing.add(square.value, square.source);
+
+              return;
+            }
+
+            yields.push(new square.Type(square.value, square.source));
+          })
+      )
+    ),
+    // Whether one of the square beliefs is held: a pantheon's, or a religion's.
+    squareBeliefHeld = (): boolean =>
+      state
+        .pantheons()
+        .entries()
+        .some((pantheon) => pantheonSquares.has(pantheon.belief())) ||
+      [...followerSquares.keys()].some((belief) =>
+        state.heldBeliefs().isHeld(belief)
+      );
+
+  let squareRuleRegistered = false;
+
+  /** Registers the square beliefs' rule, once one of them is held. */
+  const ensureSquareRule = (): void => {
+    if (squareRuleRegistered || !squareBeliefHeld()) {
+      return;
+    }
+
+    squareRuleRegistered = true;
+    game.rules.register(squareRule);
+  };
+
+  // A belief that gives a city it helps `amount` more `Type`, where that is more than none: worked out once.
   const cityBelief = (
     belief: BeliefType,
     helps: (city: City) => boolean,
@@ -247,8 +369,12 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
 
     return new CityYield(
       `religion:city/yield/${nameOf(belief.prototype)}`,
-      new Criterion((city: City): boolean => helps(city) && amount(city) > 0),
-      new Effect((city: City): Yield => new Type(amount(city), source))
+      new Criterion((city: City): boolean => helps(city)),
+      new Effect((city: City): Yield[] => {
+        const value = amount(city);
+
+        return value > 0 ? [new Type(value, source)] : [];
+      })
     );
   };
 
@@ -274,7 +400,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
     );
   };
 
-  // The holy city's own, for the religion that holds `belief`.
+  // The holy city's own, for the religion that holds `belief`: whoever holds the city, as Pilgrim Roads has it.
   const holyCityBelief = (
     belief: BeliefType,
     Type: YieldType,
@@ -282,7 +408,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
   ): CityYield =>
     cityBelief(
       belief,
-      (city) => holyCityOf(city, belief) !== null,
+      (city) => state.heldBeliefs().isHeld(belief),
       Type,
       (city) => {
         const religion = holyCityOf(city, belief);
@@ -297,66 +423,79 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
     (city: City): number =>
       Math.floor(state.followersOf(city, state.majority(city)!) / per);
 
+  // Worked out again once a city follows another religion; and the square beliefs' rule registered once one is held,
+  //  as a pantheon is founded or a religion founded or enhanced, or as a game is loaded that has one.
+  state.whenBeliefsChange(() => {
+    generation++;
+    ensureSquareRule();
+  });
+
   game.rules.register(
+    new MajorityChanged(
+      'religion:city/majority-changed/square-beliefs',
+      new Effect((): void => {
+        generation++;
+      })
+    ),
+    // A loaded game's beliefs: asked as the first city's yields are worked out, before its squares are. Nothing more
+    //  is given here.
+    new CityYield(
+      'religion:city/yield/square-beliefs',
+      new Priority(0),
+      new Effect((): Yield[] => {
+        ensureSquareRule();
+
+        return [];
+      })
+    ),
     // Pantheon beliefs.
-    terrainBelief(GroveKeepersBelief, pantheonOf, Faith, {
+    ...terrainBelief(GroveKeepersBelief, 'pantheon', Faith, {
       terrains: ['Forest'],
     }),
-    terrainBelief(MountainOraclesBelief, pantheonOf, Faith, {
+    ...terrainBelief(MountainOraclesBelief, 'pantheon', Faith, {
       terrains: ['Hills', 'Mountains'],
     }),
-    terrainBelief(DuneSongsBelief, pantheonOf, Faith, {
+    ...terrainBelief(DuneSongsBelief, 'pantheon', Faith, {
       terrains: ['Desert'],
     }),
-    terrainBelief(TideCallersBelief, pantheonOf, Production, {
+    ...terrainBelief(TideCallersBelief, 'pantheon', Production, {
       terrains: ['Ocean'],
     }),
-    terrainBelief(HuntersMoonBelief, pantheonOf, Food, {
+    ...terrainBelief(HuntersMoonBelief, 'pantheon', Food, {
       features: ['Game', 'Furs', 'Ivory', 'Pheasant'],
     }),
-    terrainBelief(HerdWatchersBelief, pantheonOf, Faith, {
+    ...terrainBelief(HerdWatchersBelief, 'pantheon', Faith, {
       features: ['Horse', 'Buffalo'],
     }),
-    terrainBelief(MarshLanternsBelief, pantheonOf, Faith, {
+    ...terrainBelief(MarshLanternsBelief, 'pantheon', Faith, {
       terrains: ['Swamp', 'Jungle'],
     }),
-    terrainBelief(SnowWatchersBelief, pantheonOf, Faith, {
+    ...terrainBelief(SnowWatchersBelief, 'pantheon', Faith, {
       terrains: ['Tundra', 'Arctic', 'Glacier'],
     }),
-    terrainBelief(NetBlessersBelief, pantheonOf, Food, {
+    ...terrainBelief(NetBlessersBelief, 'pantheon', Food, {
       features: ['Fish', 'Whales'],
     }),
-    terrainBelief(DeepDelversBelief, pantheonOf, Production, {
+    ...terrainBelief(DeepDelversBelief, 'pantheon', Production, {
       features: ['Coal', 'Iron'],
     }),
-    terrainBelief(OpenFurrowsBelief, pantheonOf, Faith, {
+    ...terrainBelief(OpenFurrowsBelief, 'pantheon', Faith, {
       terrains: ['Plains'],
     }),
-    terrainBelief(
+    ...terrainBelief(
       SpringKeepersBelief,
-      pantheonOf,
+      'pantheon',
       Faith,
       { features: ['Oasis'] },
       SPRING_KEEPERS_FAITH
     ),
     // A river is a terrain in Civ1 and a feature in Civ2.
-    terrainBelief(FordShrinesBelief, pantheonOf, Faith, {
+    ...terrainBelief(FordShrinesBelief, 'pantheon', Faith, {
       terrains: ['River'],
       features: ['River'],
     }),
     // Seed Mothers: the city's own square.
-    new CityTileYield(
-      'religion:city/tile-yield/SeedMothersBelief',
-      new Criterion(
-        (city: City, tile: Tile): boolean =>
-          tile === city.tile() && pantheonOf(SeedMothersBelief)(city)
-      ),
-      new Effect((city: City, tile: Tile, yields: Yield[]): void => {
-        yields.push(
-          new Food(TERRAIN_BELIEF_BONUS, 'religion:SeedMothersBelief')
-        );
-      })
-    ),
+    ...terrainBelief(SeedMothersBelief, 'pantheon', Food, { ownSquare: true }),
     cityBelief(
       SmithsFireBelief,
       pantheonOf(SmithsFireBelief),
@@ -392,10 +531,13 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
         }
 
         // A city with no build record, as a test's may be, builds nothing.
-        const [cityBuild] = game.cityBuilds
-            .entries()
-            .filter((entry) => entry.city() === city),
-          building = cityBuild?.building() ?? null;
+        let building = null;
+
+        try {
+          building = game.cityBuilds.getByCity(city).building();
+        } catch {
+          return false;
+        }
 
         return (
           building !== null &&
@@ -488,19 +630,22 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
       MarvelHymnsBelief,
       following(MarvelHymnsBelief),
       Faith,
-      (city) => MARVEL_HYMNS_FAITH * game.wonders.getByCity(city).length
+      (city) =>
+        MARVEL_HYMNS_FAITH *
+        game.wonders.getByCity(city).filter((wonder) => !wonder.destroyed())
+          .length
     ),
     buildingBelief(TempleScribesBelief, Temple, Research),
-    terrainBelief(FishersChapelsBelief, following, Food, {
+    ...terrainBelief(FishersChapelsBelief, 'following', Food, {
       terrains: ['Ocean'],
     }),
-    terrainBelief(WoodwrightsRiteBelief, following, Production, {
+    ...terrainBelief(WoodwrightsRiteBelief, 'following', Production, {
       terrains: ['Forest'],
     }),
-    terrainBelief(TerracePsalmsBelief, following, Food, {
+    ...terrainBelief(TerracePsalmsBelief, 'following', Food, {
       terrains: ['Hills'],
     }),
-    terrainBelief(WaysideWellsBelief, following, Food, {
+    ...terrainBelief(WaysideWellsBelief, 'following', Food, {
       terrains: ['Desert'],
     }),
     // Research for each Mountains square worked, as a square's own research isn't counted the same way by every set.
@@ -549,7 +694,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
       state.size(city) >= LARGE_CITY_SIZE ? FEAST_DAYS_GOLD : 0
     ),
     buildingBelief(LayBrothersBelief, Shrine, Production),
-    terrainBelief(FieldBlessingsBelief, following, Food, {
+    ...terrainBelief(FieldBlessingsBelief, 'following', Food, {
       terrains: ['Plains'],
     })
   );
