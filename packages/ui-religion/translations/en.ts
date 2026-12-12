@@ -23,7 +23,7 @@ i18next.addResources('en', 'unit', {
   'GreatProphet.name': 'Great Prophet',
   'Action.SpreadReligion.name': 'Spread religion',
   'Unit.spreads.label': 'Spreads',
-  'Unit.spreads.value': '{{left}} of {{of}}',
+  'Unit.spreads.value': '{{left, number}} of {{of, number}}',
   'Action.SpreadReligion.icon': 'R',
   'Action.BuildHolySite.name': 'Build a Holy Site',
   'Action.BuildHolySite.icon': 'H',
@@ -47,13 +47,13 @@ i18next.addResources('en', 'default', {
   'Civilopedia.effect.city_yield': '+{{value, number}} {{yield}} a turn',
   // What the religious Wonders do, from their rules' descriptions.
   'Civilopedia.effect.religion_extra_spreads_one':
-    'Missionaries and Great Prophets from its city can spread their religion {{count}} more time',
+    'Missionaries and Great Prophets from its city can spread their religion {{count, number}} more time',
   'Civilopedia.effect.religion_extra_spreads_other':
-    'Missionaries and Great Prophets from its city can spread their religion {{count}} more times',
+    'Missionaries and Great Prophets from its city can spread their religion {{count, number}} more times',
   'Civilopedia.effect.religion_free_units_one':
     'Gives you a free {{unit}} when it’s completed',
   'Civilopedia.effect.religion_free_units_other':
-    'Gives you {{count}} free {{unit}} units when it’s completed',
+    'Gives you {{count, number}} free {{unit}} units when it’s completed',
   // Hagia Sophia and Borobudur need one of these, whichever the rules have, and the other has no entry of its own.
   'Civilopedia.class.Monotheism': 'Monotheism',
   'Civilopedia.class.ReligionAdvance': 'Religion',
@@ -69,12 +69,12 @@ i18next.addResources('en', 'default', {
   'City.religion.badge.holy': 'Follows {{religion}}, its holy city',
   'City.religion.badge.holyOf':
     'Follows {{religion}}, the holy city of {{holy}}',
-  'City.religion.followers_one': '{{religion}}: {{count}} citizen',
-  'City.religion.followers_other': '{{religion}}: {{count}} citizens',
+  'City.religion.followers_one': '{{religion}}: {{count, number}} citizen',
+  'City.religion.followers_other': '{{religion}}: {{count, number}} citizens',
   'Actions.FoundPantheon.title': 'Found a pantheon',
   'Actions.FoundPantheon.confirm': 'Found it',
   'Actions.FoundPantheon.body':
-    'Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost}} faith. Choose the belief it holds:',
+    'Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost, number}} faith. Choose the belief it holds:',
   'Belief.name.HearthSpiritsBelief': 'Hearth Spirits',
   'Belief.text.HearthSpiritsBelief':
     'Each of your cities gathers 1 more faith a turn.',
@@ -168,7 +168,7 @@ i18next.addResources('en', 'default', {
   'Actions.ReligionOffered.title': 'Found a religion',
   'Actions.ReligionOffered.later': 'Not now',
   'Actions.FoundReligion.body':
-    'Spend {{cost}} faith to found a religion of your choice. Your first city becomes its holy city.',
+    'Spend {{cost, number}} faith to found a religion of your choice. Your first city becomes its holy city.',
   'Actions.FoundReligion.religion': 'Choose the religion:',
   'Actions.FoundReligion.confirm': 'Found it',
   // Each belief a founding or an enhancing asks for, by its kind; a religion has one founder belief, which helps the
@@ -357,10 +357,10 @@ i18next.addResources('en', 'default', {
   'City.Happiness.reason.QuietRoomsContent': 'Quiet Rooms',
   'City.Happiness.reason.GreatHallsContent': 'Great Halls',
   'City.religion.belief': 'Belief: {{belief}}',
-  'City.religion.buy': 'Buy a {{item}} for {{cost}} faith',
+  'City.religion.buy': 'Buy a {{item}} for {{cost, number}} faith',
   'City.religion.buyTitle': 'Buy with faith',
   'City.religion.buyBody':
-    'Buy a {{item}} here for {{cost}} faith? It is ready at once.',
+    'Buy a {{item}} here for {{cost, number}} faith? It is ready at once.',
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith':
     'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.',
@@ -448,9 +448,10 @@ i18next.addResources('en', 'default', {
   'ReligionReport.religion.no-city': 'You need a city to found a religion.',
   'ReligionReport.religion.founded': 'You have founded a religion.',
   'ReligionReport.religion.barbarian': 'The barbarians found no religion.',
-  'ReligionReport.founded': 'You founded {{religion}} on turn {{turn}}.',
+  'ReligionReport.founded':
+    'You founded {{religion}} on turn {{turn, number}}.',
   'ReligionReport.founded-holy':
-    'You founded {{religion}} on turn {{turn}}, in its holy city, {{- name, cityName}}.',
+    'You founded {{religion}} on turn {{turn, number}}, in its holy city, {{- name, cityName}}.',
   'ReligionReport.following_one':
     '{{count, number}} city in the world follows it, {{own, number}} of them yours.',
   'ReligionReport.following_other':

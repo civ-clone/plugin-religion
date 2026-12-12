@@ -40,23 +40,17 @@ import { t } from 'i18next';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
 // The faith the player has, and what their cities make a turn after it, as the treasury's pill has its gold: the
-//  yield's own pill, given the player's store (`faith`, which `base-yield-faith` sends with the player), and their
-//  pantheon in its title.
+//  yield's own pill, given the player's store (`faith`, which `base-yield-faith` sends with the player), which the
+//  renderer formats as it does the gold (civ-clone/web-renderer#1981), and their pantheon in its title.
 const faithPill: PlayerStat['pill'] = (context) => {
-  const pill = yieldStatPill('Faith')!(context),
-    faith = (context.player as { faith?: unknown }).faith;
+  const pill = yieldStatPill(
+    'Faith',
+    (player) => (player as { faith?: unknown }).faith
+  )!(context);
 
-  if (pill === null || typeof faith !== 'number') {
+  if (pill === null) {
     return pill;
   }
-
-  const value = pill.querySelector('.value')!,
-    perTurn = value.textContent ?? '';
-
-  pill.querySelector('.detail')!.textContent = perTurn.startsWith('-')
-    ? perTurn
-    : `+${perTurn}`;
-  value.textContent = String(faith);
 
   // Their pantheon, if they have one, in its title (`pantheon`, which `religion` sends with the player).
   const pantheon = (context.player as { pantheon?: unknown }).pantheon;
