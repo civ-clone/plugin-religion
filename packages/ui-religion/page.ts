@@ -163,11 +163,13 @@ export default (scope: GameScope): void => {
       new FoundReligionAction(action, transport),
   });
   // Once a Great Prophet sets out to enhance its religion, a question in the Next Turn queue they must answer before the
-  //  turn ends, after founding one.
+  //  turn ends, after founding one. Asked by the player's own order, its window opens at once, rather than waiting
+  //  unseen behind the Prophet that asked it.
   registerPlayerAction(scope, 'ReligionEnhancementOffered', {
     panel: 'primary',
     priority: 73,
     queue: 26,
+    opensWhenRaised: true,
     component: (action, { transport }) =>
       new EnhanceReligionAction(action, transport),
   });
