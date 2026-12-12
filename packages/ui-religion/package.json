@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/ui-religion",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "What civ-clone's renderer shows of Religion: founding one, faith in the city screen and top bar, the Missionary, and Civilopedia pages.",
   "repository": "git@github.com:civ-clone/plugin-religion.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
