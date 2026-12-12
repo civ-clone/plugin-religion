@@ -6,8 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.HolySite = void 0;
 const TileImprovement_1 = __importDefault(require("@civ-clone/core-tile-improvement/TileImprovement"));
 /**
- * A place of pilgrimage, built by a Great Prophet on a square one of its player's cities can work, as Civilization V's
- *  Holy Site: the square gathers faith while a city works it.
+ * A place of pilgrimage, built by a Great Prophet on a tile one of its player's cities can work, as Civilization V's
+ *  Holy Site: the tile gathers faith while a city works it.
  */
 class HolySite extends TileImprovement_1.default {
 }

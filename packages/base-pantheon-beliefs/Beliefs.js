@@ -28,19 +28,19 @@ class SteadfastHeartsBelief extends Belief_1.default {
 }
 exports.SteadfastHeartsBelief = SteadfastHeartsBelief;
 SteadfastHeartsBelief.aliases = ['SteadfastHearts'];
-/** The player's cities gather more faith from the Forest squares they work. */
+/** The player's cities gather more faith from the Forest tiles they work. */
 class GroveKeepersBelief extends Belief_1.default {
 }
 exports.GroveKeepersBelief = GroveKeepersBelief;
-/** The player's cities gather more faith from the Hills and Mountains squares they work. */
+/** The player's cities gather more faith from the Hills and Mountains tiles they work. */
 class MountainOraclesBelief extends Belief_1.default {
 }
 exports.MountainOraclesBelief = MountainOraclesBelief;
-/** The player's cities gather more faith from the Desert squares they work. */
+/** The player's cities gather more faith from the Desert tiles they work. */
 class DuneSongsBelief extends Belief_1.default {
 }
 exports.DuneSongsBelief = DuneSongsBelief;
-/** The player's cities gather more shields from the Ocean squares they work. */
+/** The player's cities gather more shields from the Ocean tiles they work. */
 class TideCallersBelief extends Belief_1.default {
 }
 exports.TideCallersBelief = TideCallersBelief;
@@ -52,7 +52,7 @@ exports.HuntersMoonBelief = HuntersMoonBelief;
 class HerdWatchersBelief extends Belief_1.default {
 }
 exports.HerdWatchersBelief = HerdWatchersBelief;
-/** The player's cities gather more food from their own squares. */
+/** The player's cities gather more food from their own tiles. */
 class SeedMothersBelief extends Belief_1.default {
 }
 exports.SeedMothersBelief = SeedMothersBelief;
@@ -64,11 +64,11 @@ exports.SmithsFireBelief = SmithsFireBelief;
 class StoneRaisersBelief extends Belief_1.default {
 }
 exports.StoneRaisersBelief = StoneRaisersBelief;
-/** The player's cities gather more faith from the Swamp and Jungle squares they work. */
+/** The player's cities gather more faith from the Swamp and Jungle tiles they work. */
 class MarshLanternsBelief extends Belief_1.default {
 }
 exports.MarshLanternsBelief = MarshLanternsBelief;
-/** The player's cities gather more faith from the Tundra, Arctic and Glacier squares they work. */
+/** The player's cities gather more faith from the Tundra, Arctic and Glacier tiles they work. */
 class SnowWatchersBelief extends Belief_1.default {
 }
 exports.SnowWatchersBelief = SnowWatchersBelief;
@@ -80,7 +80,7 @@ exports.NetBlessersBelief = NetBlessersBelief;
 class DeepDelversBelief extends Belief_1.default {
 }
 exports.DeepDelversBelief = DeepDelversBelief;
-/** The player's cities gather more faith from the Plains squares they work. */
+/** The player's cities gather more faith from the Plains tiles they work. */
 class OpenFurrowsBelief extends Belief_1.default {
 }
 exports.OpenFurrowsBelief = OpenFurrowsBelief;
@@ -88,7 +88,7 @@ exports.OpenFurrowsBelief = OpenFurrowsBelief;
 class SpringKeepersBelief extends Belief_1.default {
 }
 exports.SpringKeepersBelief = SpringKeepersBelief;
-/** The player's cities gather more faith from the river squares they work. */
+/** The player's cities gather more faith from the river tiles they work. */
 class FordShrinesBelief extends Belief_1.default {
 }
 exports.FordShrinesBelief = FordShrinesBelief;

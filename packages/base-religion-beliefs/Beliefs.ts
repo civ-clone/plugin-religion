@@ -81,19 +81,19 @@ export class MarvelHymnsBelief extends FollowerBelief {}
 /** A Temple in a city following the religion makes research. */
 export class TempleScribesBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more food from the Ocean squares it works. */
+/** A city following the religion gathers more food from the Ocean tiles it works. */
 export class FishersChapelsBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more shields from the Forest squares it works. */
+/** A city following the religion gathers more shields from the Forest tiles it works. */
 export class WoodwrightsRiteBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more food from the Hills squares it works. */
+/** A city following the religion gathers more food from the Hills tiles it works. */
 export class TerracePsalmsBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more food from the Desert squares it works. */
+/** A city following the religion gathers more food from the Desert tiles it works. */
 export class WaysideWellsBelief extends FollowerBelief {}
 
-/** A city following the religion makes research for the Mountains squares it works. */
+/** A city following the religion makes research for the Mountains tiles it works. */
 export class MountainHermitsBelief extends FollowerBelief {}
 
 /** A larger city following the religion gathers more food. */
@@ -123,7 +123,7 @@ export class FeastDaysBelief extends FollowerBelief {}
 /** A Shrine in a city following the religion makes shields. */
 export class LayBrothersBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more food from the Plains squares it works. */
+/** A city following the religion gathers more food from the Plains tiles it works. */
 export class FieldBlessingsBelief extends FollowerBelief {}
 
 // Enhancer beliefs.

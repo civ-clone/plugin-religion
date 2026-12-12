@@ -95,23 +95,23 @@ exports.MarvelHymnsBelief = MarvelHymnsBelief;
 class TempleScribesBelief extends Belief_1.FollowerBelief {
 }
 exports.TempleScribesBelief = TempleScribesBelief;
-/** A city following the religion gathers more food from the Ocean squares it works. */
+/** A city following the religion gathers more food from the Ocean tiles it works. */
 class FishersChapelsBelief extends Belief_1.FollowerBelief {
 }
 exports.FishersChapelsBelief = FishersChapelsBelief;
-/** A city following the religion gathers more shields from the Forest squares it works. */
+/** A city following the religion gathers more shields from the Forest tiles it works. */
 class WoodwrightsRiteBelief extends Belief_1.FollowerBelief {
 }
 exports.WoodwrightsRiteBelief = WoodwrightsRiteBelief;
-/** A city following the religion gathers more food from the Hills squares it works. */
+/** A city following the religion gathers more food from the Hills tiles it works. */
 class TerracePsalmsBelief extends Belief_1.FollowerBelief {
 }
 exports.TerracePsalmsBelief = TerracePsalmsBelief;
-/** A city following the religion gathers more food from the Desert squares it works. */
+/** A city following the religion gathers more food from the Desert tiles it works. */
 class WaysideWellsBelief extends Belief_1.FollowerBelief {
 }
 exports.WaysideWellsBelief = WaysideWellsBelief;
-/** A city following the religion makes research for the Mountains squares it works. */
+/** A city following the religion makes research for the Mountains tiles it works. */
 class MountainHermitsBelief extends Belief_1.FollowerBelief {
 }
 exports.MountainHermitsBelief = MountainHermitsBelief;
@@ -151,7 +151,7 @@ exports.FeastDaysBelief = FeastDaysBelief;
 class LayBrothersBelief extends Belief_1.FollowerBelief {
 }
 exports.LayBrothersBelief = LayBrothersBelief;
-/** A city following the religion gathers more food from the Plains squares it works. */
+/** A city following the religion gathers more food from the Plains tiles it works. */
 class FieldBlessingsBelief extends Belief_1.FollowerBelief {
 }
 exports.FieldBlessingsBelief = FieldBlessingsBelief;

@@ -32,7 +32,7 @@ i18next.addResources('en', 'unit', {
   'Improvement.HolySite.name': 'Holy Site',
 });
 
-// The Holy Site, named where a square's improvements are: the map's tooltip and the Civilopedia.
+// The Holy Site, named where a tile's improvements are: the map's tooltip and the Civilopedia.
 i18next.addResources('en', 'world', {
   'Improvement.HolySite.name': 'Holy Site',
 });
@@ -89,25 +89,25 @@ i18next.addResources('en', 'default', {
     "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.GroveKeepersBelief': 'Grove Keepers',
   'Belief.text.GroveKeepersBelief':
-    'Your cities gather 1 more faith from each Forest square they work.',
+    'Your cities gather 1 more faith from each Forest tile they work.',
   'Belief.name.MountainOraclesBelief': 'Mountain Oracles',
   'Belief.text.MountainOraclesBelief':
-    'Your cities gather 1 more faith from each Hills or Mountains square they work.',
+    'Your cities gather 1 more faith from each Hills or Mountains tile they work.',
   'Belief.name.DuneSongsBelief': 'Dune Songs',
   'Belief.text.DuneSongsBelief':
-    'Your cities gather 1 more faith from each Desert square they work.',
+    'Your cities gather 1 more faith from each Desert tile they work.',
   'Belief.name.TideCallersBelief': 'Tide Callers',
   'Belief.text.TideCallersBelief':
-    'Your cities make 1 more shield from each Ocean square they work.',
+    'Your cities make 1 more shield from each Ocean tile they work.',
   'Belief.name.HuntersMoonBelief': 'Hunter’s Moon',
   'Belief.text.HuntersMoonBelief':
-    'Your cities gather 1 more food from each square of game, furs, ivory or pheasant they work.',
+    'Your cities gather 1 more food from each tile of game, furs, ivory or pheasant they work.',
   'Belief.name.HerdWatchersBelief': 'Herd Watchers',
   'Belief.text.HerdWatchersBelief':
-    'Your cities gather 1 more faith from each square of horses or buffalo they work.',
+    'Your cities gather 1 more faith from each tile of horses or buffalo they work.',
   'Belief.name.SeedMothersBelief': 'Seed Mothers',
   'Belief.text.SeedMothersBelief':
-    'Each of your cities gathers 1 more food from its own square.',
+    'Each of your cities gathers 1 more food from its own tile.',
   'Belief.name.SmithsFireBelief': 'Smith’s Fire',
   'Belief.text.SmithsFireBelief':
     'Each of your cities of size 3 or more makes 1 more shield a turn.',
@@ -116,25 +116,25 @@ i18next.addResources('en', 'default', {
     'Your cities make a quarter more shields while they build a Wonder.',
   'Belief.name.MarshLanternsBelief': 'Marsh Lanterns',
   'Belief.text.MarshLanternsBelief':
-    'Your cities gather 1 more faith from each Swamp or Jungle square they work.',
+    'Your cities gather 1 more faith from each Swamp or Jungle tile they work.',
   'Belief.name.SnowWatchersBelief': 'Snow Watchers',
   'Belief.text.SnowWatchersBelief':
-    'Your cities gather 1 more faith from each Tundra, Arctic or Glacier square they work.',
+    'Your cities gather 1 more faith from each Tundra, Arctic or Glacier tile they work.',
   'Belief.name.NetBlessersBelief': 'Net Blessers',
   'Belief.text.NetBlessersBelief':
-    'Your cities gather 1 more food from each square of fish or whales they work.',
+    'Your cities gather 1 more food from each tile of fish or whales they work.',
   'Belief.name.DeepDelversBelief': 'Deep Delvers',
   'Belief.text.DeepDelversBelief':
-    'Your cities make 1 more shield from each square of coal or iron they work.',
+    'Your cities make 1 more shield from each tile of coal or iron they work.',
   'Belief.name.OpenFurrowsBelief': 'Open Furrows',
   'Belief.text.OpenFurrowsBelief':
-    'Your cities gather 1 more faith from each Plains square they work.',
+    'Your cities gather 1 more faith from each Plains tile they work.',
   'Belief.name.SpringKeepersBelief': 'Spring Keepers',
   'Belief.text.SpringKeepersBelief':
     'Your cities gather 2 more faith from each oasis they work.',
   'Belief.name.FordShrinesBelief': 'Ford Shrines',
   'Belief.text.FordShrinesBelief':
-    'Your cities gather 1 more faith from each river square they work.',
+    'Your cities gather 1 more faith from each river tile they work.',
   'Belief.name.ElderCouncilsBelief': 'Elder Councils',
   'Belief.text.ElderCouncilsBelief':
     'Each of your cities of size 5 or more makes 1 more research a turn.',
@@ -152,7 +152,7 @@ i18next.addResources('en', 'default', {
     'In each of your cities of size 6 or more, 1 unhappy citizen is content.',
   'Belief.name.RiverBlessingBelief': 'River Blessing',
   'Belief.text.RiverBlessingBelief':
-    'In each of your cities working a river square, 1 unhappy citizen is content.',
+    'In each of your cities working a river tile, 1 unhappy citizen is content.',
   'Belief.name.WatchStonesBelief': 'Watch Stones',
   'Belief.text.WatchStonesBelief':
     'Your units defending your cities are a quarter stronger.',
@@ -258,19 +258,19 @@ i18next.addResources('en', 'default', {
     'A Temple in a city following the religion makes 1 research a turn.',
   'Belief.name.FishersChapelsBelief': 'Fishers’ Chapels',
   'Belief.text.FishersChapelsBelief':
-    'A city following the religion gathers 1 more food from each Ocean square it works.',
+    'A city following the religion gathers 1 more food from each Ocean tile it works.',
   'Belief.name.WoodwrightsRiteBelief': 'Woodwrights’ Rite',
   'Belief.text.WoodwrightsRiteBelief':
-    'A city following the religion makes 1 more shield from each Forest square it works.',
+    'A city following the religion makes 1 more shield from each Forest tile it works.',
   'Belief.name.TerracePsalmsBelief': 'Terrace Psalms',
   'Belief.text.TerracePsalmsBelief':
-    'A city following the religion gathers 1 more food from each Hills square it works.',
+    'A city following the religion gathers 1 more food from each Hills tile it works.',
   'Belief.name.WaysideWellsBelief': 'Wayside Wells',
   'Belief.text.WaysideWellsBelief':
-    'A city following the religion gathers 1 more food from each Desert square it works.',
+    'A city following the religion gathers 1 more food from each Desert tile it works.',
   'Belief.name.MountainHermitsBelief': 'Mountain Hermits',
   'Belief.text.MountainHermitsBelief':
-    'A city following the religion makes 1 research a turn for each Mountains square it works.',
+    'A city following the religion makes 1 research a turn for each Mountains tile it works.',
   'Belief.name.HarvestPrayersBelief': 'Harvest Prayers',
   'Belief.text.HarvestPrayersBelief':
     'A city of size 5 or more following the religion gathers 1 more food a turn.',
@@ -300,7 +300,7 @@ i18next.addResources('en', 'default', {
     'A Shrine in a city following the religion makes 1 shield a turn.',
   'Belief.name.FieldBlessingsBelief': 'Field Blessings',
   'Belief.text.FieldBlessingsBelief':
-    'A city following the religion gathers 1 more food from each Plains square it works.',
+    'A city following the religion gathers 1 more food from each Plains tile it works.',
   'Belief.name.QuietRoomsBelief': 'Quiet Rooms',
   'Belief.text.QuietRoomsBelief':
     'A Shrine makes 1 unhappy citizen content in a city of size 3 or more following the religion.',
@@ -312,7 +312,7 @@ i18next.addResources('en', 'default', {
     'A city of size 3 or less following the religion gathers 1 more food a turn.',
   'Belief.name.LongRoadsBelief': 'Long Roads',
   'Belief.text.LongRoadsBelief':
-    'Cities following the religion press it on cities up to 13 squares away, not 10.',
+    'Cities following the religion press it on cities up to 13 tiles away, not 10.',
   'Belief.name.HumbleOrdersBelief': 'Humble Orders',
   'Belief.text.HumbleOrdersBelief':
     'Missionaries cost the founder 30% less faith to buy and 30% fewer shields to build.',
@@ -369,13 +369,13 @@ i18next.addResources('en', 'default', {
     "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 squares, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
+    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
-    'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land square one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
+    'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
   'Civilopedia.text.GatheringHall':
     'No city can build a Gathering Hall: only faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.',
   'Civilopedia.text.HolySite':
-    'Only a Great Prophet can build a Holy Site, on a land square one of your cities can work, other than the city’s own, and doing so uses it up. The square gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A square has one Holy Site at most, and a city founded on it takes it away.',
+    'Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.',
   'Civilopedia.text.Missionary':
     'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city, yours or another player’s, where some citizens don’t yet follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
   'Civilopedia.text.Stonehenge':

@@ -50,15 +50,15 @@ export declare class WorkingFaithBelief extends FollowerBelief {}
 export declare class MarvelHymnsBelief extends FollowerBelief {}
 /** A Temple in a city following the religion makes research. */
 export declare class TempleScribesBelief extends FollowerBelief {}
-/** A city following the religion gathers more food from the Ocean squares it works. */
+/** A city following the religion gathers more food from the Ocean tiles it works. */
 export declare class FishersChapelsBelief extends FollowerBelief {}
-/** A city following the religion gathers more shields from the Forest squares it works. */
+/** A city following the religion gathers more shields from the Forest tiles it works. */
 export declare class WoodwrightsRiteBelief extends FollowerBelief {}
-/** A city following the religion gathers more food from the Hills squares it works. */
+/** A city following the religion gathers more food from the Hills tiles it works. */
 export declare class TerracePsalmsBelief extends FollowerBelief {}
-/** A city following the religion gathers more food from the Desert squares it works. */
+/** A city following the religion gathers more food from the Desert tiles it works. */
 export declare class WaysideWellsBelief extends FollowerBelief {}
-/** A city following the religion makes research for the Mountains squares it works. */
+/** A city following the religion makes research for the Mountains tiles it works. */
 export declare class MountainHermitsBelief extends FollowerBelief {}
 /** A larger city following the religion gathers more food. */
 export declare class HarvestPrayersBelief extends FollowerBelief {}
@@ -78,7 +78,7 @@ export declare class NightVigilsBelief extends FollowerBelief {}
 export declare class FeastDaysBelief extends FollowerBelief {}
 /** A Shrine in a city following the religion makes shields. */
 export declare class LayBrothersBelief extends FollowerBelief {}
-/** A city following the religion gathers more food from the Plains squares it works. */
+/** A city following the religion gathers more food from the Plains tiles it works. */
 export declare class FieldBlessingsBelief extends FollowerBelief {}
 /** Cities following the religion press it harder on the cities near them. */
 export declare class FervourBelief extends EnhancerBelief {
