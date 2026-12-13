@@ -653,6 +653,16 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
     spreadsUsed: registry('religion:missionary-spreads')
       .map((spreads) => `${spreads.unit().id()} ${spreads.used()}`)
       .sort(),
+    // Each city that has followed a religion other than as its holy city, once: Welcome Gifts and Convert Offerings
+    //  give only the first time.
+    converted: registry('religion:converted')
+      .map(
+        (converted) =>
+          `${converted.city().id()} ${typeNameOf(
+            converted.religion().religion()
+          )}`
+      )
+      .sort(),
   }),
   // The faith every city standing gathers a turn, by where it comes from (`religion:shrine`, `religion:following`...),
   //  and what of it there is to gather it: Shrines, Temples and cities following a religion.
@@ -1240,6 +1250,32 @@ const page = async (): Promise<void> => {
             ).length,
             // Theirs and the other player's, beside any founded before them.
             religions: religionReportSent.religions.length - religionsBefore,
+            // Each religion's founder by their civilization, as the page names one: their own always, and another's
+            //  only as who did found it, or not at all where they haven't met.
+            founders: religionReportSent.religions.every(
+              (sentReligion: any) => {
+                const founded = state
+                    .founded()
+                    .entries()
+                    .find(
+                      (religion: any) =>
+                        typeNameOf(religion.religion()) ===
+                        sentReligion.religion
+                    ),
+                  civilization = founded?.founder().civilization() as any;
+
+                return (
+                  founded !== undefined &&
+                  (sentReligion.founder === null
+                    ? founded.founder() !== person
+                    : sentReligion.founder ===
+                      typeNameOf(
+                        (civilization.sourceClass?.() ??
+                          civilization.constructor) as never
+                      ))
+                );
+              }
+            ),
           },
     asked: ['PantheonOffered', 'ReligionOffered'].map((name) =>
       asked.includes(name)

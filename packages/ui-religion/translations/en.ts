@@ -194,7 +194,12 @@ i18next.addResources('en', 'default', {
   'Actions.FoundReligion.body': `Spend {{cost, number}} ${yieldMark(
     'Faith'
   )}faith to found a religion of your choice. Your first city becomes its holy city.`,
+  // Where only one religion is left to found, so there's no choosing.
+  'Actions.FoundReligion.body_last': `Spend {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith to found the last of the world’s religions not yet founded. Your first city becomes its holy city.`,
   'Actions.FoundReligion.religion': 'Choose the religion:',
+  'Actions.FoundReligion.religion_last': 'The religion:',
   'Actions.FoundReligion.confirm': 'Found it',
   // Each belief a founding or an enhancing asks for, by its kind; a religion has one founder belief, which helps the
   //  player who founded it, two follower beliefs, which help the cities following it, and one enhancer belief, which
@@ -450,7 +455,10 @@ i18next.addResources('en', 'default', {
     'Faith'
   )}faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(
     'Faith'
-  )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.`,
+  )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city, though taking the city may destroy it, as it may other buildings. A city has one at most.`,
+  'Civilopedia.text.Shrine': `A small place of worship, which any city can build: for most players, where their first ${yieldMark(
+    'Faith'
+  )}faith comes from. It is lost whenever its city is taken.`,
   'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 ${yieldMark(
     'Faith'
   )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,

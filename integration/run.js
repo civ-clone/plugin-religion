@@ -205,6 +205,35 @@ const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
   ['the page part’s belief links can be drawn', pageParts.error ?? null, null],
   [
+    'the founding window sends the religion and beliefs checked, by its button and by Enter on a choice, and says so where only one religion is left',
+    pageParts.windows && {
+      byButton: pageParts.windows.byButton,
+      byEnter: pageParts.windows.byEnter,
+      last: /the last of the world’s religions/.test(
+        pageParts.windows.last ?? ''
+      ),
+    },
+    {
+      byButton: [
+        {
+          name: 'ReligionOffered',
+          id: 'offer',
+          religion: 'Taoism',
+          chosen: ['MotherShrineBelief', 'FieldBlessingsBelief'],
+        },
+      ],
+      byEnter: [
+        {
+          name: 'ReligionOffered',
+          id: 'offer',
+          religion: 'Shinto',
+          chosen: ['AlmsBowlsBelief', 'FieldBlessingsBelief'],
+        },
+      ],
+      last: true,
+    },
+  ],
+  [
     'a belief’s link goes where its name goes in the line, in the translation’s order',
     pageParts.order,
     {
@@ -221,7 +250,13 @@ const checks = [
       pageParts.linked?.focused?.[2],
       pageParts.linked?.clicked,
     ],
-    ['BUTTON', 3, 'Alms Bowls', 'Open its Civilopedia entry', null],
+    [
+      'BUTTON',
+      3,
+      'Alms Bowls',
+      'Open the Civilopedia entry for Alms Bowls',
+      null,
+    ],
   ],
   [
     'one with no entry is its name alone, reached by Tab, with what it does and nothing about an entry',
@@ -485,6 +520,8 @@ const checks = [
           : []),
         // What Missionaries have spread, which lasts.
         ...(ticked.counted.spreads > 0 ? ['religion:lasting-pressure'] : []),
+        // The cities that have followed a religion other than as its holy city: an empty registry isn't saved.
+        ...(religion.converted.length > 0 ? ['religion:converted'] : []),
       ].every((name) => ticked.saved.includes(name)),
     ],
     [['religion'], true, true],
@@ -619,6 +656,7 @@ const checks = [
       foundingRefusal: 'founded',
       own: 1,
       religions: 2,
+      founders: true,
     },
   ],
   [

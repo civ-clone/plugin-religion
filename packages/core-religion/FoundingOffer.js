@@ -12,12 +12,18 @@ const Belief_1 = require("./Belief");
  *  Never saved: an offer is made again from the game's state when the player's actions are next asked for.
  */
 class FoundingOffer extends DataObject_1.DataObject {
-    /** `religions` may be one religion, as an offer was before a player chose among them. */
+    /**
+     * `religions` may be one religion, as an offer was before a player chose among them, but not none: with no religion
+     *  left there's nothing to found, and no offer.
+     */
     constructor(religions, cost, beliefs = []) {
         super();
         this._beliefs = [...beliefs];
         this._cost = cost;
         this._religions = Array.isArray(religions) ? [...religions] : [religions];
+        if (this._religions.length === 0) {
+            throw new TypeError('A founding offer needs a religion to found.');
+        }
         // One of each kind offered, in the order a religion takes them, then one of no kind.
         this._picks = (0, Belief_1.foundingPicks)(this._beliefs);
         this.addKey('beliefs', 'religions', 'cost', 'picks');

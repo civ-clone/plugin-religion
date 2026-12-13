@@ -12,6 +12,7 @@ const Cathedral_1 = __importDefault(require("@civ-clone/base-city-improvement-ca
 const CityTileYield_1 = __importDefault(require("@civ-clone/core-city/Rules/CityTileYield"));
 const Yield_1 = __importDefault(require("@civ-clone/core-city/Rules/Yield"));
 const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
+const Description_1 = __importDefault(require("@civ-clone/core-rule/Description"));
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Faith_1 = __importDefault(require("@civ-clone/base-yield-faith/Faith"));
 const Food_1 = __importDefault(require("@civ-clone/base-terrain-yield-food/Food"));
@@ -314,7 +315,7 @@ const registerBeliefRules = (game, state) => {
     state.weigh(Beliefs_4.RiverBlessingBelief, (player) => worked(player, ['River']) > 0 ? numbers_2.BELIEF_WEIGHT : 0);
     game.rules.register(
     // A Gathering Hall calms a citizen in its city, wherever it stands, as a building does.
-    new Cost_1.default('religion:city/cost/gathering-hall', new Priority_1.default(numbers_2.CONTENT_PRIORITY), new Criterion_1.default((city, yields) => (0, reduceYields_1.reduceYield)(yields, Unhappiness_1.default) > 0 && has(city, GatheringHall_1.default)), new Effect_1.default((city) => new Yields_1.GatheringHallContent(1, 'religion:gathering-hall'))), contentBelief(Beliefs_4.KindredFiresBelief, pantheonOf(Beliefs_4.KindredFiresBelief), Yields_1.KindredFiresContent, (city) => (state.size(city) >= numbers_2.KINDRED_FIRES_SIZE ? 1 : 0)), contentBelief(Beliefs_4.RiverBlessingBelief, pantheonOf(Beliefs_4.RiverBlessingBelief), Yields_1.RiverBlessingContent, (city) => city
+    new Cost_1.default('religion:city/cost/gathering-hall', new Priority_1.default(numbers_2.CONTENT_PRIORITY), new Criterion_1.default((city, yields) => (0, reduceYields_1.reduceYield)(yields, Unhappiness_1.default) > 0 && has(city, GatheringHall_1.default)), new Effect_1.default((city) => new Yields_1.GatheringHallContent(1, 'religion:gathering-hall')), new Description_1.default({ type: 'content', subject: GatheringHall_1.default, value: 1 })), contentBelief(Beliefs_4.KindredFiresBelief, pantheonOf(Beliefs_4.KindredFiresBelief), Yields_1.KindredFiresContent, (city) => (state.size(city) >= numbers_2.KINDRED_FIRES_SIZE ? 1 : 0)), contentBelief(Beliefs_4.RiverBlessingBelief, pantheonOf(Beliefs_4.RiverBlessingBelief), Yields_1.RiverBlessingContent, (city) => city
         .tilesWorked()
         .entries()
         .some((tile) => namesOnTile(tile).has('River'))

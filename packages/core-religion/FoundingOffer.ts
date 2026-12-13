@@ -22,7 +22,10 @@ export class FoundingOffer extends DataObject {
   private _picks: (BeliefKind | null)[];
   private _religions: ReligionType[];
 
-  /** `religions` may be one religion, as an offer was before a player chose among them. */
+  /**
+   * `religions` may be one religion, as an offer was before a player chose among them, but not none: with no religion
+   *  left there's nothing to found, and no offer.
+   */
   constructor(
     religions: ReligionType | ReligionType[],
     cost: number,
@@ -33,6 +36,11 @@ export class FoundingOffer extends DataObject {
     this._beliefs = [...beliefs];
     this._cost = cost;
     this._religions = Array.isArray(religions) ? [...religions] : [religions];
+
+    if (this._religions.length === 0) {
+      throw new TypeError('A founding offer needs a religion to found.');
+    }
+
     // One of each kind offered, in the order a religion takes them, then one of no kind.
     this._picks = foundingPicks(this._beliefs);
 

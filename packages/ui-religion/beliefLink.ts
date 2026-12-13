@@ -61,7 +61,9 @@ export const beliefLink = (
       benefit.textContent = text;
       // What the name does, which the link's own title said before the tooltip took its place.
       hint.className = 'religion-belief-hint';
-      hint.textContent = t('Civilopedia.open-entry');
+      hint.textContent = t('Civilopedia.open-entry', {
+        name: beliefName(belief),
+      });
 
       return {
         title: beliefName(belief),

@@ -5,9 +5,9 @@
   "license": "MIT",
   "scripts": {
     "build": "npm run ts:compile && npm run prettier:format",
-    "prettier:check": "prettier --config .prettierrc --check 'packages/**/*.ts' 'integration/*.{ts,js}' README.md",
-    "prettier:format": "prettier --config .prettierrc --write 'packages/**/*.ts' 'integration/*.{ts,js}' README.md",
-    "test": "ts-mocha -p tsconfig.json 'packages/*/tests/*.test.ts'",
+    "prettier:check": "prettier --config .prettierrc --check 'packages/**/*.ts' 'integration/*.{ts,js}' 'tests/*.js' README.md",
+    "prettier:format": "prettier --config .prettierrc --write 'packages/**/*.ts' 'integration/*.{ts,js}' 'tests/*.js' README.md",
+    "test": "ts-mocha -p tsconfig.json -r ./tests/preferSource.js 'packages/*/tests/*.test.ts'",
     "ts:compile": "tsc --build tsconfig.build.json"
   },
   "devDependencies": {

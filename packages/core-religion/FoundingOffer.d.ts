@@ -14,7 +14,10 @@ export declare class FoundingOffer extends DataObject {
   private _cost;
   private _picks;
   private _religions;
-  /** `religions` may be one religion, as an offer was before a player chose among them. */
+  /**
+   * `religions` may be one religion, as an offer was before a player chose among them, but not none: with no religion
+   *  left there's nothing to found, and no offer.
+   */
   constructor(
     religions: ReligionType | ReligionType[],
     cost: number,
