@@ -3,9 +3,8 @@ import yieldMark from '@civ-clone/ui-protocol/yieldMark';
 
 i18next.addResources('en', 'addon', {
   'religion.name': 'Religion',
-  'religion.description': `Cities gather ${yieldMark(
-    'Faith'
-  )}faith, with which you found one of the world’s religions; it spreads from city to city, and by Missionaries.`,
+  'religion.description':
+    'Cities gather faith, with which you found one of the world’s religions; it spreads from city to city, and by Missionaries.',
 });
 
 i18next.addResources('en', 'city', {
@@ -427,7 +426,7 @@ i18next.addResources('en', 'default', {
   'City.religion.buy': `Buy a {{item}} for {{cost, number}} ${yieldMark(
     'Faith'
   )}faith`,
-  'City.religion.buyTitle': `Buy with ${yieldMark('Faith')}faith`,
+  'City.religion.buyTitle': 'Buy with faith',
   'City.religion.buyBody': `Buy a {{item}} here for {{cost, number}} ${yieldMark(
     'Faith'
   )}faith? It is ready at once.`,
@@ -444,9 +443,12 @@ i18next.addResources('en', 'default', {
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
     'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
-  'Civilopedia.text.GreatProphet':
-    'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
-  'Civilopedia.text.GatheringHall': `No city can build a Gathering Hall: only faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(
+  'Civilopedia.text.GreatProphet': `Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your ${yieldMark(
+    'Faith'
+  )}faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.`,
+  'Civilopedia.text.GatheringHall': `No city can build a Gathering Hall: only ${yieldMark(
+    'Faith'
+  )}faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(
     'Faith'
   )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.`,
   'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 ${yieldMark(
@@ -459,8 +461,9 @@ i18next.addResources('en', 'default', {
   )}faith a turn.`,
   'Civilopedia.text.GreatMosqueOfDjenne':
     'A great mosque of mud brick. Each Missionary and Great Prophet whose home is its city, as one built, bought or born there is until it is rehomed, can spread your religion once more before it is used up.',
-  'Civilopedia.text.HagiaSophia':
-    'A great domed church. When it is completed, a Great Prophet is born in its city, costing you no faith, even if you have one already. If you haven’t founded a religion yet, it waits until you have before it can spread one.',
+  'Civilopedia.text.HagiaSophia': `A great domed church. When it is completed, a Great Prophet is born in its city, costing you no ${yieldMark(
+    'Faith'
+  )}faith, even if you have one already. If you haven’t founded a religion yet, it waits until you have before it can spread one.`,
   'Civilopedia.text.Borobudur':
     'A great stepped temple, which can only be built in a holy city, of any religion. When it is completed, three Missionaries appear in its city. If you haven’t founded a religion yet, they wait until you have before they can spread one.',
   'Religion.name.Buddhism': 'Buddhism',
@@ -483,11 +486,13 @@ i18next.addResources('en', 'notification', {
   // A hut's faith: before the player has founded a religion, as much as a pantheon costs; after, with a hint of a Great
   //  Prophet to come.
   'GoodyHut.action-performed.FaithGoodyHut.title': 'Exploration',
-  'GoodyHut.action-performed.FaithGoodyHut.body':
-    'You have found an old shrine, its offerings still tended: {{amount, number}} Faith.',
+  'GoodyHut.action-performed.FaithGoodyHut.body': `You have found an old shrine, its offerings still tended: {{amount, number}} ${yieldMark(
+    'Faith'
+  )}Faith.`,
   'GoodyHut.action-performed.ProphetRumoursGoodyHut.title': 'Exploration',
-  'GoodyHut.action-performed.ProphetRumoursGoodyHut.body':
-    'Your explorers hear rumours of a great prophet, and the faithful are stirred: {{amount, number}} Faith.',
+  'GoodyHut.action-performed.ProphetRumoursGoodyHut.body': `Your explorers hear rumours of a great prophet, and the faithful are stirred: {{amount, number}} ${yieldMark(
+    'Faith'
+  )}Faith.`,
   'Religion.not-founded.pantheon.title': 'No pantheon founded',
   'Religion.not-founded.pantheon.body':
     'Our pantheon wasn’t founded: it is no longer offered as it was, or we no longer have the faith for it. Choose again from what is offered now.',
@@ -503,8 +508,9 @@ i18next.addResources('en', 'notification', {
 i18next.addResources('en', 'default', {
   'ReligionReport.title': 'Religion',
   'ReligionReport.none': 'There is nothing to report yet.',
-  'ReligionReport.faith':
-    'Faith: {{faith, number}}, {{perTurn, number}} a turn',
+  'ReligionReport.faith': `${yieldMark(
+    'Faith'
+  )}Faith: {{faith, number}}, {{perTurn, number}} a turn`,
   'ReligionReport.pantheon.title': 'Your pantheon',
   'ReligionReport.pantheon.can': `You can found a pantheon now, for {{cost, number}} ${yieldMark(
     'Faith'
