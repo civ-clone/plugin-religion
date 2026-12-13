@@ -250,7 +250,13 @@ const checks = [
       pageParts.linked?.focused?.[2],
       pageParts.linked?.clicked,
     ],
-    ['BUTTON', 3, 'Alms Bowls', 'Open its Civilopedia entry', null],
+    [
+      'BUTTON',
+      3,
+      'Alms Bowls',
+      'Open the Civilopedia entry for Alms Bowls',
+      null,
+    ],
   ],
   [
     'one with no entry is its name alone, reached by Tab, with what it does and nothing about an entry',
