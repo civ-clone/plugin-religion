@@ -229,14 +229,14 @@ i18next.addResources('en', 'default', {
   'Belief.text.FervourBelief':
     "Cities following the religion press it a quarter as hard again on the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.PilgrimRoadsBelief': 'Pilgrim Roads',
-  'Belief.text.PilgrimRoadsBelief': `The religion's holy city gathers 1 more ${yieldMark(
+  'Belief.text.PilgrimRoadsBelief': `The religion’s holy city, while its founder holds it, gathers 1 more ${yieldMark(
     'Faith'
   )}faith a turn for every 2 cities following it, wherever they are.`,
   'Belief.name.SanctuaryBelief': 'Sanctuary',
   'Belief.text.SanctuaryBelief':
     "Other religions press a quarter less hard on the cities following the religion from the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.AlmsBowlsBelief': 'Alms Bowls',
-  'Belief.text.AlmsBowlsBelief': `The religion’s holy city makes 1 more ${yieldMark(
+  'Belief.text.AlmsBowlsBelief': `The religion’s holy city, while its founder holds it, makes 1 more ${yieldMark(
     'Gold'
   )}gold a turn for every 4 cities following it, wherever they are.`,
   'Belief.name.TempleLandsBelief': 'Temple Lands',
@@ -244,11 +244,11 @@ i18next.addResources('en', 'default', {
     'Gold'
   )}gold a turn.`,
   'Belief.name.FarFlocksBelief': 'Far Flocks',
-  'Belief.text.FarFlocksBelief': `The religion’s holy city makes 1 more ${yieldMark(
+  'Belief.text.FarFlocksBelief': `The religion’s holy city, while its founder holds it, makes 1 more ${yieldMark(
     'Research'
   )}research a turn for every 2 of other players’ cities following it.`,
   'Belief.name.MotherShrineBelief': 'Mother Shrine',
-  'Belief.text.MotherShrineBelief': `The religion’s holy city gathers 3 more ${yieldMark(
+  'Belief.text.MotherShrineBelief': `The religion’s holy city, while its founder holds it, gathers 3 more ${yieldMark(
     'Faith'
   )}faith a turn.`,
   'Belief.name.HomeFiresBelief': 'Home Fires',
@@ -256,11 +256,11 @@ i18next.addResources('en', 'default', {
     'Faith'
   )}faith a turn.`,
   'Belief.name.CopyistsHallsBelief': 'Copyists’ Halls',
-  'Belief.text.CopyistsHallsBelief': `The religion’s holy city makes 1 more ${yieldMark(
+  'Belief.text.CopyistsHallsBelief': `The religion’s holy city, while its founder holds it, makes 1 more ${yieldMark(
     'Research'
   )}research a turn for every 4 cities following it, wherever they are.`,
   'Belief.name.HolyGranariesBelief': 'Holy Granaries',
-  'Belief.text.HolyGranariesBelief': `The religion’s holy city gathers 2 more ${yieldMark(
+  'Belief.text.HolyGranariesBelief': `The religion’s holy city, while its founder holds it, gathers 2 more ${yieldMark(
     'Food'
   )}food and makes 1 more ${yieldMark('Production')}shield a turn.`,
   'Belief.name.ShrineBuildersBelief': 'Shrine Builders',
@@ -407,13 +407,13 @@ i18next.addResources('en', 'default', {
   'Belief.name.OpenDoorsBelief': 'Open Doors',
   'Belief.text.OpenDoorsBelief': `A city following the religion can buy its Temple with 80 ${yieldMark(
     'Faith'
-  )}faith, once it could build one, and then its Cathedral with 140.`,
+  )}faith, once it could build one, and then its Cathedral with 140. A building bought with faith sells for nothing.`,
   'Belief.name.GatheringHallsBelief': 'Gathering Halls',
   'Belief.text.GatheringHallsBelief': `A city following the religion can buy a Gathering Hall with 100 ${yieldMark(
     'Faith'
   )}faith, which gathers 2 ${yieldMark(
     'Faith'
-  )}faith a turn and makes 1 unhappy citizen content.`,
+  )}faith a turn and makes 1 unhappy citizen content. It sells for nothing.`,
   'Belief.name.GuardianVowsBelief': 'Guardian Vows',
   'Belief.text.GuardianVowsBelief':
     'Units defending their own city, where it follows the religion, are a fifth stronger.',
@@ -455,7 +455,7 @@ i18next.addResources('en', 'default', {
     'Faith'
   )}faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(
     'Faith'
-  )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city, though taking the city may destroy it, as it may other buildings. A city has one at most.`,
+  )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city, though taking the city may destroy it, as it may other buildings. A city has one at most, and it sells for nothing.`,
   'Civilopedia.text.Shrine': `A small place of worship, which any city can build: for most players, where their first ${yieldMark(
     'Faith'
   )}faith comes from. It is lost whenever its city is taken.`,
@@ -564,8 +564,6 @@ i18next.addResources('en', 'default', {
   'ReligionReport.world.founder': 'Founded by',
   'ReligionReport.world.beliefs': 'Beliefs',
   'ReligionReport.world.cities': 'Cities following',
-  'ReligionReport.world.following': '{{count, number}}',
-  'ReligionReport.unknown-founder': 'A civilization you haven’t met',
 });
 
 // The beliefs in the Civilopedia: a section for each kind, after the game's own, and the line under an entry's name.

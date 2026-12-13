@@ -89,6 +89,11 @@ const Destroyed_2 = __importDefault(require("@civ-clone/core-unit/Rules/Destroye
 const UseMissionary_1 = __importDefault(require("./Strategies/UseMissionary"));
 const registerWonders_1 = __importDefault(require("./registerWonders"));
 const Converted_1 = __importStar(require("./Converted"));
+const FaithBought_1 = __importStar(require("./FaithBought"));
+const Destroyed_3 = __importDefault(require("@civ-clone/core-city-improvement/Rules/Destroyed"));
+const Sell_1 = __importDefault(require("@civ-clone/core-treasury/Rules/Sell"));
+const SpendCost_1 = __importDefault(require("@civ-clone/core-treasury/SpendCost"));
+const High_1 = __importDefault(require("@civ-clone/core-rule/Priorities/High"));
 const GatheringHall_1 = __importDefault(require("./GatheringHall"));
 const Founded_1 = __importDefault(require("@civ-clone/core-religion/Rules/Founded"));
 const Gold_1 = __importDefault(require("@civ-clone/base-city-yield-gold/Gold"));
@@ -106,7 +111,28 @@ const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
 exports.STRATEGY_PRIORITY = 100;
 /** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
 const register = (game) => {
-    const state = new state_1.default(game, () => game.turn.value()), cityAt = (tile) => game.cities.getByTile(tile), 
+    // Whether the faith-bought sale rule is asking the others what they sell for, so it answers nothing itself.
+    let askingSale = false;
+    const state = new state_1.default(game, () => game.turn.value()), 
+    // What the other `Sell` rules sell `improvement` for, in a resource one of its owner's treasuries is of, as that
+    //  treasury takes the first value in its own (`PlayerTreasury#sell`), or else the first: null where none sells it
+    //  now.
+    otherSaleValue = (improvement) => {
+        var _a, _b;
+        if (askingSale) {
+            return null;
+        }
+        askingSale = true;
+        try {
+            const values = game.rules.process(Sell_1.default, improvement), owner = improvement.city().player(), kept = game.playerTreasuries
+                .filter((treasury) => treasury.player() === owner)
+                .map((treasury) => treasury.yield());
+            return ((_b = (_a = values.find((value) => kept.includes(value.resource()))) !== null && _a !== void 0 ? _a : values[0]) !== null && _b !== void 0 ? _b : null);
+        }
+        finally {
+            askingSale = false;
+        }
+    }, cityAt = (tile) => game.cities.getByTile(tile), 
     // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
     //  included, unless every one of its citizens follows it already, as in Civilization V.
     spreadableAt = (unit, tile) => {
@@ -119,13 +145,15 @@ const register = (game) => {
     }, 
     // What `source`, following `religion`, presses on `city` a turn: harder from a holy city, and as the pantheons of
     //  each side's players and the beliefs of each side's religions have it.
-    // The religion `city` is the holy city of, if that religion holds Pilgrim Roads.
+    // The religion `city` is the holy city of, if that religion holds Pilgrim Roads and its founder holds the city: a
+    //  founder belief helps its founder alone, and again once they retake it.
     holyPilgrimRoads = (city) => {
         var _a;
         return (_a = state
             .founded()
             .entries()
             .find((founded) => founded.holyCity() === city &&
+            founded.founder() === city.player() &&
             state.holds(founded, Beliefs_1.PilgrimRoadsBelief))) !== null && _a !== void 0 ? _a : null;
     }, 
     //  `follows` is what `city` followed at the start of the turn.
@@ -206,7 +234,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
+    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, FaithBought_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // A city following a religion produces faith.
@@ -406,6 +434,13 @@ const register = (game) => {
     new Founded_1.default('religion:religion/founded/first-mission', new Criterion_1.default((religion) => state.holds(religion, Beliefs_3.FirstMissionBelief)), new Effect_1.default((religion) => {
         Missionary_1.default.build(religion.holyCity(), game.rules);
     })), 
+    // A building bought with faith sells for nothing, so faith can't be turned into gold: buying a Gathering Hall for
+    //  faith and selling it for gold each turn, say. Before the sets' own sale values, whose first a treasury takes,
+    //  and only where one of them sells it now at all, as a set allows one sale a turn.
+    new Sell_1.default('religion:city-improvement/sell/faith-bought', new High_1.default(), new Criterion_1.default((improvement) => game.extension(FaithBought_1.faithBought).has(improvement) &&
+        otherSaleValue(improvement) !== null), new Effect_1.default((improvement) => new SpendCost_1.default(otherSaleValue(improvement).resource(), 0))), 
+    // An improvement destroyed, sold or not, is forgotten.
+    new Destroyed_3.default('religion:city-improvement/destroyed/faith-bought', new Effect_1.default((improvement) => game.extension(FaithBought_1.faithBought).forget(improvement))), 
     // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
     new Destroyed_1.default('religion:city/destroyed', new Effect_1.default((city) => {
         state.refresh(city);
@@ -413,6 +448,11 @@ const register = (game) => {
         state.pressures().forget(city);
         game.extension(LastingPressure_1.lastingPressures).forget(city);
         game.extension(Converted_1.converted).forget(city);
+        game
+            .extension(FaithBought_1.faithBought)
+            .entries()
+            .filter((bought) => bought.improvement().city() === city)
+            .forEach((bought) => game.extension(FaithBought_1.faithBought).forget(bought.improvement()));
         majorities.unregister(...majorities.entries().filter((majority) => majority.city() === city));
     })), 
     // A Missionary destroyed, its spreads are forgotten.

@@ -3,6 +3,7 @@ import type {
   ReportedReligion,
 } from '@civ-clone/religion/lib/report';
 import { Player } from '@civ-clone/ui-protocol/types';
+import ReportTable from '@civ-clone/ui-component-report-table/ReportTable';
 import Transport from '@civ-clone/ui-client/Transport';
 import Window from '@civ-clone/ui-component-window/Window';
 import { beliefLink } from './beliefLink';
@@ -29,9 +30,9 @@ const byKeyboard = (element: Element): boolean => {
 // Text set as text, so a name with an angle bracket or an ampersand is safe.
 const asText = { interpolation: { escapeValue: false } };
 
-// A civilization's name, as the game's setup names it.
+// A civilization's people, as the other reports name a civilization: "the Babylonians".
 const civilizationName = (name: string): string =>
-  t(`${name}.name`, { defaultValue: name, ns: 'civilization' });
+  t(`${name}.plural`, { defaultValue: name, ns: 'civilization' });
 
 // A belief's name, where the window puts its link to the belief's Civilopedia entry (`ReligionReport#update`), and
 //  where in the report it is (`where`), so each link is told apart from another to the same belief.
@@ -56,25 +57,81 @@ const canFound = (
     t(`ReligionReport.${kind}.${refusal ?? 'can'}`, { cost, ...asText })
   )}</p>`;
 
-// One religion of the world's: who founded it, what it holds, and how many cities follow it, `cities`.
-const religionRow = (religion: ReportedReligion, cities: number): string =>
-  `<tr${religion.own ? ' class="own"' : ''}><th scope="row">${religionIconHTML(
-    religion.religion
-  )}${escape(religionName(religion.religion))}</th><td>${escape(
-    religion.founder === null
-      ? t('ReligionReport.unknown-founder')
-      : civilizationName(religion.founder)
-  )}</td><td>${religion.beliefs
-    .map((name) => beliefPlace(name, `world-${religion.religion}`))
-    .join(', ')}</td><td>${escape(
-    t('ReligionReport.world.following', { count: cities, ...asText })
-  )}</td></tr>`;
+/** One religion of the world's, as its row in the report's table: how many cities follow it, `cities`. */
+export type WorldRow = { religion: ReportedReligion; cities: number };
+
+// Who founded `religion`, or that the player hasn't met them, as the other reports say it.
+const founderName = ({ founder }: ReportedReligion): string =>
+  founder === null
+    ? t('Generic.unknown-civilization')
+    : civilizationName(founder);
+
+/**
+ * The table of the world's religions, as the other reports' are drawn (`ReportTable`): each religion, who founded it,
+ *  what it holds, and how many cities follow it, the player's own marked. Sorted by any column but the beliefs.
+ */
+export const worldTable = (): ReportTable<WorldRow> =>
+  new ReportTable<WorldRow>({
+    columns: [
+      {
+        key: 'religion',
+        heading: t('ReligionReport.world.religion'),
+        header: true,
+        cell: ({ religion }) =>
+          s(
+            `<span class="religion-report-religion">${religionIconHTML(
+              religion.religion
+            )}${escape(religionName(religion.religion))}</span>`
+          ),
+        sortValue: ({ religion }) => religionName(religion.religion),
+      },
+      {
+        key: 'founder',
+        heading: t('ReligionReport.world.founder'),
+        cell: ({ religion }) => founderName(religion),
+        sortValue: ({ religion }) => founderName(religion),
+      },
+      {
+        key: 'beliefs',
+        heading: t('ReligionReport.world.beliefs'),
+        // Each belief's place, which the window turns into its link.
+        cell: ({ religion }) =>
+          s(
+            `<span class="religion-report-beliefs-held">${religion.beliefs
+              .map((name) => beliefPlace(name, `world-${religion.religion}`))
+              .join(', ')}</span>`
+          ),
+      },
+      {
+        key: 'cities',
+        heading: t('ReligionReport.world.cities'),
+        kind: 'number',
+        cell: ({ cities }) => cities,
+        sortValue: ({ cities }) => cities,
+      },
+    ],
+    label: t('ReligionReport.world.title'),
+    className: 'religion-report-world',
+    current: ({ religion }) => religion.own,
+    rowKey: ({ religion }) => religion.religion,
+  });
 
 /**
  * What each of the player's cities follows, by the religion's class's name, or null: as the city screen shows it, sent
  *  with each city as a religion spreads, so it's current between the report's own updates.
  */
 export type OwnCityFollows = (string | null)[];
+
+// How many cities follow `religion`: the others' as last sent, the player's own as they are now, where `follows` is
+//  given.
+const followingOf = (
+  religion: ReportedReligion,
+  follows: OwnCityFollows | null
+): number =>
+  follows === null
+    ? religion.cities
+    : Math.max(0, religion.cities - religion.ownCities) +
+      follows.filter((name) => name === religion.religion).length;
 
 /**
  * The window's body: the player's faith, pantheon and religion, then the world's religions. Their own cities are
@@ -94,12 +151,6 @@ export const reportBody = (
       own === null || follows === null
         ? own?.ownCities ?? 0
         : follows.filter((religion) => religion === own.religion).length,
-    // How many cities follow `religion`: the others' as last sent, the player's own as they are now.
-    followingOf = (religion: ReportedReligion): number =>
-      follows === null
-        ? religion.cities
-        : Math.max(0, religion.cities - religion.ownCities) +
-          follows.filter((name) => name === religion.religion).length,
     without =
       follows === null
         ? report.citiesWithoutReligion
@@ -151,7 +202,7 @@ export const reportBody = (
             .join('')}</dl>`,
           `<p>${escape(
             t('ReligionReport.following', {
-              count: followingOf(own),
+              count: followingOf(own, follows),
               own: ownFollowing,
               ...asText,
             })
@@ -172,21 +223,25 @@ export const reportBody = (
         ...asText,
       })
     )}</p>`,
+    // Where the window puts the table of them (`worldTable`).
     report.religions.length === 0
       ? ''
-      : `<table class="religion-report-world ui-report-table"><thead><tr><th scope="col">${escape(
-          t('ReligionReport.world.religion')
-        )}</th><th scope="col">${escape(
-          t('ReligionReport.world.founder')
-        )}</th><th scope="col">${escape(
-          t('ReligionReport.world.beliefs')
-        )}</th><th scope="col">${escape(
-          t('ReligionReport.world.cities')
-        )}</th></tr></thead><tbody>${report.religions
-          .map((religion) => religionRow(religion, followingOf(religion)))
-          .join('')}</tbody></table>`,
+      : '<div class="religion-report-world-table"></div>',
   ].join('');
 };
+
+/**
+ * The world's religions, as the report's table shows them: their cities counted as `reportBody` counts them, the
+ *  player's own from `follows` where it's given.
+ */
+export const worldRows = (
+  report: ReportData | null | undefined,
+  follows: OwnCityFollows | null = null
+): WorldRow[] =>
+  (report?.religions ?? []).map((religion) => ({
+    religion,
+    cities: followingOf(religion, follows),
+  }));
 
 const reportOf = (player: Player): ReportData | null =>
   (player as { religionReport?: ReportData | null }).religionReport ?? null;
@@ -210,6 +265,8 @@ export class ReligionReport extends Window {
   // The belief link whose Civilopedia entry is open, by its key: closing the entry comes back to it, though the report
   //  has been drawn afresh since.
   #returnTo: string | null = null;
+  // The world's religions, kept from one drawing to the next, so the column the player sorted by stays sorted.
+  #table: ReportTable<WorldRow> = worldTable();
   #transport: Transport;
   #unwatch: () => void;
 
@@ -284,14 +341,17 @@ export class ReligionReport extends Window {
           ? focused.dataset.focusKey ?? null
           : null;
 
+    const report = reportOf(this.#player),
+      follows = followsOf(this.#player);
+
     super.update(
-      s(
-        `<div class="religion-window">${reportBody(
-          reportOf(this.#player),
-          followsOf(this.#player)
-        )}</div>`
-      )
+      s(`<div class="religion-window">${reportBody(report, follows)}</div>`)
     );
+
+    this.#table.update(worldRows(report, follows));
+    this.element()
+      .querySelector('.religion-report-world-table')
+      ?.replaceWith(this.#table.element());
 
     // Each belief's name links to its Civilopedia entry, and says what it does when it's pointed at or reached by Tab.
     this.element()

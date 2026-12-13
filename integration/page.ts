@@ -30,6 +30,8 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
   await i18next.init({ ...i18nOptions, lng: 'en' });
   // The renderer's words the links use (the Civilopedia's), then the add-on's.
   await import('web-renderer/packages/reports/translations/en');
+  // The renderer's own words the report's table uses ("an unknown civilization").
+  await import('web-renderer/packages/protocol/translations/en');
   await import('@civ-clone/ui-religion/translations/en');
 
   const { beliefLink, withBeliefLink } = await import(
@@ -234,6 +236,18 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
         rows: unlinkedRows,
       },
       report: {
+        // The world's religions, as the reports' table draws them: each row's religion, founder and cities, and
+        //  whether it's the player's own.
+        world: Array.from(
+          report
+            .element()
+            .querySelectorAll<HTMLElement>('.religion-report-world tbody tr')
+        ).map((row) => [
+          ...Array.from(row.querySelectorAll(':scope > th, :scope > td'))
+            .filter((_, index) => index !== 2)
+            .map((cell) => cell.textContent?.trim() ?? ''),
+          row.getAttribute('aria-current') === 'true',
+        ]),
         placesLeft: report.element().querySelectorAll('[data-belief]').length,
         names: names.map((name) => [
           name.tagName,

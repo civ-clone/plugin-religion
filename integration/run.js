@@ -269,7 +269,10 @@ const checks = [
   ],
   [
     'the Religion report puts a link in each belief’s place, each told apart by where it is',
-    pageParts.report,
+    pageParts.report && {
+      placesLeft: pageParts.report.placesLeft,
+      names: pageParts.report.names,
+    },
     {
       placesLeft: 0,
       names: [
@@ -305,6 +308,15 @@ const checks = [
         ],
       ],
     },
+  ],
+  [
+    'the Religion report’s world religions are in the reports’ table, each founder named as the other reports name a people, one not met as an unknown civilization, and the player’s own marked',
+    // The player has no cities in it, so their own religion's count is their cities following it now: none.
+    pageParts.report?.world,
+    [
+      ['Shinto', 'Japanese', '0', true],
+      ['Taoism', 'an unknown civilization', '1', false],
+    ],
   ],
   [
     'each belief has a Civilopedia entry of its own kind, linking to its pantheon or religion, faith, and the buildings and units its text names',

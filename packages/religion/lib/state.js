@@ -59,6 +59,7 @@ const FaithPurchase_1 = __importDefault(require("@civ-clone/core-religion/FaithP
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
 const buildRulesFor_1 = require("@civ-clone/core-city-build/lib/buildRulesFor");
 const Cathedral_1 = __importDefault(require("@civ-clone/base-city-improvement-cathedral/Cathedral"));
+const CityImprovement_1 = __importDefault(require("@civ-clone/core-city-improvement/CityImprovement"));
 const Temple_1 = __importDefault(require("@civ-clone/base-city-improvement-temple/Temple"));
 const Beliefs_3 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const GatheringHall_1 = __importDefault(require("../GatheringHall"));
@@ -70,6 +71,7 @@ const Missionary_1 = __importDefault(require("../Missionary"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const FoundingAsked_1 = require("../FoundingAsked");
+const FaithBought_1 = require("../FaithBought");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
@@ -467,8 +469,8 @@ class ReligionState {
     }
     /**
      * Buys `purchase` for `player`, if it's still one of the city's offers and the city is still theirs: spends the
-     *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too. What
-     *  was made, or null.
+     *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too, and
+     *  is recorded as bought with faith, so it sells for nothing. What was made, or null.
      */
     buy(player, purchase) {
         var _a, _b;
@@ -480,6 +482,10 @@ class ReligionState {
         }
         (_a = this._purchases.get(city)) === null || _a === void 0 ? void 0 : _a.delete(purchase.item());
         const made = purchase.item().build(city, this._game.rules);
+        // A building bought with faith sells for nothing (`religion:city-improvement/sell/faith-bought`).
+        if (made instanceof CityImprovement_1.default) {
+            this._game.extension(FaithBought_1.faithBought).add(made);
+        }
         // A building bought is no longer built there too. A city with no build record has nothing to stop.
         if (purchase.item() !== Missionary_1.default) {
             (_b = this._game.cityBuilds

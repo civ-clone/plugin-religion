@@ -3,7 +3,9 @@ import {
   BUILDING_BELIEF_BONUS,
   FIRST_HEARTH_FAITH,
   MISSIONARY_COST,
+  HOLY_GRANARIES_FOOD,
   MOTHER_SHRINE_FAITH,
+  PILGRIM_ROADS_CITIES,
   SHRINE_COST,
   SMITHS_FIRE_SHIELDS,
   SMITHS_FIRE_SIZE,
@@ -71,6 +73,10 @@ import {
   OpenDoorsBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import GatheringHall from '../GatheringHall';
+import { faithBought } from '../FaithBought';
+import Sell from '@civ-clone/core-treasury/Rules/Sell';
+import SpendCost from '@civ-clone/core-treasury/SpendCost';
+import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
 import {
   GATHERING_HALL_COST,
@@ -99,7 +105,9 @@ import {
   FarFlocksBelief,
   FishersChapelsBelief,
   HomeFiresBelief,
+  HolyGranariesBelief,
   MotherShrineBelief,
+  PilgrimRoadsBelief,
   ShrineBuildersBelief,
   ShrineKeepersBelief,
   WorkingFaithBelief,
@@ -357,6 +365,54 @@ describe('the beliefs that change what a city makes', (): void => {
     expect(cityYield(Faith, others[0]) - otherBefore).to.equal(
       HOME_FIRES_FAITH
     );
+  });
+
+  it('should give a holy city’s founder beliefs only while its founder holds it, and again once they retake it', async (): Promise<void> => {
+    const { addCity, city, cityYield, follows, holds, other, player, world } =
+        await setUp(),
+      others = [1, 2, 3].map((x) => addCity(world.get(x, 4))),
+      theirs = [1, 3].map((x) => addCity(world.get(x, 2), other));
+
+    [city, ...others, ...theirs].forEach((following) => follows(following, 2));
+
+    const before = {
+        gold: cityYield(Gold),
+        faith: cityYield(Faith),
+        food: cityYield(Food),
+        research: cityYield(Research),
+      },
+      // What the holy city makes beyond what it made before its beliefs.
+      gained = () => ({
+        gold: cityYield(Gold) - before.gold,
+        faith: cityYield(Faith) - before.faith,
+        food: cityYield(Food) - before.food,
+        research: cityYield(Research) - before.research,
+      });
+
+    holds(MotherShrineBelief);
+    holds(AlmsBowlsBelief);
+    holds(HolyGranariesBelief);
+    holds(PilgrimRoadsBelief);
+    holds(FarFlocksBelief);
+
+    // Six cities follow it, two of them the other player's.
+    const held = {
+      gold: Math.floor(6 / ALMS_BOWLS_CITIES),
+      faith: MOTHER_SHRINE_FAITH + Math.floor(6 / PILGRIM_ROADS_CITIES),
+      food: HOLY_GRANARIES_FOOD,
+      research: Math.floor(theirs.length / FAR_FLOCKS_CITIES),
+    };
+
+    expect(gained()).to.eql(held);
+    expect(Object.values(held).every((value) => value > 0)).to.equal(true);
+
+    city.capture(other);
+
+    expect(gained()).to.eql({ gold: 0, faith: 0, food: 0, research: 0 });
+
+    city.capture(player);
+
+    expect(gained()).to.eql(held);
   });
 
   it('should give the holy city research for other players’ cities with Far Flocks, and for all with Copyists’ Halls', async (): Promise<void> => {
@@ -982,6 +1038,106 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(reduceYield(theirs.yields(), GatheringHallContent)).to.equal(-1);
       // One a city.
       expect(state.purchasesIn(theirs)).to.eql([]);
+    });
+
+    // A game where `other` can buy a Gathering Hall, with a set's sale registered before the add-on's own sale rule,
+    //  as a set's rules are: an improvement's worth in gold, one sale a turn, and before it a sale in faith, which no
+    //  treasury of `other`'s is of.
+    const selling = async () => {
+      const setUpGame = await setUp(),
+        { addCity, follows, game, holds, other, state, world } = setUpGame,
+        theirs = addCity(world.get(4, 4), other),
+        sales = { soldThisTurn: false },
+        ownSale = game.rules.getById(
+          'religion:city-improvement/sell/faith-bought'
+        )!,
+        worth = (improvement: CityImprovement): number =>
+          new BuildItem(
+            improvement.constructor as never,
+            improvement.city(),
+            game.rules
+          )
+            .cost()
+            .value();
+
+      game.rules.unregister(ownSale);
+      game.rules.register(
+        new CityImprovementCreated(
+          new Effect((improvement: CityImprovement): void =>
+            game.cityImprovements.register(improvement)
+          )
+        ),
+        new Sell(
+          new Criterion((): boolean => !sales.soldThisTurn),
+          new Effect(
+            (improvement: CityImprovement): SpendCost =>
+              new SpendCost(Faith, worth(improvement))
+          )
+        ),
+        new Sell(
+          new Criterion((): boolean => !sales.soldThisTurn),
+          new Effect(
+            (improvement: CityImprovement): SpendCost =>
+              new SpendCost(Gold, worth(improvement))
+          )
+        ),
+        ownSale
+      );
+      game.playerTreasuries.register(
+        new PlayerTreasury(other, Gold, game.cityBuilds, game.rules)
+      );
+      state.store(other).add(1000);
+      follows(theirs, 2);
+      holds(GatheringHallsBelief);
+
+      const sale = (improvement: CityImprovement): [unknown, number][] =>
+        game.rules
+          .process(Sell, improvement)
+          .map((cost) => [cost.resource(), cost.value()]);
+
+      return {
+        ...setUpGame,
+        bought: state.buy(
+          other,
+          state.purchasesIn(theirs)[0]!
+        ) as CityImprovement,
+        sale,
+        sales,
+        theirs,
+      };
+    };
+
+    it('should sell a building bought with faith for nothing, where a set would sell it, and one built as ever', async (): Promise<void> => {
+      const { bought, game, sale, sales, theirs } = await selling(),
+        built = GatheringHall.build(theirs, game.rules);
+
+      // First, in the gold its owner's treasury is of, though the set's own rules come first.
+      expect(sale(bought)[0]).to.eql([Gold, 0]);
+      expect(sale(built)).to.eql([
+        [Faith, GATHERING_HALL_SHIELDS],
+        [Gold, GATHERING_HALL_SHIELDS],
+      ]);
+
+      sales.soldThisTurn = true;
+
+      // None where the set sells nothing now.
+      expect(sale(bought)).to.have.length(0);
+
+      bought.destroy();
+
+      expect(game.extension(faithBought).entries()).to.have.length(0);
+    });
+
+    it('should forget a building bought with faith when its city is destroyed', async (): Promise<void> => {
+      const { bought, game, theirs } = await selling();
+
+      expect(game.extension(faithBought).has(bought)).to.equal(true);
+
+      // The city alone: nothing here destroys its buildings with it.
+      theirs.destroy();
+
+      expect(bought.destroyed()).to.equal(false);
+      expect(game.extension(faithBought).entries()).to.have.length(0);
     });
 
     it('should calm no citizen where none is unhappy, and offer no hall to a city following no religion holding it', async (): Promise<void> => {

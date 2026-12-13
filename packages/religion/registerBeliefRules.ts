@@ -206,15 +206,18 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
           state.majority(city) === religion
         );
       },
-    // The religion `city` is the holy city of, if that religion holds `belief`, as Pilgrim Roads has it: whoever holds
-    //  the city.
+    // The religion `city` is the holy city of, if that religion holds `belief` and its founder holds the city, as
+    //  Pilgrim Roads has it: a founder belief helps its founder, so a captor gets none of it, and the founder has it
+    //  again once they retake the city.
     holyCityOf = (city: City, belief: BeliefType): FoundedReligion | null =>
       state
         .founded()
         .entries()
         .find(
           (founded) =>
-            founded.holyCity() === city && state.holds(founded, belief)
+            founded.holyCity() === city &&
+            founded.founder() === city.player() &&
+            state.holds(founded, belief)
         ) ?? null,
     // The cities following `religion`, as last recorded, those of `except` left out.
     followingCities = (
@@ -445,7 +448,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
     );
   };
 
-  // The holy city's own, for the religion that holds `belief`: whoever holds the city, as Pilgrim Roads has it.
+  // The holy city's own, for the religion that holds `belief`, while its founder holds the city, as Pilgrim Roads has it.
   const holyCityBelief = (
     belief: BeliefType,
     Type: YieldType,

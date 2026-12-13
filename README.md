@@ -24,7 +24,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack (square,
   hexagonal and isometric), and Faith, Religion and each belief in the Civilopedia, a belief named in the city screen or
   the Religion report linking to its entry, with what it does in a tooltip;
-- **saved state:** faith, religions, pressure, what of it lasts and Missionaries' spreads, each in a `defineExtension` registry, saved and
+- **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and which buildings were bought with faith, each in a `defineExtension` registry, saved and
   loaded with the game.
 
 Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in
