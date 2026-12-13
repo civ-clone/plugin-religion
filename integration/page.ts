@@ -1,0 +1,173 @@
+// The page part's belief links, as `run.js` checks them in web-renderer's test DOM: where a belief's name goes in its
+//  line, its tooltip, a name with no Civilopedia entry, and the Religion report's names. Prints what it found as one
+//  line of JSON.
+
+// Must stay first: modules read `document` as they load.
+import 'web-renderer/tests/ui/lib/dom';
+import 'web-renderer/tests/ui/lib/interfaces';
+
+import i18next from 'i18next';
+import i18nOptions from 'web-renderer/packages/game/app/i18nOptions';
+import { loadCivilopedia } from '@civ-clone/ui-reports/components/Civilopedia';
+import { hideTooltip } from '@civ-clone/ui-component-tooltip/Tooltip';
+
+const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
+  shownRows = (): string[] | null => {
+    const panel = document.getElementById('tooltip');
+
+    return panel === null || panel.hidden
+      ? null
+      : Array.from(panel.querySelectorAll('h4, dt')).map(
+          (element) => element.textContent ?? ''
+        );
+  },
+  words = (nodes: Node[]): string[] =>
+    nodes.map((node) =>
+      node instanceof Element ? `[${node.textContent}]` : node.textContent ?? ''
+    );
+
+(async () => {
+  await i18next.init({ ...i18nOptions, lng: 'en' });
+  // The renderer's words the links use (the Civilopedia's), then the add-on's.
+  await import('web-renderer/packages/reports/translations/en');
+  await import('@civ-clone/ui-religion/translations/en');
+
+  const { beliefLink, withBeliefLink } = await import(
+      '@civ-clone/ui-religion/beliefLink'
+    ),
+    { ReligionReport } = await import('@civ-clone/ui-religion/ReligionReport');
+
+  // The Civilopedia as the worker sends it: one belief has an entry, another hasn't.
+  const transport = {
+    request: async (request: { channel(): string }) =>
+      request.channel() === 'getCivilopedia'
+        ? [
+            {
+              key: 'AlmsBowlsBelief',
+              name: 'AlmsBowlsBelief',
+              kind: 'founderBelief',
+              requires: [],
+              leadsTo: [],
+              cost: null,
+              stats: null,
+              effects: [],
+            },
+          ]
+        : [],
+  } as any;
+
+  await loadCivilopedia(transport);
+
+  i18next.addResource(
+    'en',
+    'default',
+    'Test.belief.first',
+    '{{belief}} is held'
+  );
+
+  const linked = beliefLink(transport, 'AlmsBowlsBelief', 'test:alms'),
+    unlinked = beliefLink(transport, 'FieldBlessingsBelief', 'test:field');
+
+  document.body.append(linked, unlinked);
+
+  // Focus shows the tooltip at once, as a keyboard's does; a click (opening the entry) closes it.
+  linked.dispatchEvent(new Event('focus'));
+
+  const focused = shownRows();
+
+  linked.dispatchEvent(new Event('click'));
+
+  const clicked = shownRows();
+
+  hideTooltip();
+  unlinked.dispatchEvent(new Event('focus'));
+
+  const unlinkedRows = shownRows();
+
+  hideTooltip();
+
+  // The report, with a pantheon, a religion of the player's own and another's, sharing a belief with it.
+  const report = new ReligionReport(
+      {
+        id: 'player',
+        cities: [],
+        religionReport: {
+          faith: 10,
+          faithPerTurn: 2,
+          pantheon: 'HearthSpiritsBelief',
+          pantheonRefusal: null,
+          pantheonCost: 10,
+          foundingRefusal: null,
+          foundingCost: 150,
+          religionsAllowed: 3,
+          religionsLeft: 1,
+          citiesWithoutReligion: 0,
+          religions: [
+            {
+              religion: 'Shinto',
+              own: true,
+              founder: 'Japanese',
+              holyCity: null,
+              turn: 40,
+              beliefs: ['AlmsBowlsBelief', 'FieldBlessingsBelief'],
+              cities: 2,
+              ownCities: 2,
+            },
+            {
+              religion: 'Taoism',
+              own: false,
+              founder: null,
+              holyCity: null,
+              turn: 50,
+              beliefs: ['TempleLandsBelief'],
+              cities: 1,
+              ownCities: 0,
+            },
+          ],
+        },
+      } as any,
+      transport
+    ),
+    names = Array.from(
+      report.element().querySelectorAll<HTMLElement>('.religion-belief')
+    );
+
+  process.stdout.write(
+    `\n${JSON.stringify({
+      order: {
+        city: words(
+          withBeliefLink(
+            'City.religion.belief',
+            {},
+            beliefLink(transport, 'AlmsBowlsBelief')
+          )
+        ),
+        first: words(
+          withBeliefLink(
+            'Test.belief.first',
+            {},
+            beliefLink(transport, 'AlmsBowlsBelief')
+          )
+        ),
+      },
+      linked: { tag: linked.tagName, focused, clicked },
+      unlinked: {
+        tag: unlinked.tagName,
+        tabindex: unlinked.getAttribute('tabindex'),
+        rows: unlinkedRows,
+      },
+      report: {
+        placesLeft: report.element().querySelectorAll('[data-belief]').length,
+        names: names.map((name) => [
+          name.tagName,
+          name.textContent,
+          name.dataset.focusKey,
+        ]),
+      },
+    })}\n`
+  );
+  process.exit(0);
+})().catch((error) => {
+  process.stdout.write(`\n${JSON.stringify({ error: String(error) })}\n`);
+  process.exit(0);
+});

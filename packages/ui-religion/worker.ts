@@ -6,7 +6,34 @@ import FoundReligion from '@civ-clone/core-religion/FoundReligion';
 import PantheonOffered from '@civ-clone/core-religion/PantheonOffered';
 import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
-import { BeliefType } from '@civ-clone/core-religion/Belief';
+import { BeliefType, kindOf } from '@civ-clone/core-religion/Belief';
+import {
+  BurningZealBelief,
+  CathedralChoirsBelief,
+  ChosenVoiceBelief,
+  CommonTableBelief,
+  FirstMissionBelief,
+  GatheringHallsBelief,
+  GreatHallsBelief,
+  HumbleOrdersBelief,
+  LayBrothersBelief,
+  OpenDoorsBelief,
+  ProphetsChorusBelief,
+  QuietRoomsBelief,
+  RetoldTalesBelief,
+  ScholarsExchangeBelief,
+  ShrineBuildersBelief,
+  ShrineKeepersBelief,
+  ShrineMarketsBelief,
+  TempleScribesBelief,
+  TempleWorkshopsBelief,
+  WatchfulEldersBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import {
+  pantheonBeliefs,
+  religionBeliefs,
+} from '@civ-clone/core-religion/BeliefRegistry';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
 import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
@@ -19,6 +46,7 @@ import Notification from '@civ-clone/ui-protocol/Notification';
 import Player from '@civ-clone/core-player/Player';
 import { ActionContext } from '@civ-clone/ui-worker-client/Client/actions/ActionContext';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
+import type Game from '@civ-clone/core-game/Game';
 import { currentWorkerRules } from '@civ-clone/ui-worker-client/workerRules';
 import { setAlsoMet, setSeenCityMeets } from '@civ-clone/religion/lib/report';
 import { hasEmbassy } from '@civ-clone/base-diplomacy/lib/embassy';
@@ -29,6 +57,66 @@ import { instance as engine } from '@civ-clone/core-engine/Engine';
 //  One for an offer that has gone since the page was sent it is refused by the renderer before it gets here, as any
 //  player action is that no longer stands.
 const NOT_FOUNDED = 'religion:not-founded';
+
+// What each belief's Civilopedia entry links to besides its pantheon or religion and faith: the buildings and units its
+//  text names. Temples and Cathedrals are the game's own, found among what its cities can build, by their names.
+const beliefLinks = new Map<BeliefType, (Function | string)[]>([
+  [WanderingTeachersBelief, [Missionary]],
+  [ShrineBuildersBelief, [Shrine]],
+  [ScholarsExchangeBelief, [Missionary, GreatProphet]],
+  [FirstMissionBelief, [Missionary]],
+  [ShrineKeepersBelief, [Shrine]],
+  [CommonTableBelief, [Shrine, 'Temple']],
+  [TempleScribesBelief, ['Temple']],
+  [CathedralChoirsBelief, ['Cathedral']],
+  [TempleWorkshopsBelief, ['Temple']],
+  [ShrineMarketsBelief, [Shrine]],
+  [LayBrothersBelief, [Shrine]],
+  [QuietRoomsBelief, [Shrine]],
+  [GreatHallsBelief, ['Temple']],
+  [HumbleOrdersBelief, [Missionary]],
+  [BurningZealBelief, [Missionary]],
+  [ChosenVoiceBelief, [GreatProphet]],
+  [RetoldTalesBelief, [Missionary]],
+  [ProphetsChorusBelief, [GreatProphet]],
+  [WatchfulEldersBelief, [Missionary, GreatProphet]],
+  [OpenDoorsBelief, ['Temple', 'Cathedral']],
+  [GatheringHallsBelief, [GatheringHall]],
+]);
+
+/**
+ * Each belief the game offers, as a Civilopedia entry of its kind's own: `pantheonBelief`, or `founderBelief`,
+ *  `followerBelief` or `enhancerBelief` for a religion's, or `religionBelief` for one of no kind, as a religion's were
+ *  before beliefs had kinds. Each links to its pantheon or religion, faith, and what its text names.
+ */
+export const beliefEntries = (game: Game) => {
+  const buildable = game.availableCityBuildItems.entries() as Function[],
+    linksOf = (belief: BeliefType): Function[] =>
+      (beliefLinks.get(belief) ?? []).flatMap((link) =>
+        typeof link === 'function'
+          ? [link]
+          : buildable.filter((Item) => Item.name === link)
+      );
+
+  return [
+    ...game
+      .extension(pantheonBeliefs)
+      .entries()
+      .map((belief) => ({
+        Item: belief,
+        kind: 'pantheonBelief',
+        links: [Pantheon, Faith, ...linksOf(belief)],
+      })),
+    ...game
+      .extension(religionBeliefs)
+      .entries()
+      .map((belief) => ({
+        Item: belief,
+        kind: `${kindOf(belief) ?? 'religion'}Belief`,
+        links: [Religion, Faith, ...linksOf(belief)],
+      })),
+  ];
+};
 
 // The Religion report names a founder the player has met as the renderer counts meeting: under Civ2's rules, seeing a
 //  city of theirs isn't meeting them (#1067).
@@ -255,7 +343,7 @@ contribute('@civ-clone/ui-religion', {
   },
   // What a city could buy with its player's faith is that player's own: a Diplomat investigating it isn't told.
   ownerOnly: { City: ['faithPurchases'] },
-  civilopedia: () => [
+  civilopedia: (game) => [
     { Item: Faith, kind: 'concept', links: [Pantheon, Religion, Missionary] },
     { Item: Pantheon, kind: 'concept', links: [Faith, Religion, Shrine] },
     {
@@ -267,5 +355,7 @@ contribute('@civ-clone/ui-religion', {
     { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
     // The Gathering Hall, which only faith buys, so the rules' build list doesn't bring it.
     { Item: GatheringHall, kind: 'improvement', links: [Faith] },
+    // Each belief, under its kind.
+    ...beliefEntries(game),
   ],
 });
