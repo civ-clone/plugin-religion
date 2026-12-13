@@ -1,9 +1,11 @@
 import i18next from 'i18next';
+import yieldMark from '@civ-clone/ui-protocol/yieldMark';
 
 i18next.addResources('en', 'addon', {
   'religion.name': 'Religion',
-  'religion.description':
-    'Cities gather faith, with which you found one of the world’s religions; it spreads from city to city, and by Missionaries.',
+  'religion.description': `Cities gather ${yieldMark(
+    'Faith'
+  )}faith, with which you found one of the world’s religions; it spreads from city to city, and by Missionaries.`,
 });
 
 i18next.addResources('en', 'city', {
@@ -73,11 +75,13 @@ i18next.addResources('en', 'default', {
   'City.religion.followers_other': '{{religion}}: {{count, number}} citizens',
   'Actions.FoundPantheon.title': 'Found a pantheon',
   'Actions.FoundPantheon.confirm': 'Found it',
-  'Actions.FoundPantheon.body':
-    'Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost, number}} faith. Choose the belief it holds:',
+  'Actions.FoundPantheon.body': `Your people would worship the spirits and gods of their own land. Founding a pantheon costs {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith. Choose the belief it holds:`,
   'Belief.name.HearthSpiritsBelief': 'Hearth Spirits',
-  'Belief.text.HearthSpiritsBelief':
-    'Each of your cities gathers 1 more faith a turn.',
+  'Belief.text.HearthSpiritsBelief': `Each of your cities gathers 1 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.WanderingTeachersBelief': 'Wandering Teachers',
   'Belief.text.WanderingTeachersBelief':
     'Each of your Missionaries can spread its religion once more.',
@@ -88,65 +92,85 @@ i18next.addResources('en', 'default', {
   'Belief.text.SteadfastHeartsBelief':
     "Other players' religions press a quarter less hard on your cities from the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.GroveKeepersBelief': 'Grove Keepers',
-  'Belief.text.GroveKeepersBelief':
-    'Your cities gather 1 more faith from each Forest tile they work.',
+  'Belief.text.GroveKeepersBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Forest tile they work.`,
   'Belief.name.MountainOraclesBelief': 'Mountain Oracles',
-  'Belief.text.MountainOraclesBelief':
-    'Your cities gather 1 more faith from each Hills or Mountains tile they work.',
+  'Belief.text.MountainOraclesBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Hills or Mountains tile they work.`,
   'Belief.name.DuneSongsBelief': 'Dune Songs',
-  'Belief.text.DuneSongsBelief':
-    'Your cities gather 1 more faith from each Desert tile they work.',
+  'Belief.text.DuneSongsBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Desert tile they work.`,
   'Belief.name.TideCallersBelief': 'Tide Callers',
-  'Belief.text.TideCallersBelief':
-    'Your cities make 1 more shield from each Ocean tile they work.',
+  'Belief.text.TideCallersBelief': `Your cities make 1 more ${yieldMark(
+    'Production'
+  )}shield from each Ocean tile they work.`,
   'Belief.name.HuntersMoonBelief': 'Hunter’s Moon',
-  'Belief.text.HuntersMoonBelief':
-    'Your cities gather 1 more food from each tile of game, furs, ivory or pheasant they work.',
+  'Belief.text.HuntersMoonBelief': `Your cities gather 1 more ${yieldMark(
+    'Food'
+  )}food from each tile of game, furs, ivory or pheasant they work.`,
   'Belief.name.HerdWatchersBelief': 'Herd Watchers',
-  'Belief.text.HerdWatchersBelief':
-    'Your cities gather 1 more faith from each tile of horses or buffalo they work.',
+  'Belief.text.HerdWatchersBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each tile of horses or buffalo they work.`,
   'Belief.name.SeedMothersBelief': 'Seed Mothers',
-  'Belief.text.SeedMothersBelief':
-    'Each of your cities gathers 1 more food from its own tile.',
+  'Belief.text.SeedMothersBelief': `Each of your cities gathers 1 more ${yieldMark(
+    'Food'
+  )}food from its own tile.`,
   'Belief.name.SmithsFireBelief': 'Smith’s Fire',
-  'Belief.text.SmithsFireBelief':
-    'Each of your cities of size 3 or more makes 1 more shield a turn.',
+  'Belief.text.SmithsFireBelief': `Each of your cities of size 3 or more makes 1 more ${yieldMark(
+    'Production'
+  )}shield a turn.`,
   'Belief.name.StoneRaisersBelief': 'Stone Raisers',
-  'Belief.text.StoneRaisersBelief':
-    'Your cities make a quarter more shields while they build a Wonder.',
+  'Belief.text.StoneRaisersBelief': `Your cities make a quarter more ${yieldMark(
+    'Production'
+  )}shields while they build a Wonder.`,
   'Belief.name.MarshLanternsBelief': 'Marsh Lanterns',
-  'Belief.text.MarshLanternsBelief':
-    'Your cities gather 1 more faith from each Swamp or Jungle tile they work.',
+  'Belief.text.MarshLanternsBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Swamp or Jungle tile they work.`,
   'Belief.name.SnowWatchersBelief': 'Snow Watchers',
-  'Belief.text.SnowWatchersBelief':
-    'Your cities gather 1 more faith from each Tundra, Arctic or Glacier tile they work.',
+  'Belief.text.SnowWatchersBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Tundra, Arctic or Glacier tile they work.`,
   'Belief.name.NetBlessersBelief': 'Net Blessers',
-  'Belief.text.NetBlessersBelief':
-    'Your cities gather 1 more food from each tile of fish or whales they work.',
+  'Belief.text.NetBlessersBelief': `Your cities gather 1 more ${yieldMark(
+    'Food'
+  )}food from each tile of fish or whales they work.`,
   'Belief.name.DeepDelversBelief': 'Deep Delvers',
-  'Belief.text.DeepDelversBelief':
-    'Your cities make 1 more shield from each tile of coal or iron they work.',
+  'Belief.text.DeepDelversBelief': `Your cities make 1 more ${yieldMark(
+    'Production'
+  )}shield from each tile of coal or iron they work.`,
   'Belief.name.OpenFurrowsBelief': 'Open Furrows',
-  'Belief.text.OpenFurrowsBelief':
-    'Your cities gather 1 more faith from each Plains tile they work.',
+  'Belief.text.OpenFurrowsBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each Plains tile they work.`,
   'Belief.name.SpringKeepersBelief': 'Spring Keepers',
-  'Belief.text.SpringKeepersBelief':
-    'Your cities gather 2 more faith from each oasis they work.',
+  'Belief.text.SpringKeepersBelief': `Your cities gather 2 more ${yieldMark(
+    'Faith'
+  )}faith from each oasis they work.`,
   'Belief.name.FordShrinesBelief': 'Ford Shrines',
-  'Belief.text.FordShrinesBelief':
-    'Your cities gather 1 more faith from each river tile they work.',
+  'Belief.text.FordShrinesBelief': `Your cities gather 1 more ${yieldMark(
+    'Faith'
+  )}faith from each river tile they work.`,
   'Belief.name.ElderCouncilsBelief': 'Elder Councils',
-  'Belief.text.ElderCouncilsBelief':
-    'Each of your cities of size 5 or more makes 1 more research a turn.',
+  'Belief.text.ElderCouncilsBelief': `Each of your cities of size 5 or more makes 1 more ${yieldMark(
+    'Research'
+  )}research a turn.`,
   'Belief.name.CoinSpiritsBelief': 'Coin Spirits',
-  'Belief.text.CoinSpiritsBelief':
-    'Each of your cities of size 4 or more makes 1 more gold a turn.',
+  'Belief.text.CoinSpiritsBelief': `Each of your cities of size 4 or more makes 1 more ${yieldMark(
+    'Gold'
+  )}gold a turn.`,
   'Belief.name.FirstHearthBelief': 'First Hearth',
-  'Belief.text.FirstHearthBelief':
-    'Your oldest city gathers 2 more faith a turn.',
+  'Belief.text.FirstHearthBelief': `Your oldest city gathers 2 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.CradleSongsBelief': 'Cradle Songs',
-  'Belief.text.CradleSongsBelief':
-    'Each of your cities of size 3 or less gathers 1 more food a turn.',
+  'Belief.text.CradleSongsBelief': `Each of your cities of size 3 or less gathers 1 more ${yieldMark(
+    'Food'
+  )}food a turn.`,
   'Belief.name.KindredFiresBelief': 'Kindred Fires',
   'Belief.text.KindredFiresBelief':
     'In each of your cities of size 6 or more, 1 unhappy citizen is content.',
@@ -157,8 +181,9 @@ i18next.addResources('en', 'default', {
   'Belief.text.WatchStonesBelief':
     'Your units defending your cities are a quarter stronger.',
   'Belief.name.WarDrumsBelief': 'War Drums',
-  'Belief.text.WarDrumsBelief':
-    'You are given 5 faith each time one of your units wins a battle.',
+  'Belief.text.WarDrumsBelief': `You are given 5 ${yieldMark(
+    'Faith'
+  )}faith each time one of your units wins a battle.`,
   'Faith.pantheon': 'Pantheon: {{belief}}',
   'Actions.FoundReligion.title': 'Found a religion',
   // The first time a player can found a pantheon or a religion, a question in the Next Turn queue, which must be
@@ -167,8 +192,9 @@ i18next.addResources('en', 'default', {
   'Actions.PantheonOffered.later': 'Not now',
   'Actions.ReligionOffered.title': 'Found a religion',
   'Actions.ReligionOffered.later': 'Not now',
-  'Actions.FoundReligion.body':
-    'Spend {{cost, number}} faith to found a religion of your choice. Your first city becomes its holy city.',
+  'Actions.FoundReligion.body': `Spend {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith to found a religion of your choice. Your first city becomes its holy city.`,
   'Actions.FoundReligion.religion': 'Choose the religion:',
   'Actions.FoundReligion.confirm': 'Found it',
   // Each belief a founding or an enhancing asks for, by its kind; a religion has one founder belief, which helps the
@@ -192,49 +218,63 @@ i18next.addResources('en', 'default', {
   'Actions.EnhanceReligion.confirm': 'Enhance it',
   'Actions.EnhanceReligion.later': 'Not now',
   'Belief.name.DevotionBelief': 'Devotion',
-  'Belief.text.DevotionBelief':
-    'Each city following the religion gathers 1 more faith a turn.',
+  'Belief.text.DevotionBelief': `Each city following the religion gathers 1 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.FervourBelief': 'Fervour',
   'Belief.text.FervourBelief':
     "Cities following the religion press it a quarter as hard again on the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.PilgrimRoadsBelief': 'Pilgrim Roads',
-  'Belief.text.PilgrimRoadsBelief':
-    "The religion's holy city gathers 1 more faith a turn for every 2 cities following it, wherever they are.",
+  'Belief.text.PilgrimRoadsBelief': `The religion's holy city gathers 1 more ${yieldMark(
+    'Faith'
+  )}faith a turn for every 2 cities following it, wherever they are.`,
   'Belief.name.SanctuaryBelief': 'Sanctuary',
   'Belief.text.SanctuaryBelief':
     "Other religions press a quarter less hard on the cities following the religion from the cities near them. A Missionary's spreading is as strong as ever.",
   'Belief.name.AlmsBowlsBelief': 'Alms Bowls',
-  'Belief.text.AlmsBowlsBelief':
-    'The religion’s holy city makes 1 more gold a turn for every 4 cities following it, wherever they are.',
+  'Belief.text.AlmsBowlsBelief': `The religion’s holy city makes 1 more ${yieldMark(
+    'Gold'
+  )}gold a turn for every 4 cities following it, wherever they are.`,
   'Belief.name.TempleLandsBelief': 'Temple Lands',
-  'Belief.text.TempleLandsBelief':
-    'Each of your own cities following the religion makes 1 more gold a turn.',
+  'Belief.text.TempleLandsBelief': `Each of your own cities following the religion makes 1 more ${yieldMark(
+    'Gold'
+  )}gold a turn.`,
   'Belief.name.FarFlocksBelief': 'Far Flocks',
-  'Belief.text.FarFlocksBelief':
-    'The religion’s holy city makes 1 more research a turn for every 2 of other players’ cities following it.',
+  'Belief.text.FarFlocksBelief': `The religion’s holy city makes 1 more ${yieldMark(
+    'Research'
+  )}research a turn for every 2 of other players’ cities following it.`,
   'Belief.name.MotherShrineBelief': 'Mother Shrine',
-  'Belief.text.MotherShrineBelief':
-    'The religion’s holy city gathers 3 more faith a turn.',
+  'Belief.text.MotherShrineBelief': `The religion’s holy city gathers 3 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.HomeFiresBelief': 'Home Fires',
-  'Belief.text.HomeFiresBelief':
-    'Each of your own cities following the religion gathers 1 more faith a turn.',
+  'Belief.text.HomeFiresBelief': `Each of your own cities following the religion gathers 1 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.CopyistsHallsBelief': 'Copyists’ Halls',
-  'Belief.text.CopyistsHallsBelief':
-    'The religion’s holy city makes 1 more research a turn for every 4 cities following it, wherever they are.',
+  'Belief.text.CopyistsHallsBelief': `The religion’s holy city makes 1 more ${yieldMark(
+    'Research'
+  )}research a turn for every 4 cities following it, wherever they are.`,
   'Belief.name.HolyGranariesBelief': 'Holy Granaries',
-  'Belief.text.HolyGranariesBelief':
-    'The religion’s holy city gathers 2 more food and makes 1 more shield a turn.',
+  'Belief.text.HolyGranariesBelief': `The religion’s holy city gathers 2 more ${yieldMark(
+    'Food'
+  )}food and makes 1 more ${yieldMark('Production')}shield a turn.`,
   'Belief.name.ShrineBuildersBelief': 'Shrine Builders',
-  'Belief.text.ShrineBuildersBelief': 'Your Shrines cost 30% fewer shields.',
+  'Belief.text.ShrineBuildersBelief': `Your Shrines cost 30% fewer ${yieldMark(
+    'Production'
+  )}shields.`,
   'Belief.name.WelcomeGiftsBelief': 'Welcome Gifts',
-  'Belief.text.WelcomeGiftsBelief':
-    'You are given 20 gold each time a city first follows the religion.',
+  'Belief.text.WelcomeGiftsBelief': `You are given 20 ${yieldMark(
+    'Gold'
+  )}gold each time a city first follows the religion.`,
   'Belief.name.ConvertOfferingsBelief': 'Convert Offerings',
-  'Belief.text.ConvertOfferingsBelief':
-    'You are given 10 faith each time a city first follows the religion.',
+  'Belief.text.ConvertOfferingsBelief': `You are given 10 ${yieldMark(
+    'Faith'
+  )}faith each time a city first follows the religion.`,
   'Belief.name.ScholarsExchangeBelief': 'Scholars’ Exchange',
-  'Belief.text.ScholarsExchangeBelief':
-    'You are given 20 research each time your Missionary or Great Prophet spreads the religion to a city following another.',
+  'Belief.text.ScholarsExchangeBelief': `You are given 20 ${yieldMark(
+    'Research'
+  )}research each time your Missionary or Great Prophet spreads the religion to a city following another.`,
   'Belief.name.FirstMissionBelief': 'First Mission',
   'Belief.text.FirstMissionBelief':
     'A Missionary appears in the holy city as the religion is founded.',
@@ -242,65 +282,85 @@ i18next.addResources('en', 'default', {
   'Belief.text.CommonRitesBelief':
     'In each of your cities, 1 unhappy citizen is content for every 4 cities following the religion, 2 at most.',
   'Belief.name.ShrineKeepersBelief': 'Shrine Keepers',
-  'Belief.text.ShrineKeepersBelief':
-    'A Shrine in a city following the religion gathers 1 more faith a turn.',
+  'Belief.text.ShrineKeepersBelief': `A Shrine in a city following the religion gathers 1 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.CommonTableBelief': 'Common Table',
-  'Belief.text.CommonTableBelief':
-    'A Shrine and a Temple in a city following the religion each gather 1 more food a turn.',
+  'Belief.text.CommonTableBelief': `A Shrine and a Temple in a city following the religion each gather 1 more ${yieldMark(
+    'Food'
+  )}food a turn.`,
   'Belief.name.WorkingFaithBelief': 'Working Faith',
-  'Belief.text.WorkingFaithBelief':
-    'A city following the religion makes 1 more shield a turn for every 4 of its citizens following it.',
+  'Belief.text.WorkingFaithBelief': `A city following the religion makes 1 more ${yieldMark(
+    'Production'
+  )}shield a turn for every 4 of its citizens following it.`,
   'Belief.name.MarvelHymnsBelief': 'Marvel Hymns',
-  'Belief.text.MarvelHymnsBelief':
-    'A city following the religion gathers 2 more faith a turn for each Wonder in it.',
+  'Belief.text.MarvelHymnsBelief': `A city following the religion gathers 2 more ${yieldMark(
+    'Faith'
+  )}faith a turn for each Wonder in it.`,
   'Belief.name.TempleScribesBelief': 'Temple Scribes',
-  'Belief.text.TempleScribesBelief':
-    'A Temple in a city following the religion makes 1 research a turn.',
+  'Belief.text.TempleScribesBelief': `A Temple in a city following the religion makes 1 ${yieldMark(
+    'Research'
+  )}research a turn.`,
   'Belief.name.FishersChapelsBelief': 'Fishers’ Chapels',
-  'Belief.text.FishersChapelsBelief':
-    'A city following the religion gathers 1 more food from each Ocean tile it works.',
+  'Belief.text.FishersChapelsBelief': `A city following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food from each Ocean tile it works.`,
   'Belief.name.WoodwrightsRiteBelief': 'Woodwrights’ Rite',
-  'Belief.text.WoodwrightsRiteBelief':
-    'A city following the religion makes 1 more shield from each Forest tile it works.',
+  'Belief.text.WoodwrightsRiteBelief': `A city following the religion makes 1 more ${yieldMark(
+    'Production'
+  )}shield from each Forest tile it works.`,
   'Belief.name.TerracePsalmsBelief': 'Terrace Psalms',
-  'Belief.text.TerracePsalmsBelief':
-    'A city following the religion gathers 1 more food from each Hills tile it works.',
+  'Belief.text.TerracePsalmsBelief': `A city following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food from each Hills tile it works.`,
   'Belief.name.WaysideWellsBelief': 'Wayside Wells',
-  'Belief.text.WaysideWellsBelief':
-    'A city following the religion gathers 1 more food from each Desert tile it works.',
+  'Belief.text.WaysideWellsBelief': `A city following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food from each Desert tile it works.`,
   'Belief.name.MountainHermitsBelief': 'Mountain Hermits',
-  'Belief.text.MountainHermitsBelief':
-    'A city following the religion makes 1 research a turn for each Mountains tile it works.',
+  'Belief.text.MountainHermitsBelief': `A city following the religion makes 1 ${yieldMark(
+    'Research'
+  )}research a turn for each Mountains tile it works.`,
   'Belief.name.HarvestPrayersBelief': 'Harvest Prayers',
-  'Belief.text.HarvestPrayersBelief':
-    'A city of size 5 or more following the religion gathers 1 more food a turn.',
+  'Belief.text.HarvestPrayersBelief': `A city of size 5 or more following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food a turn.`,
   'Belief.name.CloisterScholarsBelief': 'Cloister Scholars',
-  'Belief.text.CloisterScholarsBelief':
-    'A city following the religion makes 1 research a turn for every 4 of its citizens following it.',
+  'Belief.text.CloisterScholarsBelief': `A city following the religion makes 1 ${yieldMark(
+    'Research'
+  )}research a turn for every 4 of its citizens following it.`,
   'Belief.name.AlmshousesBelief': 'Almshouses',
-  'Belief.text.AlmshousesBelief':
-    'A city following the religion makes 1 gold a turn for every 4 of its citizens following it.',
+  'Belief.text.AlmshousesBelief': `A city following the religion makes 1 ${yieldMark(
+    'Gold'
+  )}gold a turn for every 4 of its citizens following it.`,
   'Belief.name.CathedralChoirsBelief': 'Cathedral Choirs',
-  'Belief.text.CathedralChoirsBelief':
-    'A Cathedral in a city following the religion gathers 2 more faith a turn.',
+  'Belief.text.CathedralChoirsBelief': `A Cathedral in a city following the religion gathers 2 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.TempleWorkshopsBelief': 'Temple Workshops',
-  'Belief.text.TempleWorkshopsBelief':
-    'A Temple in a city following the religion makes 1 shield a turn.',
+  'Belief.text.TempleWorkshopsBelief': `A Temple in a city following the religion makes 1 ${yieldMark(
+    'Production'
+  )}shield a turn.`,
   'Belief.name.ShrineMarketsBelief': 'Shrine Markets',
-  'Belief.text.ShrineMarketsBelief':
-    'A Shrine in a city following the religion makes 1 gold a turn.',
+  'Belief.text.ShrineMarketsBelief': `A Shrine in a city following the religion makes 1 ${yieldMark(
+    'Gold'
+  )}gold a turn.`,
   'Belief.name.NightVigilsBelief': 'Night Vigils',
-  'Belief.text.NightVigilsBelief':
-    'A city of size 8 or more following the religion gathers 2 more faith a turn.',
+  'Belief.text.NightVigilsBelief': `A city of size 8 or more following the religion gathers 2 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Belief.name.FeastDaysBelief': 'Feast Days',
-  'Belief.text.FeastDaysBelief':
-    'A city of size 8 or more following the religion makes 2 more gold a turn.',
+  'Belief.text.FeastDaysBelief': `A city of size 8 or more following the religion makes 2 more ${yieldMark(
+    'Gold'
+  )}gold a turn.`,
   'Belief.name.LayBrothersBelief': 'Lay Brothers',
-  'Belief.text.LayBrothersBelief':
-    'A Shrine in a city following the religion makes 1 shield a turn.',
+  'Belief.text.LayBrothersBelief': `A Shrine in a city following the religion makes 1 ${yieldMark(
+    'Production'
+  )}shield a turn.`,
   'Belief.name.FieldBlessingsBelief': 'Field Blessings',
-  'Belief.text.FieldBlessingsBelief':
-    'A city following the religion gathers 1 more food from each Plains tile it works.',
+  'Belief.text.FieldBlessingsBelief': `A city following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food from each Plains tile it works.`,
   'Belief.name.QuietRoomsBelief': 'Quiet Rooms',
   'Belief.text.QuietRoomsBelief':
     'A Shrine makes 1 unhappy citizen content in a city of size 3 or more following the religion.',
@@ -308,20 +368,23 @@ i18next.addResources('en', 'default', {
   'Belief.text.GreatHallsBelief':
     'A Temple makes 1 more unhappy citizen content in a city of size 5 or more following the religion.',
   'Belief.name.HumbleHearthsBelief': 'Humble Hearths',
-  'Belief.text.HumbleHearthsBelief':
-    'A city of size 3 or less following the religion gathers 1 more food a turn.',
+  'Belief.text.HumbleHearthsBelief': `A city of size 3 or less following the religion gathers 1 more ${yieldMark(
+    'Food'
+  )}food a turn.`,
   'Belief.name.LongRoadsBelief': 'Long Roads',
   'Belief.text.LongRoadsBelief':
     'Cities following the religion press it on cities up to 13 tiles away, not 10.',
   'Belief.name.HumbleOrdersBelief': 'Humble Orders',
-  'Belief.text.HumbleOrdersBelief':
-    'Missionaries cost the founder 30% less faith to buy and 30% fewer shields to build.',
+  'Belief.text.HumbleOrdersBelief': `Missionaries cost the founder 30% less ${yieldMark(
+    'Faith'
+  )}faith to buy and 30% fewer ${yieldMark('Production')}shields to build.`,
   'Belief.name.BurningZealBelief': 'Burning Zeal',
   'Belief.text.BurningZealBelief':
     'The founder’s Missionaries spread the religion a quarter as hard again.',
   'Belief.name.ChosenVoiceBelief': 'Chosen Voice',
-  'Belief.text.ChosenVoiceBelief':
-    'The founder’s Great Prophets are born at 150 faith, not 200, and spread the religion a quarter as hard again.',
+  'Belief.text.ChosenVoiceBelief': `The founder’s Great Prophets are born at 150 ${yieldMark(
+    'Faith'
+  )}faith, not 200, and spread the religion a quarter as hard again.`,
   'Belief.name.RetoldTalesBelief': 'Retold Tales',
   'Belief.text.RetoldTalesBelief':
     'Your Missionaries can spread the religion once more each.',
@@ -338,11 +401,15 @@ i18next.addResources('en', 'default', {
   'Belief.text.WatchfulEldersBelief':
     'Other religions’ Missionaries and Great Prophets spread a quarter less hard in the cities following the religion.',
   'Belief.name.OpenDoorsBelief': 'Open Doors',
-  'Belief.text.OpenDoorsBelief':
-    'A city following the religion can buy its Temple with 80 faith, once it could build one, and then its Cathedral with 140.',
+  'Belief.text.OpenDoorsBelief': `A city following the religion can buy its Temple with 80 ${yieldMark(
+    'Faith'
+  )}faith, once it could build one, and then its Cathedral with 140.`,
   'Belief.name.GatheringHallsBelief': 'Gathering Halls',
-  'Belief.text.GatheringHallsBelief':
-    'A city following the religion can buy a Gathering Hall with 100 faith, which gathers 2 faith a turn and makes 1 unhappy citizen content.',
+  'Belief.text.GatheringHallsBelief': `A city following the religion can buy a Gathering Hall with 100 ${yieldMark(
+    'Faith'
+  )}faith, which gathers 2 ${yieldMark(
+    'Faith'
+  )}faith a turn and makes 1 unhappy citizen content.`,
   'Belief.name.GuardianVowsBelief': 'Guardian Vows',
   'Belief.text.GuardianVowsBelief':
     'Units defending their own city, where it follows the religion, are a fifth stronger.',
@@ -357,29 +424,39 @@ i18next.addResources('en', 'default', {
   'City.Happiness.reason.QuietRoomsContent': 'Quiet Rooms',
   'City.Happiness.reason.GreatHallsContent': 'Great Halls',
   'City.religion.belief': 'Belief: {{belief}}',
-  'City.religion.buy': 'Buy a {{item}} for {{cost, number}} faith',
-  'City.religion.buyTitle': 'Buy with faith',
-  'City.religion.buyBody':
-    'Buy a {{item}} here for {{cost, number}} faith? It is ready at once.',
+  'City.religion.buy': `Buy a {{item}} for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith`,
+  'City.religion.buyTitle': `Buy with ${yieldMark('Faith')}faith`,
+  'City.religion.buyBody': `Buy a {{item}} here for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith? It is ready at once.`,
   'Civilopedia.name.Faith': 'Faith',
-  'Civilopedia.text.Faith':
-    'A city following a religion produces faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.',
+  'Civilopedia.text.Faith': `A city following a religion produces ${yieldMark(
+    'Faith'
+  )}faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.`,
   'Civilopedia.name.Pantheon': 'Pantheon',
-  'Civilopedia.text.Pantheon':
-    "A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.",
+  'Civilopedia.text.Pantheon': `A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough ${yieldMark(
+    'Faith'
+  )}faith, you can found one, on one of the beliefs no other player's pantheon holds yet. Its belief helps you for the rest of the game. A pantheon is founded with ${yieldMark(
+    'Faith'
+  )}faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.`,
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
     'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet':
     'Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your faith reaches 200, which it spends; only one lives at a time. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.',
-  'Civilopedia.text.GatheringHall':
-    'No city can build a Gathering Hall: only faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.',
-  'Civilopedia.text.HolySite':
-    'Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.',
+  'Civilopedia.text.GatheringHall': `No city can build a Gathering Hall: only faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(
+    'Faith'
+  )}faith a turn and makes 1 unhappy citizen content, for whoever holds the city. A city has one at most.`,
+  'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 ${yieldMark(
+    'Faith'
+  )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,
   'Civilopedia.text.Missionary':
     'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city, yours or another player’s, where some citizens don’t yet follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
-  'Civilopedia.text.Stonehenge':
-    'A ring of standing stones, raised to the heavens. Its city gathers 5 more faith a turn.',
+  'Civilopedia.text.Stonehenge': `A ring of standing stones, raised to the heavens. Its city gathers 5 more ${yieldMark(
+    'Faith'
+  )}faith a turn.`,
   'Civilopedia.text.GreatMosqueOfDjenne':
     'A great mosque of mud brick. Each Missionary and Great Prophet whose home is its city, as one built, bought or born there is until it is rehomed, can spread your religion once more before it is used up.',
   'Civilopedia.text.HagiaSophia':
@@ -429,20 +506,24 @@ i18next.addResources('en', 'default', {
   'ReligionReport.faith':
     'Faith: {{faith, number}}, {{perTurn, number}} a turn',
   'ReligionReport.pantheon.title': 'Your pantheon',
-  'ReligionReport.pantheon.can':
-    'You can found a pantheon now, for {{cost, number}} faith.',
-  'ReligionReport.pantheon.faith':
-    'A pantheon costs {{cost, number}} faith: you haven’t enough yet.',
+  'ReligionReport.pantheon.can': `You can found a pantheon now, for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith.`,
+  'ReligionReport.pantheon.faith': `A pantheon costs {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith: you haven’t enough yet.`,
   'ReligionReport.pantheon.none-left':
     'Every pantheon belief is held by another civilization: none is left to found one on.',
   'ReligionReport.pantheon.no-city': 'You need a city to found a pantheon.',
   'ReligionReport.pantheon.founded': 'You have a pantheon.',
   'ReligionReport.pantheon.barbarian': 'The barbarians found no pantheon.',
   'ReligionReport.religion.title': 'Your religion',
-  'ReligionReport.religion.can':
-    'You can found a religion now, for {{cost, number}} faith.',
-  'ReligionReport.religion.faith':
-    'Founding a religion costs {{cost, number}} faith: you haven’t enough yet.',
+  'ReligionReport.religion.can': `You can found a religion now, for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith.`,
+  'ReligionReport.religion.faith': `Founding a religion costs {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith: you haven’t enough yet.`,
   'ReligionReport.religion.none-left':
     'The world has all the religions it can have: none is left to found.',
   'ReligionReport.religion.no-city': 'You need a city to found a religion.',
