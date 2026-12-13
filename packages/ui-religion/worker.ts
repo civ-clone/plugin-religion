@@ -8,6 +8,29 @@ import ReligionOffered from '@civ-clone/core-religion/ReligionOffered';
 import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
 import { BeliefType, kindOf } from '@civ-clone/core-religion/Belief';
 import {
+  BurningZealBelief,
+  CathedralChoirsBelief,
+  ChosenVoiceBelief,
+  CommonTableBelief,
+  FirstMissionBelief,
+  GatheringHallsBelief,
+  GreatHallsBelief,
+  HumbleOrdersBelief,
+  LayBrothersBelief,
+  OpenDoorsBelief,
+  ProphetsChorusBelief,
+  QuietRoomsBelief,
+  RetoldTalesBelief,
+  ScholarsExchangeBelief,
+  ShrineBuildersBelief,
+  ShrineKeepersBelief,
+  ShrineMarketsBelief,
+  TempleScribesBelief,
+  TempleWorkshopsBelief,
+  WatchfulEldersBelief,
+} from '@civ-clone/base-religion-beliefs/Beliefs';
+import { WanderingTeachersBelief } from '@civ-clone/base-pantheon-beliefs/Beliefs';
+import {
   pantheonBeliefs,
   religionBeliefs,
 } from '@civ-clone/core-religion/BeliefRegistry';
@@ -37,29 +60,29 @@ const NOT_FOUNDED = 'religion:not-founded';
 
 // What each belief's Civilopedia entry links to besides its pantheon or religion and faith: the buildings and units its
 //  text names. Temples and Cathedrals are the game's own, found among what its cities can build, by their names.
-const beliefLinks: { [belief: string]: (Function | string)[] } = {
-  WanderingTeachersBelief: [Missionary],
-  ShrineBuildersBelief: [Shrine],
-  ScholarsExchangeBelief: [Missionary, GreatProphet],
-  FirstMissionBelief: [Missionary],
-  ShrineKeepersBelief: [Shrine],
-  CommonTableBelief: [Shrine, 'Temple'],
-  TempleScribesBelief: ['Temple'],
-  CathedralChoirsBelief: ['Cathedral'],
-  TempleWorkshopsBelief: ['Temple'],
-  ShrineMarketsBelief: [Shrine],
-  LayBrothersBelief: [Shrine],
-  QuietRoomsBelief: [Shrine],
-  GreatHallsBelief: ['Temple'],
-  HumbleOrdersBelief: [Missionary],
-  BurningZealBelief: [Missionary],
-  ChosenVoiceBelief: [GreatProphet],
-  RetoldTalesBelief: [Missionary],
-  ProphetsChorusBelief: [GreatProphet],
-  WatchfulEldersBelief: [Missionary, GreatProphet],
-  OpenDoorsBelief: ['Temple', 'Cathedral'],
-  GatheringHallsBelief: [GatheringHall],
-};
+const beliefLinks = new Map<BeliefType, (Function | string)[]>([
+  [WanderingTeachersBelief, [Missionary]],
+  [ShrineBuildersBelief, [Shrine]],
+  [ScholarsExchangeBelief, [Missionary, GreatProphet]],
+  [FirstMissionBelief, [Missionary]],
+  [ShrineKeepersBelief, [Shrine]],
+  [CommonTableBelief, [Shrine, 'Temple']],
+  [TempleScribesBelief, ['Temple']],
+  [CathedralChoirsBelief, ['Cathedral']],
+  [TempleWorkshopsBelief, ['Temple']],
+  [ShrineMarketsBelief, [Shrine]],
+  [LayBrothersBelief, [Shrine]],
+  [QuietRoomsBelief, [Shrine]],
+  [GreatHallsBelief, ['Temple']],
+  [HumbleOrdersBelief, [Missionary]],
+  [BurningZealBelief, [Missionary]],
+  [ChosenVoiceBelief, [GreatProphet]],
+  [RetoldTalesBelief, [Missionary]],
+  [ProphetsChorusBelief, [GreatProphet]],
+  [WatchfulEldersBelief, [Missionary, GreatProphet]],
+  [OpenDoorsBelief, ['Temple', 'Cathedral']],
+  [GatheringHallsBelief, [GatheringHall]],
+]);
 
 /**
  * Each belief the game offers, as a Civilopedia entry of its kind's own: `pantheonBelief`, or `founderBelief`,
@@ -69,7 +92,7 @@ const beliefLinks: { [belief: string]: (Function | string)[] } = {
 export const beliefEntries = (game: Game) => {
   const buildable = game.availableCityBuildItems.entries() as Function[],
     linksOf = (belief: BeliefType): Function[] =>
-      (beliefLinks[belief.name] ?? []).flatMap((link) =>
+      (beliefLinks.get(belief) ?? []).flatMap((link) =>
         typeof link === 'function'
           ? [link]
           : buildable.filter((Item) => Item.name === link)

@@ -43,18 +43,35 @@ export const beliefLink = (
   // Opening the entry puts the Civilopedia where the tooltip was, and the pointer that opened it still rests on the name:
   //  the tooltip goes, and one about to open doesn't, as if the pointer had left.
   link.addEventListener('click', () =>
-    link.dispatchEvent(new MouseEvent('mouseleave'))
+    link.dispatchEvent(new Event('mouseleave'))
   );
+
+  // Which it is, so the focus can be found again on it once it's drawn afresh.
+  if (key !== null) {
+    link.dataset.focusKey = key;
+  }
 
   return tooltip(
     link,
     () => {
-      const benefit = document.createElement('span');
+      const benefit = document.createElement('span'),
+        hint = document.createElement('span');
 
       benefit.className = 'religion-belief-benefit';
       benefit.textContent = text;
+      // What the name does, which the link's own title said before the tooltip took its place.
+      hint.className = 'religion-belief-hint';
+      hint.textContent = t('Civilopedia.open-entry');
 
-      return { title: beliefName(belief), rows: [[benefit, '']] };
+      return {
+        title: beliefName(belief),
+        rows: link.matches('button')
+          ? [
+              [benefit, ''],
+              [hint, ''],
+            ]
+          : [[benefit, '']],
+      };
     },
     { key }
   );

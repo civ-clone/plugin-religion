@@ -16,6 +16,16 @@ import watchPlayer, {
   cityIds,
 } from '@civ-clone/ui-reports/components/lib/watchPlayer';
 
+// Whether the keyboard put the focus on `element`: a pointer's click focuses a button too. Where the question can't be
+//  asked, it's taken as the keyboard's.
+const byKeyboard = (element: Element): boolean => {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return true;
+  }
+};
+
 // Text set as text, so a name with an angle bracket or an ampersand is safe.
 const asText = { interpolation: { escapeValue: false } };
 
@@ -23,15 +33,16 @@ const asText = { interpolation: { escapeValue: false } };
 const civilizationName = (name: string): string =>
   t(`${name}.name`, { defaultValue: name, ns: 'civilization' });
 
-// A belief's name, where the window puts its link to the belief's Civilopedia entry (`ReligionReport#update`).
-const beliefPlace = (name: string): string =>
-  `<span class="religion-belief" data-belief="${escape(name)}">${escape(
-    beliefName(name)
-  )}</span>`;
+// A belief's name, where the window puts its link to the belief's Civilopedia entry (`ReligionReport#update`), and
+//  where in the report it is (`where`), so each link is told apart from another to the same belief.
+const beliefPlace = (name: string, where: string): string =>
+  `<span class="religion-belief" data-belief="${escape(
+    name
+  )}" data-where="${escape(where)}">${escape(beliefName(name))}</span>`;
 
 // A belief, and what it does.
-const belief = (name: string): string =>
-  `<dt>${beliefPlace(name)}</dt><dd>${escape(
+const belief = (name: string, where: string): string =>
+  `<dt>${beliefPlace(name, where)}</dt><dd>${escape(
     t(`Belief.text.${name}`, { defaultValue: '' })
   )}</dd>`;
 
@@ -53,7 +64,9 @@ const religionRow = (religion: ReportedReligion, cities: number): string =>
     religion.founder === null
       ? t('ReligionReport.unknown-founder')
       : civilizationName(religion.founder)
-  )}</td><td>${religion.beliefs.map(beliefPlace).join(', ')}</td><td>${escape(
+  )}</td><td>${religion.beliefs
+    .map((name) => beliefPlace(name, `world-${religion.religion}`))
+    .join(', ')}</td><td>${escape(
     t('ReligionReport.world.following', { count: cities, ...asText })
   )}</td></tr>`;
 
@@ -103,7 +116,10 @@ export const reportBody = (
     `<h3>${escape(t('ReligionReport.pantheon.title'))}</h3>`,
     report.pantheon === null
       ? canFound('pantheon', report.pantheonRefusal, report.pantheonCost)
-      : `<dl class="religion-report-beliefs">${belief(report.pantheon)}</dl>`,
+      : `<dl class="religion-report-beliefs">${belief(
+          report.pantheon,
+          'pantheon'
+        )}</dl>`,
     `<h3>${escape(t('ReligionReport.religion.title'))}</h3>`,
     own === null
       ? canFound('religion', report.foundingRefusal, report.foundingCost)
@@ -131,7 +147,7 @@ export const reportBody = (
             )
           )}</p>`,
           `<dl class="religion-report-beliefs">${own.beliefs
-            .map(belief)
+            .map((name) => belief(name, 'religion'))
             .join('')}</dl>`,
           `<p>${escape(
             t('ReligionReport.following', {
@@ -191,6 +207,9 @@ const followsOf = (player: Player): OwnCityFollows =>
  */
 export class ReligionReport extends Window {
   #player: Player;
+  // The belief link whose Civilopedia entry is open, by its key: closing the entry comes back to it, though the report
+  //  has been drawn afresh since.
+  #returnTo: string | null = null;
   #transport: Transport;
   #unwatch: () => void;
 
@@ -203,6 +222,35 @@ export class ReligionReport extends Window {
     this.#transport = transport;
 
     this.update();
+
+    this.element().addEventListener('click', (event) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>(
+              '.religion-belief[data-focus-key]'
+            )
+          : null;
+
+      if (link !== null) {
+        this.#returnTo = link.dataset.focusKey!;
+      }
+    });
+    // A window closed over it gives the focus to the report itself: from a belief's entry, it goes on to the belief.
+    //  Anywhere else the focus goes, it has come back by another way.
+    this.element().addEventListener('focusin', (event) => {
+      const key = this.#returnTo;
+
+      if (event.target !== this.element() || key === null) {
+        if (!(event.target as Element)?.matches?.('.religion-belief')) {
+          this.#returnTo = null;
+        }
+
+        return;
+      }
+
+      this.#returnTo = null;
+      this.#linkKeyed(key)?.focus();
+    });
 
     // Its cities as well as the player: a religion spreading to one is sent with the city.
     this.#unwatch = watchPlayer(player, cityIds, (player) => {
@@ -218,7 +266,24 @@ export class ReligionReport extends Window {
     return super.close();
   }
 
+  // The belief link with `key`, as it's drawn now.
+  #linkKeyed(key: string): HTMLElement | undefined {
+    return Array.from(
+      this.element().querySelectorAll<HTMLElement>('.religion-belief')
+    ).find((link) => link.dataset.focusKey === key);
+  }
+
   override update() {
+    // A belief link the keyboard is on keeps the focus as the report's drawn afresh, as the city screen's controls do.
+    const focused = document.activeElement,
+      keepKey =
+        focused instanceof HTMLElement &&
+        this.element().contains(focused) &&
+        focused.matches('.religion-belief') &&
+        byKeyboard(focused)
+          ? focused.dataset.focusKey ?? null
+          : null;
+
     super.update(
       s(
         `<div class="religion-window">${reportBody(
@@ -231,15 +296,19 @@ export class ReligionReport extends Window {
     // Each belief's name links to its Civilopedia entry, and says what it does when it's pointed at or reached by Tab.
     this.element()
       .querySelectorAll<HTMLElement>('.religion-belief[data-belief]')
-      .forEach((place, index) =>
+      .forEach((place) =>
         place.replaceWith(
           beliefLink(
             this.#transport,
             place.dataset.belief!,
-            `religion-report-belief:${index}:${place.dataset.belief}`
+            `religion-report-belief:${place.dataset.where}:${place.dataset.belief}`
           )
         )
       );
+
+    if (keepKey !== null) {
+      (this.#linkKeyed(keepKey) ?? this.element()).focus();
+    }
   }
 }
 

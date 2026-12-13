@@ -126,6 +126,37 @@ require(path.join(webRenderer, 'node_modules', 'esbuild')).buildSync({
   alias: { 'web-renderer': webRenderer },
 });
 
+// The page part's belief links, in web-renderer's test DOM (`page.ts`), bundled as the driver is.
+const pageDriver = path.join(installed, '.integration', 'page.ts'),
+  pageBundle = path.join(directory, 'page.js');
+
+fs.copyFileSync(path.join(__dirname, 'page.ts'), pageDriver);
+
+require(path.join(webRenderer, 'node_modules', 'esbuild')).buildSync({
+  entryPoints: [pageDriver],
+  bundle: true,
+  keepNames: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node18',
+  outfile: pageBundle,
+  logLevel: 'error',
+  alias: { 'web-renderer': webRenderer },
+  // The test DOM's canvas is optional, and the add-on's art is drawn by the page, never here.
+  external: ['canvas'],
+  loader: { '.png': 'dataurl', '.svg': 'text' },
+});
+
+const pageParts = JSON.parse(
+  execFileSync(process.execPath, [pageBundle], {
+    cwd: webRenderer,
+    encoding: 'utf8',
+  })
+    .trim()
+    .split('\n')
+    .slice(-1)[0]
+);
+
 const play = (scenario, file, env = {}) => {
   const output = execFileSync(process.execPath, [bundle, scenario, file], {
     cwd: webRenderer,
@@ -172,6 +203,74 @@ const unsaved = ({ bought, seated, ...saved }) => saved;
 
 const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
+  ['the page part’s belief links can be drawn', pageParts.error ?? null, null],
+  [
+    'a belief’s link goes where its name goes in the line, in the translation’s order',
+    pageParts.order,
+    {
+      city: ['Belief: ', '[Alms Bowls]'],
+      first: ['[Alms Bowls]', ' is held'],
+    },
+  ],
+  [
+    'a belief with an entry is a button whose tooltip, shown on focus, says what it does and that it opens the entry, and which a click closes',
+    [
+      pageParts.linked?.tag,
+      pageParts.linked?.focused?.length,
+      pageParts.linked?.focused?.[0],
+      pageParts.linked?.focused?.[2],
+      pageParts.linked?.clicked,
+    ],
+    ['BUTTON', 3, 'Alms Bowls', 'Open its Civilopedia entry', null],
+  ],
+  [
+    'one with no entry is its name alone, reached by Tab, with what it does and nothing about an entry',
+    [
+      pageParts.unlinked?.tag,
+      pageParts.unlinked?.tabindex,
+      pageParts.unlinked?.rows?.length,
+    ],
+    ['SPAN', '0', 2],
+  ],
+  [
+    'the Religion report puts a link in each belief’s place, each told apart by where it is',
+    pageParts.report,
+    {
+      placesLeft: 0,
+      names: [
+        [
+          'SPAN',
+          'Hearth Spirits',
+          'religion-report-belief:pantheon:HearthSpiritsBelief',
+        ],
+        [
+          'BUTTON',
+          'Alms Bowls',
+          'religion-report-belief:religion:AlmsBowlsBelief',
+        ],
+        [
+          'SPAN',
+          'Field Blessings',
+          'religion-report-belief:religion:FieldBlessingsBelief',
+        ],
+        [
+          'BUTTON',
+          'Alms Bowls',
+          'religion-report-belief:world-Shinto:AlmsBowlsBelief',
+        ],
+        [
+          'SPAN',
+          'Field Blessings',
+          'religion-report-belief:world-Shinto:FieldBlessingsBelief',
+        ],
+        [
+          'SPAN',
+          'Temple Lands',
+          'religion-report-belief:world-Taoism:TempleLandsBelief',
+        ],
+      ],
+    },
+  ],
   [
     'each belief has a Civilopedia entry of its own kind, linking to its pantheon or religion, faith, and the buildings and units its text names',
     Object.entries(ticked.civilopedia ?? {}).filter(
