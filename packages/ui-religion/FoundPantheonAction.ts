@@ -5,7 +5,7 @@ import { PlayerAction } from '@civ-clone/ui-protocol/types';
 import Transport from '@civ-clone/ui-client/Transport';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
 import missionary from './art/missionary.png';
-import beliefChoices, { beliefName } from './beliefChoices';
+import beliefChoices, { beliefName, enterConfirms } from './beliefChoices';
 import offerId from './offerId';
 import { s } from '@dom111/element';
 import { t } from 'i18next';
@@ -68,61 +68,70 @@ export class FoundPantheonAction extends Action {
         )}</p>${beliefs.html}</div>`
       );
 
-    new ActionWindow(t('Actions.FoundPantheon.title'), body, {
-      actions: {
-        // With no belief offered, nothing to found.
-        ...(beliefs.html === ''
-          ? {}
-          : {
-              primary: {
-                label: t('Actions.FoundPantheon.confirm'),
-                action: (window) => {
-                  // Read before the window closes (web-renderer#1939).
-                  const [belief] = beliefs.chosen(body);
+    // Founds the pantheon on the belief chosen.
+    const confirm = (window: { close(): void }): void => {
+      // Read before the window closes (web-renderer#1939).
+      const [belief] = beliefs.chosen(body);
 
-                  window.close();
+      window.close();
 
-                  if (belief === undefined) {
-                    return;
-                  }
+      if (belief === undefined) {
+        return;
+      }
 
-                  this.transport().send('action', {
-                    name: this.#question()
-                      ? 'PantheonOffered'
-                      : 'FoundPantheon',
-                    id: offerId(this.#action),
-                    chosen: belief,
-                  });
+      this.transport().send('action', {
+        name: this.#question() ? 'PantheonOffered' : 'FoundPantheon',
+        id: offerId(this.#action),
+        chosen: belief,
+      });
 
-                  this.complete();
+      this.complete();
+    };
+
+    const actionWindow = new ActionWindow(
+      t('Actions.FoundPantheon.title'),
+      body,
+      {
+        actions: {
+          // With no belief offered, nothing to found.
+          ...(beliefs.html === ''
+            ? {}
+            : {
+                primary: {
+                  label: t('Actions.FoundPantheon.confirm'),
+                  action: confirm,
                 },
-              },
-            }),
-        ...(this.#question()
-          ? {
-              later: {
-                label: t('Actions.PantheonOffered.later'),
-                variant: 'quiet' as const,
-                action: (window) => {
-                  this.transport().send('action', {
-                    name: 'PantheonOffered',
-                    id: offerId(this.#action),
-                    decline: true,
-                  });
+              }),
+          ...(this.#question()
+            ? {
+                later: {
+                  label: t('Actions.PantheonOffered.later'),
+                  variant: 'quiet' as const,
+                  action: (window) => {
+                    this.transport().send('action', {
+                      name: 'PantheonOffered',
+                      id: offerId(this.#action),
+                      decline: true,
+                    });
 
-                  window.close();
-                  this.complete();
+                    window.close();
+                    this.complete();
+                  },
                 },
-              },
-            }
-          : {}),
-        cancel: {
-          label: t('Generic.cancel'),
-          cancel: true,
-          action: (window) => window.close(),
+              }
+            : {}),
+          cancel: {
+            label: t('Generic.cancel'),
+            cancel: true,
+            action: (window) => window.close(),
+          },
         },
-      },
-    });
+      }
+    );
+
+    if (beliefs.html !== '') {
+      enterConfirms(body, () => confirm(actionWindow));
+    }
   }
 
   override build(): void {

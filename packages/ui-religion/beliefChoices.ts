@@ -21,6 +21,25 @@ export type BeliefChoiceAction = {
 // Each choice's radio groups are named apart from every other window's.
 let choices = 0;
 
+/**
+ * Enter on a choice in `body` (a religion or a belief) does what the window's main button does, as Enter on that button
+ *  does. Without it, Enter on a radio reaches the window, which only closes, leaving a question unanswered.
+ */
+export const enterConfirms = (body: HTMLElement, confirm: () => void): void =>
+  body.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (
+      event.key !== 'Enter' ||
+      (event.target as Element | null)?.tagName !== 'INPUT'
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    confirm();
+  });
+
 /** The beliefs offered of `kind`, by their classes' names: those of no kind are those of none of the others. */
 export const beliefsOfKind = (
   action: BeliefChoiceAction,

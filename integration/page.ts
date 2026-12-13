@@ -132,8 +132,85 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
       report.element().querySelectorAll<HTMLElement>('.religion-belief')
     );
 
+  // The founding window, as a person sees it: what it sends for the religion and beliefs they check, by its main button
+  //  and by Enter on a choice, and its words where only one religion is left.
+  const { FoundReligionAction } = await import(
+      '@civ-clone/ui-religion/FoundReligionAction'
+    ),
+    actionsSent: any[] = [],
+    windowTransport = {
+      ...transport,
+      send: (channel: string, data: unknown) => {
+        if (channel === 'action') {
+          actionsSent.push(data);
+        }
+      },
+    } as any,
+    openWindow = (religions: string[]): HTMLElement => {
+      new FoundReligionAction(
+        {
+          _: 'ReligionOffered',
+          id: 'action',
+          offer: 'offer',
+          value: { offer: 'offer' },
+          cost: 150,
+          religions: religions.map((_) => ({ _ })),
+          founderBeliefs: [
+            { _: 'AlmsBowlsBelief' },
+            { _: 'MotherShrineBelief' },
+          ],
+          followerBeliefs: [
+            { _: 'FieldBlessingsBelief' },
+            { _: 'TempleLandsBelief' },
+          ],
+          picks: ['founder', 'follower'],
+        } as any,
+        windowTransport
+      ).activate();
+
+      const open = document.querySelectorAll<HTMLElement>('dialog.window');
+
+      return open[open.length - 1]!;
+    },
+    // Checks `value` among the radios named `name`, as a click would: linkedom's `:checked` reads the attribute.
+    check = (window: HTMLElement, name: string, value: string): void =>
+      window
+        .querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)
+        .forEach((input) =>
+          input.toggleAttribute('checked', input.value === value)
+        ),
+    radios = (window: HTMLElement): HTMLInputElement[] =>
+      Array.from(
+        window.querySelectorAll<HTMLInputElement>('input[type=radio]')
+      );
+
+  const chooseWindow = openWindow(['Shinto', 'Taoism']),
+    [religionGroup, founderGroup] = [
+      ...new Set(radios(chooseWindow).map((input) => input.name)),
+    ];
+
+  check(chooseWindow, religionGroup!, 'Taoism');
+  check(chooseWindow, founderGroup!, 'MotherShrineBelief');
+  chooseWindow.querySelector<HTMLElement>('.btn-primary')?.click();
+
+  const byButton = actionsSent.splice(0),
+    enterWindow = openWindow(['Shinto', 'Taoism']);
+
+  radios(enterWindow)[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+  );
+
+  const byEnter = actionsSent.splice(0),
+    lastWindow = openWindow(['Shinto']),
+    lastText = lastWindow.querySelector('.religion-window p')?.textContent;
+
   process.stdout.write(
     `\n${JSON.stringify({
+      windows: {
+        byButton,
+        byEnter,
+        last: lastText ?? null,
+      },
       order: {
         city: words(
           withBeliefLink(

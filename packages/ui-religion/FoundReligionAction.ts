@@ -1,7 +1,10 @@
 /// <reference path="./images.d.ts" />
 import Action from '@civ-clone/ui-hud/components/Actions/Action';
 import ActionWindow from '@civ-clone/ui-component-window/ActionWindow';
-import beliefChoices, { BeliefChoiceAction } from './beliefChoices';
+import beliefChoices, {
+  BeliefChoiceAction,
+  enterConfirms,
+} from './beliefChoices';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
 import { PlayerAction } from '@civ-clone/ui-protocol/types';
 import Transport from '@civ-clone/ui-client/Transport';
@@ -111,9 +114,15 @@ export class FoundReligionAction extends Action {
       group = `found-religion-${++windows}`,
       body = s(
         `<div class="religion-window"><p>${escape(
-          t('Actions.FoundReligion.body', { cost })
+          t('Actions.FoundReligion.body', {
+            cost,
+            // Only the last religion left, where there's no choosing.
+            context: religions.length === 1 ? 'last' : undefined,
+          })
         )}</p><fieldset class="religion-choices"><legend>${escape(
-          t('Actions.FoundReligion.religion')
+          t('Actions.FoundReligion.religion', {
+            context: religions.length === 1 ? 'last' : undefined,
+          })
         )}</legend>${religions
           .map(
             (religion, index) =>
@@ -133,43 +142,50 @@ export class FoundReligionAction extends Action {
           ?.value ??
         religions[0] ??
         '',
+      confirm = (window: { close(): void }): void => {
+        const religion = chosen(),
+          chosenBeliefs = beliefs.chosen(body);
+
+        window.close();
+        this.#found(religion, chosenBeliefs);
+      },
       found = {
         primary: {
           label: t('Actions.FoundReligion.confirm'),
-          action: (window: { close(): void }) => {
-            const religion = chosen(),
-              chosenBeliefs = beliefs.chosen(body);
-
-            window.close();
-            this.#found(religion, chosenBeliefs);
-          },
+          action: confirm,
         },
       };
 
     beliefs.bind(body);
 
-    new ActionWindow(t('Actions.FoundReligion.title'), body, {
-      actions: {
-        ...found,
-        ...(this.#question()
-          ? {
-              later: {
-                label: t('Actions.ReligionOffered.later'),
-                variant: 'quiet' as const,
-                action: (window) => {
-                  window.close();
-                  this.#later();
+    const actionWindow = new ActionWindow(
+      t('Actions.FoundReligion.title'),
+      body,
+      {
+        actions: {
+          ...found,
+          ...(this.#question()
+            ? {
+                later: {
+                  label: t('Actions.ReligionOffered.later'),
+                  variant: 'quiet' as const,
+                  action: (window) => {
+                    window.close();
+                    this.#later();
+                  },
                 },
-              },
-            }
-          : {}),
-        cancel: {
-          label: t('Generic.cancel'),
-          cancel: true,
-          action: (window) => window.close(),
+              }
+            : {}),
+          cancel: {
+            label: t('Generic.cancel'),
+            cancel: true,
+            action: (window) => window.close(),
+          },
         },
-      },
-    });
+      }
+    );
+
+    enterConfirms(body, () => confirm(actionWindow));
   }
 
   override build(): void {

@@ -96,6 +96,7 @@ import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import CityTileYield from '@civ-clone/core-city/Rules/CityTileYield';
 import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import Description from '@civ-clone/core-rule/Description';
 import Effect from '@civ-clone/core-rule/Effect';
 import Faith from '@civ-clone/base-yield-faith/Faith';
 import Food from '@civ-clone/base-terrain-yield-food/Food';
@@ -803,7 +804,8 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
       new Effect(
         (city: City): Yield =>
           new GatheringHallContent(1, 'religion:gathering-hall')
-      )
+      ),
+      new Description({ type: 'content', subject: GatheringHall, value: 1 })
     ),
     contentBelief(
       KindredFiresBelief,

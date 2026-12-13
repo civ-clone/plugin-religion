@@ -1,5 +1,8 @@
 /// <reference path="./images.d.ts" />
-import beliefChoices, { BeliefChoiceAction } from './beliefChoices';
+import beliefChoices, {
+  BeliefChoiceAction,
+  enterConfirms,
+} from './beliefChoices';
 import Action from '@civ-clone/ui-hud/components/Actions/Action';
 import ActionWindow from '@civ-clone/ui-component-window/ActionWindow';
 import { PlayerAction } from '@civ-clone/ui-protocol/types';
@@ -72,33 +75,42 @@ export class EnhanceReligionAction extends Action {
 
     beliefs.bind(body);
 
-    new ActionWindow(t('Actions.EnhanceReligion.title'), body, {
-      actions: {
-        primary: {
-          label: t('Actions.EnhanceReligion.confirm'),
-          action: (window) => {
-            // Read before the window closes (web-renderer#1939).
-            const chosen = beliefs.chosen(body);
+    // Enhances the religion with the beliefs chosen.
+    const confirm = (window: { close(): void }): void => {
+      // Read before the window closes (web-renderer#1939).
+      const chosen = beliefs.chosen(body);
 
-            window.close();
-            this.#send({ chosen });
+      window.close();
+      this.#send({ chosen });
+    };
+
+    const actionWindow = new ActionWindow(
+      t('Actions.EnhanceReligion.title'),
+      body,
+      {
+        actions: {
+          primary: {
+            label: t('Actions.EnhanceReligion.confirm'),
+            action: confirm,
+          },
+          later: {
+            label: t('Actions.EnhanceReligion.later'),
+            variant: 'quiet' as const,
+            action: (window) => {
+              window.close();
+              this.#send({ decline: true });
+            },
+          },
+          cancel: {
+            label: t('Generic.cancel'),
+            cancel: true,
+            action: (window) => window.close(),
           },
         },
-        later: {
-          label: t('Actions.EnhanceReligion.later'),
-          variant: 'quiet' as const,
-          action: (window) => {
-            window.close();
-            this.#send({ decline: true });
-          },
-        },
-        cancel: {
-          label: t('Generic.cancel'),
-          cancel: true,
-          action: (window) => window.close(),
-        },
-      },
-    });
+      }
+    );
+
+    enterConfirms(body, () => confirm(actionWindow));
   }
 
   override build(): void {

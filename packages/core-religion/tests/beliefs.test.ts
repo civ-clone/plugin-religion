@@ -213,6 +213,13 @@ describe('FoundingOffer, by kind', (): void => {
     ]);
   });
 
+  it('should need a religion to found', (): void => {
+    expect(() => new FoundingOffer([], 200, [Founder])).to.throw(TypeError);
+    expect(
+      new FoundingOffer([FirstReligion], 200, [Founder]).religions()
+    ).to.eql([FirstReligion]);
+  });
+
   it('should ask for none of a kind it has none of left', (): void => {
     const founderOnly = new FoundingOffer(FirstReligion, 200, [Founder]);
 
