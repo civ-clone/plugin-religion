@@ -139,3 +139,13 @@
     width: 11px;
   }
 }
+
+// What a belief does, in the tooltip over its name (the city screen's Religion section, the Religion report): a line
+//  of text under its name, not a row of figures, so it takes the panel's width in its own colour.
+.tooltip dl:has(.religion-belief-benefit) {
+  display: block;
+
+  dt {
+    color: inherit;
+  }
+}

@@ -172,6 +172,28 @@ const unsaved = ({ bought, seated, ...saved }) => saved;
 
 const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
+  [
+    'each belief has a Civilopedia entry of its own kind, linking to its pantheon or religion, faith, and the buildings and units its text names',
+    Object.entries(ticked.civilopedia ?? {}).filter(
+      ([name, { listed, kind, ownKind, links }]) =>
+        listed !== 1 ||
+        kind !== `${ownKind}Belief` ||
+        !links.includes(ownKind === 'pantheon' ? 'Pantheon' : 'Religion') ||
+        !links.includes('Faith') ||
+        (name === 'OpenDoorsBelief' && !links.includes('Temple')) ||
+        (name === 'GatheringHallsBelief' && !links.includes('GatheringHall'))
+    ),
+    [],
+  ],
+  [
+    'and there are beliefs of every kind',
+    [
+      ...new Set(
+        Object.values(ticked.civilopedia ?? {}).map(({ kind }) => kind)
+      ),
+    ].sort(),
+    ['enhancerBelief', 'followerBelief', 'founderBelief', 'pantheonBelief'],
+  ],
   ['unticked, a game has nothing of it', plain.present, NOTHING],
   [
     'and saves nothing of it',

@@ -559,3 +559,38 @@ i18next.addResources('en', 'default', {
   'ReligionReport.world.following': '{{count, number}}',
   'ReligionReport.unknown-founder': 'A civilization you haven’t met',
 });
+
+// The beliefs in the Civilopedia: a section for each kind, after the game's own, and the line under an entry's name.
+i18next.addResources('en', 'default', {
+  'Civilopedia.section.pantheonBelief': 'Pantheon beliefs',
+  'Civilopedia.section.founderBelief': 'Founder beliefs',
+  'Civilopedia.section.followerBelief': 'Follower beliefs',
+  'Civilopedia.section.enhancerBelief': 'Enhancer beliefs',
+  'Civilopedia.section.religionBelief': 'Religion beliefs',
+  'Civilopedia.kind.pantheonBelief': 'Pantheon belief',
+  'Civilopedia.kind.founderBelief': 'Founder belief',
+  'Civilopedia.kind.followerBelief': 'Follower belief',
+  'Civilopedia.kind.enhancerBelief': 'Enhancer belief',
+  'Civilopedia.kind.religionBelief': 'Religion belief',
+});
+
+// And each belief's entry: its name and what it does, as the windows that offer it say them, so they're said once. The
+//  keys are stored by their parts, as i18next splits them at each dot.
+const beliefWords = (
+  i18next.getResourceBundle('en', 'default') as {
+    Belief?: { [part: string]: { [belief: string]: string } };
+  }
+).Belief;
+
+i18next.addResources(
+  'en',
+  'default',
+  Object.fromEntries(
+    (['name', 'text'] as const).flatMap((part) =>
+      Object.entries(beliefWords?.[part] ?? {}).map(([belief, words]) => [
+        `Civilopedia.${part}.${belief}`,
+        words,
+      ])
+    )
+  )
+);

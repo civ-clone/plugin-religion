@@ -1,6 +1,6 @@
 import { CitySection } from '@civ-clone/ui-city/components/lib/citySections';
 import ConfirmationWindow from '@civ-clone/ui-component-window/ConfirmationWindow';
-import { beliefName } from './FoundPantheonAction';
+import { beliefLink, withBeliefLink } from './beliefLink';
 import { religionIconElement } from './religionIcons';
 import { t } from 'i18next';
 
@@ -62,9 +62,9 @@ const religionOf = (city: object): CityReligion | null => {
 };
 
 /**
- * The city screen's Religion section: what the city follows and the belief that religion holds, whether it is a holy
- *  city, how many of its citizens follow each religion, and a button for each thing it can buy with faith. A city no
- *  religion has reached says it follows none.
+ * The city screen's Religion section: what the city follows and the beliefs that religion holds, each a link to its
+ *  Civilopedia entry with what it does in a tooltip; whether it is a holy city, how many of its citizens follow each
+ *  religion, and a button for each thing it can buy with faith. A city no religion has reached says it follows none.
  */
 export const cityReligionSection: CitySection = {
   column: 'yields',
@@ -103,10 +103,18 @@ export const cityReligionSection: CitySection = {
     (religion.beliefs ?? []).forEach((belief) => {
       const held = document.createElement('p');
 
-      held.textContent = t('City.religion.belief', {
-        belief: beliefName(belief),
-        ...asText,
-      });
+      // Its name links to its Civilopedia entry, and says what it does when it's pointed at or reached by Tab.
+      held.append(
+        ...withBeliefLink(
+          'City.religion.belief',
+          {},
+          beliefLink(
+            context.transport,
+            belief,
+            `religion-belief:${city.id}:${belief}`
+          )
+        )
+      );
       section.append(held);
     });
 

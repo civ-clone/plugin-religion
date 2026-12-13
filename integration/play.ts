@@ -24,6 +24,11 @@ import { kindOf } from '@civ-clone/core-religion/Belief';
 import { SHRINE_FROM_SIZE } from '@civ-clone/religion/numbers';
 import rankBuildItems from '@civ-clone/core-city-build/lib/rankBuildItems';
 import Shrine from '@civ-clone/religion/Shrine';
+import { contributedCivilopedia } from '@civ-clone/ui-worker-client/contributions';
+import {
+  pantheonBeliefs,
+  religionBeliefs,
+} from '@civ-clone/core-religion/BeliefRegistry';
 
 // Each purchase with faith that went through, by its player: the page's and the computer players' alike.
 const bought: { player: string; item: string }[] = [],
@@ -516,6 +521,36 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .filter((rule) => /^(religion|base-yield-faith):/.test(rule.id() ?? ''))
       .length,
   }),
+  // The beliefs' Civilopedia entries, as the add-on's worker part lists them: each belief the game offers, by its
+  //  name, with its entry's kind and what it links to, by their names.
+  beliefEntries = () => {
+    const entries = contributedCivilopedia(defaultGame),
+      beliefs = [
+        ...defaultGame.extension(pantheonBeliefs).entries(),
+        ...defaultGame.extension(religionBeliefs).entries(),
+      ];
+
+    return Object.fromEntries(
+      beliefs.map((belief) => {
+        const listed = entries.filter(({ Item }) => Item === belief);
+
+        return [
+          belief.name,
+          {
+            listed: listed.length,
+            kind: listed[0]?.kind ?? null,
+            ownKind: defaultGame
+              .extension(pantheonBeliefs)
+              .entries()
+              .includes(belief)
+              ? 'pantheon'
+              : kindOf(belief) ?? 'religion',
+            links: (listed[0]?.links ?? []).map((Link) => Link.name),
+          },
+        ];
+      })
+    );
+  },
   // The game's religion, as plain data: what a load must bring back as it was.
   religion = () => ({
     stores: registry('base-yield-faith:stores').reduce(
@@ -1374,6 +1409,7 @@ const page = async (): Promise<void> => {
       present: present(),
       religion: religionAtSave,
       majorities: scenario === 'ticked' ? await majorities() : {},
+      civilopedia: scenario === 'ticked' ? beliefEntries() : null,
       counted: countedAtSave,
       hutProbe,
       faithBySource: faithAtSave,

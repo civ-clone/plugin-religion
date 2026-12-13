@@ -3,7 +3,9 @@ import type {
   ReportedReligion,
 } from '@civ-clone/religion/lib/report';
 import { Player } from '@civ-clone/ui-protocol/types';
+import Transport from '@civ-clone/ui-client/Transport';
 import Window from '@civ-clone/ui-component-window/Window';
+import { beliefLink } from './beliefLink';
 import { beliefName } from './FoundPantheonAction';
 import { escape } from '@civ-clone/ui-widgets/lib/html';
 import { religionIconHTML } from './religionIcons';
@@ -21,9 +23,15 @@ const asText = { interpolation: { escapeValue: false } };
 const civilizationName = (name: string): string =>
   t(`${name}.name`, { defaultValue: name, ns: 'civilization' });
 
+// A belief's name, where the window puts its link to the belief's Civilopedia entry (`ReligionReport#update`).
+const beliefPlace = (name: string): string =>
+  `<span class="religion-belief" data-belief="${escape(name)}">${escape(
+    beliefName(name)
+  )}</span>`;
+
 // A belief, and what it does.
 const belief = (name: string): string =>
-  `<dt>${escape(beliefName(name))}</dt><dd>${escape(
+  `<dt>${beliefPlace(name)}</dt><dd>${escape(
     t(`Belief.text.${name}`, { defaultValue: '' })
   )}</dd>`;
 
@@ -45,9 +53,7 @@ const religionRow = (religion: ReportedReligion, cities: number): string =>
     religion.founder === null
       ? t('ReligionReport.unknown-founder')
       : civilizationName(religion.founder)
-  )}</td><td>${escape(
-    religion.beliefs.map((name) => beliefName(name)).join(', ')
-  )}</td><td>${escape(
+  )}</td><td>${religion.beliefs.map(beliefPlace).join(', ')}</td><td>${escape(
     t('ReligionReport.world.following', { count: cities, ...asText })
   )}</td></tr>`;
 
@@ -185,14 +191,16 @@ const followsOf = (player: Player): OwnCityFollows =>
  */
 export class ReligionReport extends Window {
   #player: Player;
+  #transport: Transport;
   #unwatch: () => void;
 
-  constructor(player: Player) {
+  constructor(player: Player, transport: Transport) {
     super(t('ReligionReport.title'), s('<div></div>'), {
       classes: 'religion-report',
     });
 
     this.#player = player;
+    this.#transport = transport;
 
     this.update();
 
@@ -219,6 +227,19 @@ export class ReligionReport extends Window {
         )}</div>`
       )
     );
+
+    // Each belief's name links to its Civilopedia entry, and says what it does when it's pointed at or reached by Tab.
+    this.element()
+      .querySelectorAll<HTMLElement>('.religion-belief[data-belief]')
+      .forEach((place, index) =>
+        place.replaceWith(
+          beliefLink(
+            this.#transport,
+            place.dataset.belief!,
+            `religion-report-belief:${index}:${place.dataset.belief}`
+          )
+        )
+      );
   }
 }
 

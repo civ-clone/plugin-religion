@@ -171,7 +171,7 @@ export default (scope: GameScope): void => {
   registerReport(scope, 'religionReport', {
     label: 'ReligionReport.title',
     group: 'reports',
-    open: ({ player }) => new ReligionReport(player),
+    open: ({ player, transport }) => new ReligionReport(player, transport),
   });
   // Bought from the city screen's Religion section, not from a panel.
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
