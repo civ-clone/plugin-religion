@@ -110,6 +110,7 @@ import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import { FoundingKind, foundingAsked } from '../FoundingAsked';
+import { faithBought } from '../FaithBought';
 import { followers, majority } from '@civ-clone/core-religion/followers';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 
@@ -690,8 +691,8 @@ export class ReligionState {
 
   /**
    * Buys `purchase` for `player`, if it's still one of the city's offers and the city is still theirs: spends the
-   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too. What
-   *  was made, or null.
+   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too, and
+   *  is recorded as bought with faith, so it sells for nothing. What was made, or null.
    */
   buy(player: Player, purchase: FaithPurchase): BuildableInstance | null {
     const city = purchase.city();
@@ -707,6 +708,11 @@ export class ReligionState {
     this._purchases.get(city)?.delete(purchase.item());
 
     const made = purchase.item().build(city, this._game.rules);
+
+    // A building bought with faith sells for nothing (`religion:city-improvement/sell/faith-bought`).
+    if (made instanceof CityImprovement) {
+      this._game.extension(faithBought).add(made);
+    }
 
     // A building bought is no longer built there too. A city with no build record has nothing to stop.
     if (purchase.item() !== Missionary) {

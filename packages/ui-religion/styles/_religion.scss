@@ -87,23 +87,13 @@
     }
   }
 
-  // The world's religions, drawn with the reports' table (`ui-report-table`), its first column in line with the text
-  //  above it: the table's inset is less its cells' own padding.
+  // The world's religions, drawn with the reports' own table (`ReportTable`), which aligns its figures and marks the
+  //  player's own row, its first column in line with the text above it: the table's inset is less its cells' own
+  //  padding.
   .religion-report-world {
     margin-block: 0.5em 1em;
     margin-inline: calc(0.5em - 0.35rem);
     width: calc(100% - 1em + 0.7rem);
-
-    // The column of how many cities follow each religion.
-    :is(td, th):last-child {
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
-
-    // The player's own religion, among the world's.
-    tbody tr.own th {
-      font-weight: var(--type-strong-weight);
-    }
   }
 }
 

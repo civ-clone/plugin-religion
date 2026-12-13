@@ -182,8 +182,8 @@ export declare class ReligionState {
   purchases(player: Player): FaithPurchase[];
   /**
    * Buys `purchase` for `player`, if it's still one of the city's offers and the city is still theirs: spends the
-   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too. What
-   *  was made, or null.
+   *  faith, and the item is made in the city, as if built there. A building bought is no longer built there too, and
+   *  is recorded as bought with faith, so it sells for nothing. What was made, or null.
    */
   buy(player: Player, purchase: FaithPurchase): BuildableInstance | null;
   enhancements(): EnhancementRegistry;

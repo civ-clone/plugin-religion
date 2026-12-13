@@ -17,6 +17,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.unitSpreads = exports.getAdditionalData = exports.cityReligion = void 0;
 __exportStar(require("./BuildHolySite"), exports);
 __exportStar(require("./Converted"), exports);
+__exportStar(require("./FaithBought"), exports);
 __exportStar(require("./FoundingAsked"), exports);
 __exportStar(require("./GatheringHall"), exports);
 __exportStar(require("./GoodyHuts"), exports);

@@ -64,14 +64,17 @@ const registerBeliefRules = (game, state) => {
             state.holds(religion, belief) &&
             state.majority(city) === religion);
     }, 
-    // The religion `city` is the holy city of, if that religion holds `belief`, as Pilgrim Roads has it: whoever holds
-    //  the city.
+    // The religion `city` is the holy city of, if that religion holds `belief` and its founder holds the city, as
+    //  Pilgrim Roads has it: a founder belief helps its founder, so a captor gets none of it, and the founder has it
+    //  again once they retake the city.
     holyCityOf = (city, belief) => {
         var _a;
         return (_a = state
             .founded()
             .entries()
-            .find((founded) => founded.holyCity() === city && state.holds(founded, belief))) !== null && _a !== void 0 ? _a : null;
+            .find((founded) => founded.holyCity() === city &&
+            founded.founder() === city.player() &&
+            state.holds(founded, belief))) !== null && _a !== void 0 ? _a : null;
     }, 
     // The cities following `religion`, as last recorded, those of `except` left out.
     followingCities = (religion, except = null) => game
@@ -193,7 +196,7 @@ const registerBeliefRules = (game, state) => {
         const source = `religion:${nameOf(belief.prototype)}:${(0, DataObject_1.typeNameOf)(Building)}`;
         return new Yield_1.default(`religion:city/yield/${nameOf(belief.prototype)}/${(0, DataObject_1.typeNameOf)(Building)}`, new Criterion_1.default((city) => following(belief)(city) && has(city, Building)), new Effect_1.default((city) => new Type(value, source)));
     };
-    // The holy city's own, for the religion that holds `belief`: whoever holds the city, as Pilgrim Roads has it.
+    // The holy city's own, for the religion that holds `belief`, while its founder holds the city, as Pilgrim Roads has it.
     const holyCityBelief = (belief, Type, amount) => cityBelief(belief, (city) => state.heldBeliefs().isHeld(belief), Type, (city) => {
         const religion = holyCityOf(city, belief);
         return religion === null ? 0 : amount(religion);

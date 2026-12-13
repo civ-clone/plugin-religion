@@ -97,6 +97,12 @@ import UseMissionary from './Strategies/UseMissionary';
 import Yield from '@civ-clone/core-yield/Yield';
 import registerWonders from './registerWonders';
 import Converted, { converted } from './Converted';
+import FaithBought, { faithBought } from './FaithBought';
+import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
+import CityImprovementDestroyed from '@civ-clone/core-city-improvement/Rules/Destroyed';
+import Sell from '@civ-clone/core-treasury/Rules/Sell';
+import SpendCost from '@civ-clone/core-treasury/SpendCost';
+import High from '@civ-clone/core-rule/Priorities/High';
 import GatheringHall from './GatheringHall';
 import Founded from '@civ-clone/core-religion/Rules/Founded';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
@@ -131,7 +137,36 @@ export const STRATEGY_PRIORITY = 100;
 
 /** The religion, faith and Missionary rules of the tickable religion, and its computer players' strategies, in `game`. */
 export const register = (game: Game): void => {
+  // Whether the faith-bought sale rule is asking the others what they sell for, so it answers nothing itself.
+  let askingSale = false;
+
   const state = new ReligionState(game, () => game.turn.value()),
+    // What the other `Sell` rules sell `improvement` for, in a resource one of its owner's treasuries is of, as that
+    //  treasury takes the first value in its own (`PlayerTreasury#sell`), or else the first: null where none sells it
+    //  now.
+    otherSaleValue = (improvement: CityImprovement): SpendCost | null => {
+      if (askingSale) {
+        return null;
+      }
+
+      askingSale = true;
+
+      try {
+        const values = game.rules.process(Sell, improvement),
+          owner = improvement.city().player(),
+          kept = game.playerTreasuries
+            .filter((treasury) => treasury.player() === owner)
+            .map((treasury) => treasury.yield());
+
+        return (
+          values.find((value) => kept.includes(value.resource())) ??
+          values[0] ??
+          null
+        );
+      } finally {
+        askingSale = false;
+      }
+    },
     cityAt = (tile: Tile): City | null => game.cities.getByTile(tile),
     // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
     //  included, unless every one of its citizens follows it already, as in Civilization V.
@@ -147,7 +182,8 @@ export const register = (game: Game): void => {
     },
     // What `source`, following `religion`, presses on `city` a turn: harder from a holy city, and as the pantheons of
     //  each side's players and the beliefs of each side's religions have it.
-    // The religion `city` is the holy city of, if that religion holds Pilgrim Roads.
+    // The religion `city` is the holy city of, if that religion holds Pilgrim Roads and its founder holds the city: a
+    //  founder belief helps its founder alone, and again once they retake it.
     holyPilgrimRoads = (city: City): FoundedReligion | null =>
       state
         .founded()
@@ -155,6 +191,7 @@ export const register = (game: Game): void => {
         .find(
           (founded) =>
             founded.holyCity() === city &&
+            founded.founder() === city.player() &&
             state.holds(founded, PilgrimRoadsBelief)
         ) ?? null,
     //  `follows` is what `city` followed at the start of the turn.
@@ -301,6 +338,7 @@ export const register = (game: Game): void => {
     LastingPressure,
     Missionary,
     Converted,
+    FaithBought,
     GatheringHall,
     MissionarySpreads,
     ProphetRumoursGoodyHut,
@@ -820,6 +858,30 @@ export const register = (game: Game): void => {
       })
     ),
 
+    // A building bought with faith sells for nothing, so faith can't be turned into gold: buying a Gathering Hall for
+    //  faith and selling it for gold each turn, say. Before the sets' own sale values, whose first a treasury takes,
+    //  and only where one of them sells it now at all, as a set allows one sale a turn.
+    new Sell(
+      'religion:city-improvement/sell/faith-bought',
+      new High(),
+      new Criterion(
+        (improvement: CityImprovement): boolean =>
+          game.extension(faithBought).has(improvement) &&
+          otherSaleValue(improvement) !== null
+      ),
+      new Effect(
+        (improvement: CityImprovement): SpendCost =>
+          new SpendCost(otherSaleValue(improvement)!.resource(), 0)
+      )
+    ),
+    // An improvement destroyed, sold or not, is forgotten.
+    new CityImprovementDestroyed(
+      'religion:city-improvement/destroyed/faith-bought',
+      new Effect((improvement: CityImprovement): void =>
+        game.extension(faithBought).forget(improvement)
+      )
+    ),
+
     // A city destroyed follows nothing now, which the rules are told, and its religion's records go with it.
     new CityDestroyed(
       'religion:city/destroyed',
@@ -831,6 +893,13 @@ export const register = (game: Game): void => {
         state.pressures().forget(city);
         game.extension(lastingPressures).forget(city);
         game.extension(converted).forget(city);
+        game
+          .extension(faithBought)
+          .entries()
+          .filter((bought) => bought.improvement().city() === city)
+          .forEach((bought) =>
+            game.extension(faithBought).forget(bought.improvement())
+          );
         majorities.unregister(
           ...majorities.entries().filter((majority) => majority.city() === city)
         );

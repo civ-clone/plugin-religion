@@ -1,5 +1,6 @@
 export * from './BuildHolySite';
 export * from './Converted';
+export * from './FaithBought';
 export * from './FoundingAsked';
 export * from './GatheringHall';
 export * from './GoodyHuts';
