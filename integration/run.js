@@ -340,6 +340,14 @@ const checks = [
     ].sort(),
     ['enhancerBelief', 'followerBelief', 'founderBelief', 'pantheonBelief'],
   ],
+  [
+    'each unit a Wonder gives has a page its name opens, the Great Prophet’s leading to what it does',
+    ticked.unitsGiven,
+    {
+      GreatProphet: { kind: 'unit', links: ['Religion', 'Faith', 'HolySite'] },
+      Missionary: 'built',
+    },
+  ],
   ['unticked, a game has nothing of it', plain.present, NOTHING],
   [
     'and saves nothing of it',

@@ -353,6 +353,8 @@ contribute('@civ-clone/ui-religion', {
     },
     // The Holy Site has its page as a tile improvement, from the rules: its links are added to it.
     { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
+    // The Great Prophet, which is only ever given, so the rules' build list doesn't bring it.
+    { Item: GreatProphet, kind: 'unit', links: [Religion, Faith, HolySite] },
     // The Gathering Hall, which only faith buys, so the rules' build list doesn't bring it.
     { Item: GatheringHall, kind: 'improvement', links: [Faith] },
     // Each belief, under its kind.
