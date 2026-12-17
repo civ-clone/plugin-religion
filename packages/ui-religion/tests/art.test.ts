@@ -143,6 +143,123 @@ describe('the religion’s map art', (): void => {
   });
 });
 
+describe('the religion’s art for the imported sets', (): void => {
+  // Each set's sprites, by the names the set draws its own by, with each one's file and size.
+  const sets = {
+      civ1: [
+        ['units/missionary', 'missionary', 15, 15],
+        ['units/greatprophet', 'greatprophet', 15, 15],
+        ['improvements/holysite', 'holysite', 16, 16],
+        ['city/faith', 'faith', 7, 7],
+      ],
+      civ2: [
+        ['units/missionary', 'missionary', 64, 48],
+        ['units/greatprophet', 'greatprophet', 64, 48],
+        ['improvements/holysite', 'holysite', 64, 32],
+        ['city/faith', 'faith-screen', 14, 14],
+        ['icons/small/faith', 'faith', 10, 10],
+      ],
+    } as const,
+    fileOf = (set: string, name: string): string =>
+      path.join(root, 'art', set, `${name}.png`),
+    is = (pixel: number[], key: number[]): boolean =>
+      key.every((channel, i) => pixel[i] === channel);
+
+  Object.entries(sets).forEach(([set, sprites]) =>
+    it(`has each sprite for ${set}, the size of the set's own, by the set's name for it`, (): void => {
+      const images = Object.fromEntries(
+        [
+          ...(
+            page.match(
+              new RegExp(`importedArt[^=]*=[^]*?\\b${set}: \\{([^}]*)\\}`)
+            )?.[1] ?? ''
+          ).matchAll(/'([\w/]+)': (\w+),/g),
+        ].map(([, name, image]) => [name, image])
+      );
+
+      expect(Object.keys(images).sort()).to.deep.equal(
+        sprites.map(([name]) => name).sort()
+      );
+      sprites.forEach(([name, file, width, height]) => {
+        const rows = readSprite(fileOf(set, file));
+
+        expect([rows[0].length, rows.length], file).to.deep.equal([
+          width,
+          height,
+        ]);
+        expect(drawnIn(fileOf(set, file)), file).not.to.deep.equal([]);
+        expect(page).to.contain(
+          `import ${images[name]} from './art/${set}/${file}.png';`
+        );
+      });
+    })
+  );
+
+  it('gives each set its own, and Civilization II’s where its shield goes', (): void => {
+    expect(page).to.match(
+      /packs: \['civ1'\],\s*sprites: importedArt\.civ1,\s*\}/
+    );
+    expect(page).to.match(
+      /packs: \['civ2'\],\s*sprites: importedArt\.civ2,\s*anchors: civ2Anchors,\s*\}/
+    );
+  });
+
+  it('stands Civilization’s units on the box its own stand on, in the colours the set swaps for the owner’s', (): void => {
+    const light = [0x60, 0xe0, 0x64],
+      dark = [0x2c, 0x78, 0x00],
+      white = [0xe8, 0xe8, 0xe8];
+
+    ['missionary', 'greatprophet'].forEach((name) => {
+      const rows = readSprite(fileOf('civ1', name)),
+        wrong = rows.flatMap((row, y) =>
+          row.flatMap((pixel, x): string[] => {
+            const edge =
+              x === 0 || y === 14
+                ? is(pixel, white)
+                : x === 14 || y === 0
+                ? is(pixel, dark)
+                : !is(pixel, dark);
+
+            return pixel[3] === 255 && edge ? [] : [`${x},${y}`];
+          })
+        );
+
+      expect(wrong, name).to.deep.equal([]);
+      expect(rows.flat().some((pixel) => is(pixel, light))).to.equal(true);
+    });
+  });
+
+  it('draws Civilization II’s inside its tile, its units reaching only up out of it, beside their shield', (): void => {
+    const { tile } = frames['iso-pixelart'];
+
+    expect(
+      drawnIn(fileOf('civ2', 'holysite')).filter(
+        ([x, y]) => !inside(tile, x, y)
+      )
+    ).to.deep.equal([]);
+
+    ['missionary', 'greatprophet'].forEach((name) => {
+      const [, x, y] = (
+          page.match(
+            new RegExp(
+              `'units/${name}': \\{ shield: \\{ x: (\\d+), y: (\\d+) \\} \\}`
+            )
+          ) ?? []
+        ).map(Number),
+        drawn = drawnIn(fileOf('civ2', name));
+
+      expect(
+        drawn.filter(([x, y]) => !onUnit(frames['iso-pixelart'], x, y)),
+        name
+      ).to.deep.equal([]);
+      // The shield's 12 by 20, and hides none of the figure's middle.
+      expect(x + 12, name).to.be.at.most(64);
+      expect(y + 20, name).to.be.at.most(48);
+      expect(x, name).to.be.at.least(40);
+    });
+  });
+});
+
 describe('the religions’ icons', (): void => {
   const religions = load('./religions.json') as { [religion: string]: string },
     extensions = (load as unknown as { extensions: { [ext: string]: unknown } })

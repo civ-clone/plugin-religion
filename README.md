@@ -20,10 +20,11 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   shields, gold or research, or spread it further. A belief that needs a special a set hasn't, as Civ1 has no buffalo,
   isn't offered there;
 - **strategies** with which computer players found, build Missionaries and use them;
-- **a UI package,** with which a human player founds and enhances, choosing beliefs from a list, and which shows Faith in the city
-  screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack (square,
-  hexagonal and isometric), and Faith, Religion and each belief in the Civilopedia, a belief named in the city screen or
-  the Religion report linking to its entry, with what it does in a tooltip;
+- **a UI package,** with which a human player founds and enhances, choosing beliefs from a list, and which shows Faith
+  in the city screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack
+  (square, hexagonal and isometric) and Civilization's and Civilization II's imported sets, and Faith, Religion and each
+  belief in the Civilopedia, a belief named in the city screen or the Religion report linking to its entry, with what it
+  does in a tooltip;
 - **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and which buildings were bought with faith, each in a `defineExtension` registry, saved and
   loaded with the game.
 
