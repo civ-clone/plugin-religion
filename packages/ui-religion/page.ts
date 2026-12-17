@@ -37,6 +37,12 @@ import civ2FaithScreen from './art/civ2/faith-screen.png';
 import civ2GreatProphet from './art/civ2/greatprophet.png';
 import civ2HolySite from './art/civ2/holysite.png';
 import civ2Missionary from './art/civ2/missionary.png';
+import borobudur from './art/wonders/borobudur.png';
+import gatheringHall from './art/buildings/gatheringhall.png';
+import greatMosqueOfDjenne from './art/wonders/greatmosqueofdjenne.png';
+import hagiaSophia from './art/wonders/hagiasophia.png';
+import shrine from './art/buildings/shrine.png';
+import stonehenge from './art/wonders/stonehenge.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
@@ -274,6 +280,18 @@ export default (scope: GameScope): void => {
   scope.register(pluginArt, 'religion-icons', {
     packs: ['civ1-pixelart', 'hex-pixelart', 'iso-pixelart', 'civ1'],
     sprites: religionSprites(),
+  });
+  // Its buildings' and Wonders' pictures in the city screen, the same in each.
+  scope.register(pluginArt, 'religion-buildings', {
+    packs: ['civ1-pixelart', 'hex-pixelart', 'iso-pixelart', 'civ1'],
+    sprites: {
+      'city-improvements/gatheringhall': gatheringHall,
+      'city-improvements/shrine': shrine,
+      'wonders/borobudur': borobudur,
+      'wonders/greatmosqueofdjenne': greatMosqueOfDjenne,
+      'wonders/hagiasophia': hagiaSophia,
+      'wonders/stonehenge': stonehenge,
+    },
   });
   Object.entries(art).forEach(([pack, sprites]) =>
     scope.register(
