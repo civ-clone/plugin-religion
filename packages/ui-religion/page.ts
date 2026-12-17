@@ -28,6 +28,15 @@ import isoGreatProphet from './art/iso/greatprophet.png';
 import isoHolySite from './art/iso/holysite.png';
 import isoMissionary from './art/iso/missionary.png';
 import missionary from './art/missionary.png';
+import civ1Faith from './art/civ1/faith.png';
+import civ1GreatProphet from './art/civ1/greatprophet.png';
+import civ1HolySite from './art/civ1/holysite.png';
+import civ1Missionary from './art/civ1/missionary.png';
+import civ2Faith from './art/civ2/faith.png';
+import civ2FaithScreen from './art/civ2/faith-screen.png';
+import civ2GreatProphet from './art/civ2/greatprophet.png';
+import civ2HolySite from './art/civ2/holysite.png';
+import civ2Missionary from './art/civ2/missionary.png';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { registerPlayerAction } from '@civ-clone/ui-hud/components/Actions';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
@@ -89,6 +98,32 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
   },
 };
 
+// The same for Civilization's and Civilization II's imported sets, drawn to stand among the player's own
+//  (`tools/drawCiv1.js`, `tools/drawCiv2.js`), each with its own faith icon: Civilization's is the interface's, which its
+//  map shares; Civilization II's has one for its map, by the name that set's own yields have there, and one for its
+//  screens.
+const importedArt: { [pack: string]: { [sprite: string]: string } } = {
+  civ1: {
+    'units/missionary': civ1Missionary,
+    'units/greatprophet': civ1GreatProphet,
+    'improvements/holysite': civ1HolySite,
+    'city/faith': civ1Faith,
+  },
+  civ2: {
+    'units/missionary': civ2Missionary,
+    'units/greatprophet': civ2GreatProphet,
+    'improvements/holysite': civ2HolySite,
+    'city/faith': civ2FaithScreen,
+    'icons/small/faith': civ2Faith,
+  },
+};
+
+// Where Civilization II's shield, in the owner's colour, goes on each of its units: in its own, the player's copy says.
+const civ2Anchors = {
+  'units/missionary': { shield: { x: 42, y: 12 } },
+  'units/greatprophet': { shield: { x: 42, y: 17 } },
+};
+
 /**
  * Religion's page part, started in a game that has it:
  *  - Faith gets a row in the city screen, after Research, and a pill in the top bar with what the player has and what
@@ -110,8 +145,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
- *    the pixel-art packs, square, hexagonal and isometric. Civilization's and Civilization II's imported sets show
- *    Faith's initial, and draw the units as markers. The religions' icons are in each pixel-art pack and Civilization's
+ *    the pixel-art packs, square, hexagonal and isometric, and in Civilization's and Civilization II's imported sets,
+ *    drawn to stand among the player's own. The religions' icons are in each pixel-art pack and Civilization's
  *    imported set, which the interface draws its icons from; with any other interface art, a badge shows the religion's
  *    initial. On the 3D map, Faith's candle is drawn in code, as the map's own yields are (`drawFaith.ts`).
  * Everything is registered through `scope`, so it goes when the game is left.
@@ -251,4 +286,13 @@ export default (scope: GameScope): void => {
       }
     )
   );
+  scope.register(pluginArt, 'religion-civ1', {
+    packs: ['civ1'],
+    sprites: importedArt.civ1,
+  });
+  scope.register(pluginArt, 'religion-civ2', {
+    packs: ['civ2'],
+    sprites: importedArt.civ2,
+    anchors: civ2Anchors,
+  });
 };
