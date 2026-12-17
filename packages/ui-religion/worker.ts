@@ -35,6 +35,7 @@ import {
   religionBeliefs,
 } from '@civ-clone/core-religion/BeliefRegistry';
 import GreatProphet from '@civ-clone/religion/GreatProphet';
+import { HagiaSophia } from '@civ-clone/religion/Wonders';
 import HolySite from '@civ-clone/religion/HolySite';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
@@ -353,6 +354,12 @@ contribute('@civ-clone/ui-religion', {
     },
     // The Holy Site has its page as a tile improvement, from the rules: its links are added to it.
     { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
+    // The Great Prophet, which no city builds, so the rules' build list doesn't bring it.
+    {
+      Item: GreatProphet,
+      kind: 'unit',
+      links: [Religion, Faith, HolySite, HagiaSophia],
+    },
     // The Gathering Hall, which only faith buys, so the rules' build list doesn't bring it.
     { Item: GatheringHall, kind: 'improvement', links: [Faith] },
     // Each belief, under its kind.

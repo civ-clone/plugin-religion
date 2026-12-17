@@ -551,6 +551,36 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       })
     );
   },
+  // The units Religion's Wonders say they give, each with what its Civilopedia page is: one the cities can build has
+  //  one from the rules (`built`), any other only if the add-on lists it (its kind and links), and with neither (null)
+  //  its class name would be shown.
+  unitsGiven = () => {
+    const entries = contributedCivilopedia(defaultGame),
+      buildable = defaultGame.availableCityBuildItems.entries() as Function[];
+
+    return Object.fromEntries(
+      defaultGame.rules
+        .entries()
+        .flatMap((rule) => rule.descriptions())
+        .filter(({ type }) => type === 'religion_free_units')
+        .map((fields) => {
+          const given = fields.unit as Function,
+            listed = entries.find(({ Item }) => Item === given);
+
+          return [
+            given.name,
+            buildable.includes(given)
+              ? 'built'
+              : listed === undefined
+              ? null
+              : {
+                  kind: listed.kind,
+                  links: (listed.links ?? []).map((Link) => Link.name),
+                },
+          ];
+        })
+    );
+  },
   // The game's religion, as plain data: what a load must bring back as it was.
   religion = () => ({
     stores: registry('base-yield-faith:stores').reduce(
@@ -1446,6 +1476,7 @@ const page = async (): Promise<void> => {
       religion: religionAtSave,
       majorities: scenario === 'ticked' ? await majorities() : {},
       civilopedia: scenario === 'ticked' ? beliefEntries() : null,
+      unitsGiven: scenario === 'ticked' ? unitsGiven() : null,
       counted: countedAtSave,
       hutProbe,
       faithBySource: faithAtSave,
