@@ -195,6 +195,15 @@ describe('the religion’s art for the imported sets', (): void => {
     })
   );
 
+  it('gives each set its own, and Civilization II’s where its shield goes', (): void => {
+    expect(page).to.match(
+      /packs: \['civ1'\],\s*sprites: importedArt\.civ1,\s*\}/
+    );
+    expect(page).to.match(
+      /packs: \['civ2'\],\s*sprites: importedArt\.civ2,\s*anchors: civ2Anchors,\s*\}/
+    );
+  });
+
   it('stands Civilization’s units on the box its own stand on, in the colours the set swaps for the owner’s', (): void => {
     const light = [0x60, 0xe0, 0x64],
       dark = [0x2c, 0x78, 0x00],
