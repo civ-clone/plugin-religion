@@ -8,7 +8,7 @@ import 'web-renderer/tests/ui/lib/interfaces';
 
 import i18next from 'i18next';
 import i18nOptions from 'web-renderer/packages/game/app/i18nOptions';
-import { loadCivilopedia } from '@civ-clone/ui-reports/components/Civilopedia';
+import { loadCivilopedia } from '@civ-clone/ui-client/lib/civilopedia';
 import { hideTooltip } from '@civ-clone/ui-component-tooltip/Tooltip';
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
