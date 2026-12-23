@@ -356,8 +356,9 @@ const checks = [
   ['unticked, a game has nothing of it', plain.present, NOTHING],
   [
     'and saves nothing of it',
-    [plain.addOns, plain.inManifest, plain.saved],
-    [null, null, []],
+    // Other add-ons on by default (Civilizations) may be named: only this one mustn't be.
+    [(plain.addOns ?? []).includes('religion'), plain.inManifest, plain.saved],
+    [false, null, []],
   ],
   [
     'ticked, its unit and rules are in the game',
