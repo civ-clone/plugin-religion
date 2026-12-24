@@ -12,7 +12,8 @@ const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"))
 /**
  * A computer player builds a Shrine in each city of theirs once it has grown to `SHRINE_FROM_SIZE`,
  *  when it next chooses what to build, while a unit stands in it: one with none builds its defender first, as the
- *  computer players' own choice has it. The cheap checks come first, and what the city can build, which asks the
+ *  computer players' own choice has it. One who founds nothing (`foundsReligions`) builds none, with little to spend
+ *  faith on. The cheap checks come first, and what the city can build, which asks the
  *  rules, last.
  */
 class BuildShrine extends Strategy_1.default {
@@ -30,6 +31,7 @@ class BuildShrine extends Strategy_1.default {
         const cityBuild = action.value(), city = cityBuild.city();
         return (this._cityGrowths.getByCity(city).size() >= numbers_1.SHRINE_FROM_SIZE &&
             this._units.getByTile(city.tile()).length > 0 &&
+            this._state.foundsReligions(city.player()) &&
             !this._cityImprovements
                 .getByCity(city)
                 .some((improvement) => improvement instanceof Shrine_1.default) &&

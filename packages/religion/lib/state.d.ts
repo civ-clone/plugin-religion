@@ -27,6 +27,7 @@ export type { FoundingKind } from '../FoundingAsked';
 /** Why a player can't found a pantheon or a religion now. */
 export type FoundingRefusal =
   | 'barbarian'
+  | 'not-a-founder'
   | 'founded'
   | 'no-city'
   | 'none-left'
@@ -113,7 +114,7 @@ export declare class ReligionState {
   greatProphetFaith(player: Player): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
-  /** What founding the next pantheon costs. */
+  /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
   pantheonCost(): number;
   /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
   whenBeliefsChange(listener: () => void): void;
@@ -137,7 +138,8 @@ export declare class ReligionState {
   pantheonBeliefsFor(player: Player): BeliefType[] | null;
   /**
    * Why `player` can't found a pantheon now, or null when they can: they have one, they hold no city, every belief is
-   *  taken, or they haven't the faith. The barbarians found none.
+   *  taken, or they haven't the faith. The barbarians found none, nor does a player who isn't one of those who do
+   *  (`foundsReligions`).
    */
   pantheonRefusal(player: Player): FoundingRefusal | null;
   /**
@@ -225,20 +227,27 @@ export declare class ReligionState {
     offer: EnhancementOffer,
     beliefs: BeliefType[]
   ): Enhancement | null;
-  /** What founding the next religion costs. */
+  /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
   foundingCost(): number;
   /**
    * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and
    *  beliefs stay the same: a client tells an offer that has changed by its id.
    */
   offer(player: Player): FoundingOffer | null;
-  /** How many religions the game can have: half its players holding a city, rounded up, and one more. */
+  /** Whether `player` is one of those who found pantheons and religions: unless a rule says not (`FoundsReligions`). */
+  foundsReligions(player: Player): boolean;
+  /**
+   * How many religions the game can have: half its players holding a city, rounded up, and one more. Those who found none
+   *  don't count, and a religion one of them founded before the rules said so (in an older save) is over and above it,
+   *  so that it takes no other player's place.
+   */
   religionsAllowed(): number;
   /** How many more religions the world can have: no more than it has left to found. */
   religionsLeft(): number;
   /**
    * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
-   *  world has all the religions it can have, or they haven't the faith. The barbarians found none.
+   *  world has all the religions it can have, or they haven't the faith. The barbarians found none, nor does a player
+   *  who isn't one of those who do (`foundsReligions`).
    */
   foundingRefusal(player: Player): FoundingRefusal | null;
   /**

@@ -11,7 +11,8 @@ export { SHRINE_FROM_SIZE };
 /**
  * A computer player builds a Shrine in each city of theirs once it has grown to `SHRINE_FROM_SIZE`,
  *  when it next chooses what to build, while a unit stands in it: one with none builds its defender first, as the
- *  computer players' own choice has it. The cheap checks come first, and what the city can build, which asks the
+ *  computer players' own choice has it. One who founds nothing (`foundsReligions`) builds none, with little to spend
+ *  faith on. The cheap checks come first, and what the city can build, which asks the
  *  rules, last.
  */
 export declare class BuildShrine extends Strategy {

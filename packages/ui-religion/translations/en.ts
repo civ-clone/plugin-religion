@@ -447,7 +447,7 @@ i18next.addResources('en', 'default', {
   )}faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.`,
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half its players, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
+    'Each player may found one religion, and a game has room for half the players who can found one, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet': `Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your ${yieldMark(
     'Faith'
   )}faith reaches 200, which it spends, unless one of yours still lives. Completing Hagia Sophia gives you one as well, for no faith. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.`,
@@ -531,6 +531,7 @@ i18next.addResources('en', 'default', {
   'ReligionReport.pantheon.no-city': 'You need a city to found a pantheon.',
   'ReligionReport.pantheon.founded': 'You have a pantheon.',
   'ReligionReport.pantheon.barbarian': 'The barbarians found no pantheon.',
+  'ReligionReport.pantheon.not-a-founder': 'You can’t found a pantheon.',
   'ReligionReport.religion.title': 'Your religion',
   'ReligionReport.religion.can': `You can found a religion now, for {{cost, number}} ${yieldMark(
     'Faith'
@@ -543,6 +544,7 @@ i18next.addResources('en', 'default', {
   'ReligionReport.religion.no-city': 'You need a city to found a religion.',
   'ReligionReport.religion.founded': 'You have founded a religion.',
   'ReligionReport.religion.barbarian': 'The barbarians found no religion.',
+  'ReligionReport.religion.not-a-founder': 'You can’t found a religion.',
   'ReligionReport.founded':
     'You founded {{religion}} on turn {{turn, number}}.',
   'ReligionReport.founded-holy':

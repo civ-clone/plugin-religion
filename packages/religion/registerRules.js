@@ -346,7 +346,10 @@ const register = (game) => {
     // The Gathering Hall isn't on any city's build list, so only faith buys it; its cost in shields is what it sells
     //  for, and what a set's upkeep would be reckoned from, as any building's.
     ...(0, BuildCost_1.buildCost)(GatheringHall_1.default, numbers_1.GATHERING_HALL_SHIELDS, 'religion:city/build-cost'), new BuildPriority_1.default('religion:city/build-priority/shrine', new Criterion_1.default((cityBuild, BuildItem) => BuildItem === Shrine_1.default &&
-        game.cityGrowth.getByCity(cityBuild.city()).size() >= numbers_1.SHRINE_FROM_SIZE), new Effect_1.default(() => numbers_1.SHRINE_PRIORITY)), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
+        game.cityGrowth.getByCity(cityBuild.city()).size() >=
+            numbers_1.SHRINE_FROM_SIZE &&
+        // One who founds nothing has little to spend faith on.
+        state.foundsReligions(cityBuild.city().player())), new Effect_1.default(() => numbers_1.SHRINE_PRIORITY)), new Yield_1.default('religion:city/yield/shrine', new Criterion_1.default((city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof Shrine_1.default)), new Effect_1.default(() => new Faith_1.default(numbers_1.SHRINE_FAITH, 'religion:shrine')), new Description_1.default({
         type: 'city_yield',

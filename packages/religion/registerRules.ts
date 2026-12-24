@@ -660,7 +660,10 @@ export const register = (game: Game): void => {
       new Criterion(
         (cityBuild: CityBuild, BuildItem: unknown): boolean =>
           BuildItem === Shrine &&
-          game.cityGrowth.getByCity(cityBuild.city()).size() >= SHRINE_FROM_SIZE
+          game.cityGrowth.getByCity(cityBuild.city()).size() >=
+            SHRINE_FROM_SIZE &&
+          // One who founds nothing has little to spend faith on.
+          state.foundsReligions(cityBuild.city().player())
       ),
       new Effect((): number => SHRINE_PRIORITY)
     ),
