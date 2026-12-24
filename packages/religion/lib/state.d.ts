@@ -114,7 +114,7 @@ export declare class ReligionState {
   greatProphetFaith(player: Player): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
-  /** What founding the next pantheon costs. */
+  /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
   pantheonCost(): number;
   /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
   whenBeliefsChange(listener: () => void): void;
@@ -227,7 +227,7 @@ export declare class ReligionState {
     offer: EnhancementOffer,
     beliefs: BeliefType[]
   ): Enhancement | null;
-  /** What founding the next religion costs. */
+  /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
   foundingCost(): number;
   /**
    * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and

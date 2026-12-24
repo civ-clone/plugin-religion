@@ -245,9 +245,13 @@ class ReligionState {
                 : 0) +
             (this.holdsFor(player, Beliefs_1.RetoldTalesBelief) ? numbers_1.RETOLD_TALES_SPREADS : 0));
     }
-    /** What founding the next pantheon costs. */
+    /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
     pantheonCost() {
-        return numbers_1.FIRST_PANTHEON_COST + numbers_1.NEXT_PANTHEON_COST * this.pantheons().length;
+        return (numbers_1.FIRST_PANTHEON_COST +
+            numbers_1.NEXT_PANTHEON_COST *
+                this.pantheons()
+                    .entries()
+                    .filter((pantheon) => this.foundsReligions(pantheon.player())).length);
     }
     /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
     whenBeliefsChange(listener) {
@@ -618,9 +622,13 @@ class ReligionState {
         offer.unit().destroy();
         return enhancement;
     }
-    /** What founding the next religion costs. */
+    /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
     foundingCost() {
-        return numbers_1.FIRST_FOUNDING_COST + numbers_1.NEXT_FOUNDING_COST * this.founded().length;
+        return (numbers_1.FIRST_FOUNDING_COST +
+            numbers_1.NEXT_FOUNDING_COST *
+                this.founded()
+                    .entries()
+                    .filter((founded) => this.foundsReligions(founded.founder())).length);
     }
     /**
      * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and

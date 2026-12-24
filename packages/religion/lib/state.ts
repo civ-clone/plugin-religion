@@ -373,9 +373,15 @@ export class ReligionState {
     );
   }
 
-  /** What founding the next pantheon costs. */
+  /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
   pantheonCost(): number {
-    return FIRST_PANTHEON_COST + NEXT_PANTHEON_COST * this.pantheons().length;
+    return (
+      FIRST_PANTHEON_COST +
+      NEXT_PANTHEON_COST *
+        this.pantheons()
+          .entries()
+          .filter((pantheon) => this.foundsReligions(pantheon.player())).length
+    );
   }
 
   /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
@@ -907,9 +913,15 @@ export class ReligionState {
     return enhancement;
   }
 
-  /** What founding the next religion costs. */
+  /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
   foundingCost(): number {
-    return FIRST_FOUNDING_COST + NEXT_FOUNDING_COST * this.founded().length;
+    return (
+      FIRST_FOUNDING_COST +
+      NEXT_FOUNDING_COST *
+        this.founded()
+          .entries()
+          .filter((founded) => this.foundsReligions(founded.founder())).length
+    );
   }
 
   /**

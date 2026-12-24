@@ -27,6 +27,7 @@ import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
 import {
   FIRST_FOUNDING_COST,
+  NEXT_FOUNDING_COST,
   FIRST_PANTHEON_COST,
   NEXT_PANTHEON_COST,
   maxReligions,
@@ -795,14 +796,26 @@ describe('ReligionState', (): void => {
       it('should leave the others their places where one founded a religion before the rule', (): void => {
         const { none, say, second, state, third } = world();
 
+        const cost = state.pantheonCost();
+
         expect(state.found(none[0], OtherReligion, null)).not.to.equal(null);
+        expect(
+          state.foundPantheon(none[0], WanderingTeachersBelief)
+        ).not.to.equal(null);
+        expect(state.pantheonCost()).to.be.greaterThan(cost);
 
         say();
+
+        expect(state.pantheonCost()).to.equal(cost);
 
         // Its religion stays, over and above the three civilizations' own.
         expect(state.founded().length).to.equal(2);
         expect(state.religionsAllowed()).to.equal(maxReligions(3) + 1);
         expect(state.religionsLeft()).to.equal(2);
+        // Nor does it make the next dearer: one civilization has founded.
+        expect(state.foundingCost()).to.equal(
+          FIRST_FOUNDING_COST + NEXT_FOUNDING_COST
+        );
         expect(state.found(second, ThirdReligion, null)).not.to.equal(null);
         expect(state.found(third, FourthReligion, null)).not.to.equal(null);
         expect(state.religionsLeft()).to.equal(0);
