@@ -44,6 +44,7 @@ const Belief_1 = require("@civ-clone/core-religion/Belief");
 const Beliefs_1 = require("@civ-clone/base-religion-beliefs/Beliefs");
 const Enhancement_1 = __importStar(require("@civ-clone/core-religion/Enhancement"));
 const EnhancementOffer_1 = __importDefault(require("@civ-clone/core-religion/EnhancementOffer"));
+const FoundsReligions_1 = __importDefault(require("@civ-clone/core-religion/Rules/FoundsReligions"));
 const MissionarySpreads_1 = require("../MissionarySpreads");
 const choosing_1 = __importDefault(require("./choosing"));
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
@@ -296,11 +297,15 @@ class ReligionState {
     }
     /**
      * Why `player` can't found a pantheon now, or null when they can: they have one, they hold no city, every belief is
-     *  taken, or they haven't the faith. The barbarians found none.
+     *  taken, or they haven't the faith. The barbarians found none, nor does a player who isn't one of those who do
+     *  (`foundsReligions`).
      */
     pantheonRefusal(player) {
         if ((0, isBarbarian_1.default)(player)) {
             return 'barbarian';
+        }
+        if (!this.foundsReligions(player)) {
+            return 'not-a-founder';
         }
         if (this.pantheons().byPlayer(player) !== null) {
             return 'founded';
@@ -639,11 +644,26 @@ class ReligionState {
         this._offers.set(player, offer);
         return offer;
     }
-    /** How many religions the game can have: half its players holding a city, rounded up, and one more. */
+    /** Whether `player` is one of those who found pantheons and religions: unless a rule says not (`FoundsReligions`). */
+    foundsReligions(player) {
+        return this._game.rules
+            .process(FoundsReligions_1.default, player)
+            .every((founds) => founds);
+    }
+    /**
+     * How many religions the game can have: half its players holding a city, rounded up, and one more. Those who found none
+     *  don't count, and a religion one of them founded before the rules said so (in an older save) is over and above it,
+     *  so that it takes no other player's place.
+     */
     religionsAllowed() {
-        return (0, numbers_1.maxReligions)(this._game.players
+        return ((0, numbers_1.maxReligions)(this._game.players
             .entries()
-            .filter((candidate) => !(0, isBarbarian_1.default)(candidate) && this.cities(candidate).length > 0).length);
+            .filter((candidate) => !(0, isBarbarian_1.default)(candidate) &&
+            this.cities(candidate).length > 0 &&
+            this.foundsReligions(candidate)).length) +
+            this.founded()
+                .entries()
+                .filter((founded) => !this.foundsReligions(founded.founder())).length);
     }
     /** How many more religions the world can have: no more than it has left to found. */
     religionsLeft() {
@@ -655,12 +675,16 @@ class ReligionState {
     }
     /**
      * Why `player` can't found a religion now, or null when they can: they have founded one, they hold no city, the
-     *  world has all the religions it can have, or they haven't the faith. The barbarians found none.
+     *  world has all the religions it can have, or they haven't the faith. The barbarians found none, nor does a player
+     *  who isn't one of those who do (`foundsReligions`).
      */
     foundingRefusal(player) {
         const founded = this.founded();
         if ((0, isBarbarian_1.default)(player)) {
             return 'barbarian';
+        }
+        if (!this.foundsReligions(player)) {
+            return 'not-a-founder';
         }
         if (founded.byFounder(player) !== null) {
             return 'founded';

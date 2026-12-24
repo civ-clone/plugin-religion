@@ -531,6 +531,7 @@ i18next.addResources('en', 'default', {
   'ReligionReport.pantheon.no-city': 'You need a city to found a pantheon.',
   'ReligionReport.pantheon.founded': 'You have a pantheon.',
   'ReligionReport.pantheon.barbarian': 'The barbarians found no pantheon.',
+  'ReligionReport.pantheon.not-a-founder': 'You can’t found a pantheon.',
   'ReligionReport.religion.title': 'Your religion',
   'ReligionReport.religion.can': `You can found a religion now, for {{cost, number}} ${yieldMark(
     'Faith'
@@ -543,6 +544,7 @@ i18next.addResources('en', 'default', {
   'ReligionReport.religion.no-city': 'You need a city to found a religion.',
   'ReligionReport.religion.founded': 'You have founded a religion.',
   'ReligionReport.religion.barbarian': 'The barbarians found no religion.',
+  'ReligionReport.religion.not-a-founder': 'You can’t found a religion.',
   'ReligionReport.founded':
     'You founded {{religion}} on turn {{turn, number}}.',
   'ReligionReport.founded-holy':

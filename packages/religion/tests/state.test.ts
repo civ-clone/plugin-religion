@@ -8,7 +8,10 @@ import {
 } from '../numbers';
 import City from '@civ-clone/core-city/City';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import FoundsReligions from '@civ-clone/core-religion/Rules/FoundsReligions';
 import Game from '@civ-clone/core-game/Game';
 import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
@@ -714,6 +717,96 @@ describe('ReligionState', (): void => {
       expect(state.pantheonOffer(barbarian)).to.equal(null);
       expect(state.offerFor(barbarian)).to.equal(null);
       expect(state.offer(barbarian)).to.equal(null);
+    });
+
+    describe('with players a rule says found none', (): void => {
+      // Three civilizations and three players who found none, all with a city and faith to spare: the first
+      //  civilization has founded a religion.
+      const world = () => {
+        const { game, player, state } = setUp(0),
+          [second, third, ...none] = Array.from(
+            { length: 5 },
+            () => new Player(game.rules)
+          );
+
+        [second, third, ...none].forEach((other) => {
+          const [city, growth] = cityOf(other);
+
+          game.cities.register(city);
+          game.cityGrowth.register(growth);
+          state.store(other).add(10_000);
+        });
+        game.players.register(player, second, third, ...none);
+        game.extension(pantheonBeliefs).register(WanderingTeachersBelief);
+        game
+          .extension(religions)
+          .register(TestReligion, OtherReligion, ThirdReligion, FourthReligion);
+
+        return {
+          game,
+          none,
+          say: () =>
+            game.rules.register(
+              new FoundsReligions(
+                new Criterion((asked: Player) => none.includes(asked)),
+                new Effect(() => false)
+              )
+            ),
+          second,
+          state,
+          third,
+        };
+      };
+
+      it('should offer them nothing, and refuse them if they ask', (): void => {
+        const { none, say, second, state } = world(),
+          [cityState] = none;
+
+        expect(state.foundsReligions(cityState)).to.equal(true);
+
+        say();
+
+        expect(state.foundsReligions(cityState)).to.equal(false);
+        expect(state.foundsReligions(second)).to.equal(true);
+        expect(state.pantheonRefusal(cityState)).to.equal('not-a-founder');
+        expect(state.foundingRefusal(cityState)).to.equal('not-a-founder');
+        expect(state.pantheonBeliefsFor(cityState)).to.equal(null);
+        expect(state.pantheonOffer(cityState)).to.equal(null);
+        expect(state.offer(cityState)).to.equal(null);
+        expect(
+          state.foundPantheon(cityState, WanderingTeachersBelief)
+        ).to.equal(null);
+        expect(state.found(cityState, OtherReligion, null)).to.equal(null);
+        expect(state.founded().length).to.equal(1);
+      });
+
+      it('should not count them towards how many religions the world can have', (): void => {
+        const { say, state } = world();
+
+        expect(state.religionsAllowed()).to.equal(maxReligions(6));
+
+        say();
+
+        expect(maxReligions(3)).to.be.lessThan(maxReligions(6));
+        expect(state.religionsAllowed()).to.equal(maxReligions(3));
+        expect(state.religionsLeft()).to.equal(maxReligions(3) - 1);
+      });
+
+      it('should leave the others their places where one founded a religion before the rule', (): void => {
+        const { none, say, second, state, third } = world();
+
+        expect(state.found(none[0], OtherReligion, null)).not.to.equal(null);
+
+        say();
+
+        // Its religion stays, over and above the three civilizations' own.
+        expect(state.founded().length).to.equal(2);
+        expect(state.religionsAllowed()).to.equal(maxReligions(3) + 1);
+        expect(state.religionsLeft()).to.equal(2);
+        expect(state.found(second, ThirdReligion, null)).not.to.equal(null);
+        expect(state.found(third, FourthReligion, null)).not.to.equal(null);
+        expect(state.religionsLeft()).to.equal(0);
+      });
     });
 
     it('should say the world has all the religions it can have, with religions still unfounded', (): void => {
