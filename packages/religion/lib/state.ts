@@ -6,10 +6,9 @@ import {
   BELIEF_WEIGHT,
   BELIEF_WEIGHTS,
   BURNING_ZEAL_PERCENT,
-  CHOSEN_VOICE_FAITH,
+  CHOSEN_VOICE_DISCOUNT_PERCENT,
   CHOSEN_VOICE_PERCENT,
   FIRST_FOUNDING_COST,
-  GREAT_PROPHET_FAITH,
   HUMBLE_ORDERS_PERCENT,
   LONG_ROADS_DISTANCE,
   NEIGHBOUR_DISTANCE,
@@ -25,6 +24,7 @@ import {
   PANTHEON_BELIEFS_EXCLUSIVE,
   PRESSURE_PER_CITIZEN,
   WANDERING_TEACHERS_SPREADS,
+  greatProphetPrice,
   maxReligions,
 } from '../numbers';
 import Pantheon, {
@@ -104,6 +104,9 @@ import {
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import ExtraSpreads from '../Rules/ExtraSpreads';
 import FaithPrice from '../Rules/FaithPrice';
+import GreatProphetPrice from '../Rules/GreatProphetPrice';
+import { prophetNames } from '../prophetNames';
+import { ProphetsBornRegistry, prophetsBorn } from '../ProphetsBorn';
 import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -369,14 +372,52 @@ export class ReligionState {
     );
   }
 
-  /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
+  prophetsBorn(): ProphetsBornRegistry {
+    return this._game.extension(prophetsBorn);
+  }
+
+  /**
+   * A Great Prophet born in `city`, of its player's faith or given to them, counted, and given the next name no other in
+   *  the game has had, until they have all been given.
+   */
+  bearProphet(city: City, ofFaith: boolean): GreatProphet {
+    const born = this.prophetsBorn(),
+      prophet = GreatProphet.build(
+        city,
+        this._game.rules
+      ) as unknown as GreatProphet,
+      name = prophetNames[born.total()];
+
+    born.add(city.player(), ofFaith);
+
+    if (name !== undefined && prophet.name() === null) {
+      prophet.setName(name);
+    }
+
+    return prophet;
+  }
+
+  /**
+   * The faith at which a Great Prophet is born to `player`, the founder of a religion: dearer for each they've had born of
+   *  it (`GreatProphetPrice`), less a share with Chosen Voice, as they pay it (`price`).
+   */
   greatProphetFaith(player: Player): number {
+    const had = this.prophetsBorn().ofFaith(player),
+      [listed = greatProphetPrice(had)] = this._game.rules.process(
+        GreatProphetPrice,
+        player,
+        had
+      );
+
     return this.price(
       player,
       GreatProphet,
-      this.holdsFor(player, ChosenVoiceBelief)
-        ? CHOSEN_VOICE_FAITH
-        : GREAT_PROPHET_FAITH
+      Math.round(
+        listed *
+          (this.holdsFor(player, ChosenVoiceBelief)
+            ? 1 - CHOSEN_VOICE_DISCOUNT_PERCENT / 100
+            : 1)
+      )
     );
   }
 

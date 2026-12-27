@@ -4,6 +4,7 @@ import {
   FERVOUR_PERCENT,
   FOUNDING_PRESSURE,
   GREAT_PROPHET_FAITH,
+  GREAT_PROPHET_NEXT_FAITH,
   GOODY_HUT_FAITH,
   HOLY_CITY_MULTIPLIER,
   MISSIONARY_PRESSURE,
@@ -846,7 +847,8 @@ describe('religion rules', (): void => {
       GreatProphet.build = ((city: City) => {
         born.push(city);
 
-        return null;
+        // As much of a unit as naming it asks for.
+        return { name: () => null, setName: () => {} };
       }) as unknown as typeof GreatProphet.build;
     });
 
@@ -933,6 +935,22 @@ describe('religion rules', (): void => {
       expect(dear.state.store(dear.player).value()).to.equal(
         GREAT_PROPHET_FAITH
       );
+    });
+
+    it('should cost its founder more each time, and wait for that much', (): void => {
+      const { birth, player, state } = founder(GREAT_PROPHET_FAITH);
+
+      birth.process(player);
+      state.store(player).add(GREAT_PROPHET_NEXT_FAITH - 1);
+      birth.process(player);
+
+      expect(born).to.have.length(1);
+
+      state.store(player).add(1);
+      birth.process(player);
+
+      expect(born).to.have.length(2);
+      expect(state.store(player).value()).to.equal(0);
     });
 
     it('should not be born to a player with no city, and spend nothing', (): void => {

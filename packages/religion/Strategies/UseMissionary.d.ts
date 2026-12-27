@@ -17,10 +17,15 @@ import Unit from '@civ-clone/core-unit/Unit';
  *  bend round a bay. Each step, and each spread, is found once for each square it stands on in a turn, as asking
  *  whether this handles a unit, then acting on it, would find it twice. A move that doesn't happen isn't counted as
  *  done, and the city it was going to is left alone for a few turns, as the same path would be found again.
+ *
+ * A Great Prophet that hasn't spread, with hardly a city to spread to, is left to what it can only do first, if that has
+ *  something for it (`leaveTo`). One that has spread, and has had nowhere to for IDLE_TURNS, is let go.
  */
 export declare class UseMissionary extends Strategy {
   private _cities;
+  private _idle;
   private _landMasses;
+  private _leaves;
   private _pathFinders;
   private _blocked;
   private _routes;
@@ -36,7 +41,11 @@ export declare class UseMissionary extends Strategy {
     turn: Turn,
     state: ReligionState
   );
+  /** Leaves a Great Prophet with too few cities to spread to, that hasn't spread, wherever `other` has use for it. */
+  leaveTo(other: (unit: Unit) => boolean): void;
   handles(action: PlayerAction): boolean;
+  private left;
+  private done;
   private spread;
   attempt(action: PlayerAction<Unit>): boolean;
   private blocked;

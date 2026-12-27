@@ -42,6 +42,11 @@ const numbers_1 = require("./numbers");
 const FoundingAsked_1 = __importDefault(require("./FoundingAsked"));
 const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
 const LastingPressure_1 = __importStar(require("./LastingPressure"));
+const GreatProphetPrice_1 = __importDefault(require("./Rules/GreatProphetPrice"));
+const ProphetsBorn_1 = __importDefault(require("./ProphetsBorn"));
+const Transferred_1 = __importDefault(require("@civ-clone/core-unit/Rules/Transferred"));
+const Low_1 = __importDefault(require("@civ-clone/core-rule/Priorities/Low"));
+const prophetNames_1 = require("./prophetNames");
 const GoodyHuts_1 = require("./GoodyHuts");
 const Action_2 = __importDefault(require("@civ-clone/core-goody-hut/Rules/Action"));
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
@@ -234,7 +239,7 @@ const register = (game) => {
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, FaithBought_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, Shrine_1.default);
+    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, FaithBought_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, ProphetsBorn_1.default, Shrine_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // A city following a religion produces faith.
@@ -285,9 +290,8 @@ const register = (game) => {
     new Action_1.Action('religion:unit/action/enhance-religion', Action_1.hasMovesLeft, new Criterion_1.default((unit, to, from) => to === from), new Criterion_1.default((unit) => state.enhancing(unit.player()) === null && state.canEnhance(unit)), new Effect_1.default((unit, to, from) => new EnhanceReligion_1.default(from, to, unit, state.religionOf(unit.player()), game.rules))), new EnhancementSought_1.default('religion:unit/enhancement-sought', new Effect_1.default((unit) => state.requestEnhancement(unit))), new Action_3.default('religion:player/action/enhancement-offered', new Criterion_1.default((player) => state.enhancementOffer(player) !== null), new Effect_1.default((player) => [
         new ReligionEnhancementOffered_1.default(player, state.enhancementOffer(player), (enhancer, offer, beliefs) => state.enhance(enhancer, offer, beliefs) !== null, (asked) => state.declineEnhancement(asked)),
     ])), 
-    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, or as their religion's
-    //  beliefs have it (`greatProphetFaith`), one living at a time:
-    //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
+    // A Great Prophet is born to a religion's founder whose faith has reached its price (`greatProphetFaith`), one living at a
+    //  time: in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
     new TurnStart_1.default('religion:player/turn-start/great-prophet', new Effect_1.default((player) => {
         const religion = state.founded().byFounder(player);
         if (religion === null ||
@@ -304,7 +308,17 @@ const register = (game) => {
             !state.store(player).spend(state.greatProphetFaith(player))) {
             return;
         }
-        GreatProphet_1.default.build(city, game.rules);
+        state.bearProphet(city, true);
+    })), 
+    // What each costs, listed. After any other's, so another rule set can price them its own way.
+    new GreatProphetPrice_1.default('religion:great-prophet/price', new Low_1.default(), new Effect_1.default((_, had) => (0, numbers_1.greatProphetPrice)(had))), 
+    // A Great Prophet keeps its name when it changes hands: any other its old owner gave it is lost, as every unit's is.
+    new Transferred_1.default('religion:unit/transferred/great-prophet-name', new Criterion_1.default((unit) => unit instanceof GreatProphet_1.default), new Effect_1.default((unit, _, __, previousName) => {
+        if (typeof previousName === 'string' &&
+            unit.name() === null &&
+            prophetNames_1.prophetNames.includes(previousName)) {
+            unit.setName(previousName);
+        }
     })), 
     // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
     //  city harder, and on itself as well.

@@ -34,10 +34,10 @@ type Plan = {
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
  *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, and then the nearest. While it has a city to spread its religion to, and a way there,
+ *  the faith comes at once, and then the nearest. While it has cities enough to spread its religion to, and a way there,
  *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
  *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
- *  idles.
+ *  idles. One that has spread can't build, so this has nothing for it.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
  *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
@@ -81,7 +81,14 @@ export class PlaceHolySite extends Strategy {
       return false;
     }
 
-    const plan = this.plan(action.value() as Unit);
+    const unit = action.value() as Unit;
+
+    return !this._spreads(unit) && this.couldBuild(unit);
+  }
+
+  /** Whether `unit` has a square to build on, here or a step towards one, whatever else it could do. */
+  couldBuild(unit: Unit): boolean {
+    const plan = this.plan(unit);
 
     return plan.build !== null || plan.move !== null;
   }
@@ -146,10 +153,10 @@ export class PlaceHolySite extends Strategy {
       turn,
     };
 
-    // Set first, so asking the Missionary's strategy can't find this one asking it again.
     this._plans.set(unit, plan);
 
-    if (!this._spreads(unit)) {
+    // One that has spread can't build.
+    if (this._state.unspent(unit)) {
       const here =
           (unit
             .actions(unit.tile())

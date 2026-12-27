@@ -233,9 +233,11 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
         (cityBuild: CityBuild, built: BuildableInstance): boolean =>
           built instanceof HagiaSophia
       ),
-      new Effect((cityBuild: CityBuild): void =>
-        give(cityBuild.city(), GreatProphet, HAGIA_SOPHIA_PROPHETS)
-      ),
+      new Effect((cityBuild: CityBuild): void => {
+        for (let made = 0; made < HAGIA_SOPHIA_PROPHETS; made++) {
+          state.bearProphet(cityBuild.city(), false);
+        }
+      }),
       new Description({
         type: 'religion_free_units',
         subject: HagiaSophia,

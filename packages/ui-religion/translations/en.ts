@@ -386,9 +386,9 @@ i18next.addResources('en', 'default', {
   'Belief.text.BurningZealBelief':
     'The founder’s Missionaries spread the religion a quarter as hard again.',
   'Belief.name.ChosenVoiceBelief': 'Chosen Voice',
-  'Belief.text.ChosenVoiceBelief': `The founder’s Great Prophets are born at 150 ${yieldMark(
+  'Belief.text.ChosenVoiceBelief': `The founder’s Great Prophets each cost a quarter less ${yieldMark(
     'Faith'
-  )}faith, not 200, and spread the religion a quarter as hard again.`,
+  )}faith, and spread the religion a quarter as hard again.`,
   'Belief.name.RetoldTalesBelief': 'Retold Tales',
   'Belief.text.RetoldTalesBelief':
     'Your Missionaries can spread the religion once more each.',
@@ -450,7 +450,7 @@ i18next.addResources('en', 'default', {
     'Each player may found one religion, and a game has room for half the players who can found one, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet': `Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your ${yieldMark(
     'Faith'
-  )}faith reaches 200, which it spends, unless one of yours still lives. Completing Hagia Sophia gives you one as well, for no faith. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Or, standing on a land tile one of your cities can work, it can build a Holy Site there instead, and is used up at once. Or, in or beside your holy city before it has spread your religion, it can enhance your religion, once, with a second follower belief and an enhancer belief, and is used up.`,
+  )}faith reaches its price, which it spends, unless one of yours still lives. Your first costs 200 and your second 300, and each after costs as much as the two before it together. Completing Hagia Sophia gives you one as well, for no faith, which makes the next no dearer. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Before it has spread your religion even once, it can do one of two things instead, which uses it up: on a land tile one of your cities can work, build a Holy Site there; or, in or beside your holy city, enhance your religion, once, with a second follower belief and an enhancer belief. Once it has spread your religion, spreading is all it can do.`,
   'Civilopedia.text.GatheringHall': `No city can build a Gathering Hall: only ${yieldMark(
     'Faith'
   )}faith buys one, for 100, in a city following a religion that holds Gathering Halls. It gathers 2 ${yieldMark(

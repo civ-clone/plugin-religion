@@ -24,6 +24,7 @@ import PriorityRule from '@civ-clone/core-strategy/Rules/Priority';
 import ReligionState from './lib/state';
 import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
 import Strategy from '@civ-clone/core-strategy/Strategy';
+import UseMissionary from './Strategies/UseMissionary';
 import Tile from '@civ-clone/core-world/Tile';
 import TileYield from '@civ-clone/core-world/Rules/Yield';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -55,7 +56,7 @@ export const registerHolySite = (
   game: Game,
   state: ReligionState,
   priority: number,
-  useMissionary: Strategy
+  useMissionary: UseMissionary
 ): void => {
   const allowed = holySiteAllowed(game, state),
     strategy = new PlaceHolySite(
@@ -70,6 +71,9 @@ export const registerHolySite = (
         useMissionary.handles(new ActiveUnit(unit.player(), unit))
     );
 
+  // One with too few cities to spread to builds instead, as it can't once it has spread.
+  useMissionary.leaveTo((unit: Unit): boolean => strategy.couldBuild(unit));
+
   game.classes.register(HolySite);
   // Its class, as a rule set's own are, so a save names it and the Civilopedia has a page for it. No `Available` rule
   //  offers it, so no other unit builds one.
@@ -81,6 +85,8 @@ export const registerHolySite = (
       hasMovesLeft,
       isCurrentTile,
       new Criterion((unit: Unit): boolean => unit instanceof GreatProphet),
+      // One that has spread its religion can only spread it.
+      new Criterion((unit: Unit): boolean => state.unspent(unit)),
       new Criterion((unit: Unit, to: Tile): boolean =>
         allowed(unit.player(), to)
       ),
