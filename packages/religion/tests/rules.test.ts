@@ -67,6 +67,7 @@ import Missionary from '../Missionary';
 import GoodyHutAction from '@civ-clone/core-goody-hut/Action';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
+import FaithPrice from '../Rules/FaithPrice';
 
 class TestReligion extends Religion {}
 class RivalReligion extends Religion {}
@@ -126,6 +127,12 @@ const setUp = () => {
 
   return { add, game, player, rule, state };
 };
+
+// Every player in `game` pays `ratio` of what's listed, as a computer player does by the difficulty.
+const pays = (game: Game, ratio: number): void =>
+  game.rules.register(
+    new FaithPrice('test:faith-price', new Effect((): number => ratio))
+  );
 
 describe('religion rules', (): void => {
   describe('the Shrine', (): void => {
@@ -364,11 +371,11 @@ describe('religion rules', (): void => {
         before = faithOf(goodyHut, unit);
 
       expect(before.constructor).to.equal(FaithGoodyHut);
-      expect(before.amount()).to.equal(state.pantheonCost());
+      expect(before.amount()).to.equal(state.listedPantheonCost());
 
       before.perform();
 
-      expect(state.store(player).value()).to.equal(state.pantheonCost());
+      expect(state.store(player).value()).to.equal(state.listedPantheonCost());
 
       const holy = cityOf(player);
 
@@ -393,8 +400,17 @@ describe('religion rules', (): void => {
       after.perform();
 
       expect(state.store(player).value()).to.equal(
-        state.pantheonCost() + GOODY_HUT_FAITH
+        state.listedPantheonCost() + GOODY_HUT_FAITH
       );
+    });
+
+    it('should give as much whatever the player pays', (): void => {
+      const { game, goodyHut, state, unit } = huts(() => true);
+
+      pays(game, 0.8);
+
+      expect(faithOf(goodyHut, unit).amount()).to.equal(FIRST_PANTHEON_COST);
+      expect(state.listedPantheonCost()).to.equal(FIRST_PANTHEON_COST);
     });
 
     it('should be tagged for saves, apart from the faith yield', (): void => {
@@ -903,6 +919,22 @@ describe('religion rules', (): void => {
       ]);
     });
 
+    it('should be born for what its founder pays, no sooner and for no more', (): void => {
+      const cheap = founder(GREAT_PROPHET_FAITH * 0.8),
+        dear = founder(GREAT_PROPHET_FAITH);
+
+      pays(cheap.game, 0.8);
+      pays(dear.game, 1.6);
+      cheap.birth.process(cheap.player);
+      dear.birth.process(dear.player);
+
+      expect(born.map((city) => city.id())).to.eql([cheap.holy.id()]);
+      expect(cheap.state.store(cheap.player).value()).to.equal(0);
+      expect(dear.state.store(dear.player).value()).to.equal(
+        GREAT_PROPHET_FAITH
+      );
+    });
+
     it('should not be born to a player with no city, and spend nothing', (): void => {
       const { birth, holy, other, player, state } =
         founder(GREAT_PROPHET_FAITH);
@@ -1029,6 +1061,43 @@ describe('religion rules', (): void => {
       expect(
         player.actions().some((action) => action instanceof PantheonOffered)
       ).to.equal(false);
+    });
+
+    it('should be offered, and paid for, at the player’s own price', (): void => {
+      const { game, player, state } = offered(),
+        store = state.store(player),
+        pantheon = FIRST_PANTHEON_COST * 0.8,
+        founding = FIRST_FOUNDING_COST * 0.8,
+        asked = <T>(Type: new (...args: any[]) => T): T =>
+          player.actions().find((action) => action instanceof Type) as T;
+
+      pays(game, 0.8);
+      store.spend(store.value());
+
+      // A faith short of each, then exactly enough.
+      store.add(pantheon - 1);
+
+      expect(asked(PantheonOffered)).to.equal(undefined);
+
+      store.add(1);
+
+      expect(asked(PantheonOffered).cost()).to.equal(pantheon);
+      expect(asked(PantheonOffered).choose(WanderingTeachersBelief)).to.equal(
+        true
+      );
+      expect(store.value()).to.equal(0);
+
+      store.add(founding - 1);
+
+      expect(asked(ReligionOffered)).to.equal(undefined);
+
+      store.add(1);
+
+      expect(asked(ReligionOffered).cost()).to.equal(founding);
+      expect(
+        asked(ReligionOffered).choose(DevotionBelief, TestReligion)
+      ).to.equal(true);
+      expect(store.value()).to.equal(0);
     });
 
     it('should offer every religion not yet founded, and found the one chosen', (): void => {

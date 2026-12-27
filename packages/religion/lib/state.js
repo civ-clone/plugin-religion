@@ -67,6 +67,7 @@ const GatheringHall_1 = __importDefault(require("../GatheringHall"));
 const numbers_2 = require("../numbers");
 const FoundingOffer_1 = __importDefault(require("@civ-clone/core-religion/FoundingOffer"));
 const ExtraSpreads_1 = __importDefault(require("../Rules/ExtraSpreads"));
+const FaithPrice_1 = __importDefault(require("../Rules/FaithPrice"));
 const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 const Missionary_1 = __importDefault(require("../Missionary"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
@@ -224,18 +225,24 @@ class ReligionState {
             ? numbers_1.LONG_ROADS_DISTANCE
             : numbers_1.NEIGHBOUR_DISTANCE;
     }
+    /** What `player` pays in faith for `item`, whose listed price is `listed`: as the rules have it (`FaithPrice`). */
+    price(player, item, listed) {
+        return Math.round(this._game.rules
+            .process(FaithPrice_1.default, listed, player, item)
+            .reduce((price, ratio) => price * ratio, listed));
+    }
     /** What a Missionary costs `player` bought with faith. */
     missionaryFaithCost(player) {
-        return Math.round(numbers_1.MISSIONARY_FAITH_COST *
+        return this.price(player, Missionary_1.default, Math.round(numbers_1.MISSIONARY_FAITH_COST *
             (this.holdsFor(player, Beliefs_1.HumbleOrdersBelief)
                 ? 1 - numbers_1.HUMBLE_ORDERS_PERCENT / 100
-                : 1));
+                : 1)));
     }
     /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
     greatProphetFaith(player) {
-        return this.holdsFor(player, Beliefs_1.ChosenVoiceBelief)
+        return this.price(player, GreatProphet_1.default, this.holdsFor(player, Beliefs_1.ChosenVoiceBelief)
             ? numbers_1.CHOSEN_VOICE_FAITH
-            : numbers_1.GREAT_PROPHET_FAITH;
+            : numbers_1.GREAT_PROPHET_FAITH);
     }
     /** How many times each of `player`'s Missionaries can spread their religion. */
     missionarySpreads(player) {
@@ -245,8 +252,15 @@ class ReligionState {
                 : 0) +
             (this.holdsFor(player, Beliefs_1.RetoldTalesBelief) ? numbers_1.RETOLD_TALES_SPREADS : 0));
     }
-    /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
-    pantheonCost() {
+    /** What founding the next pantheon costs `player`. */
+    pantheonCost(player) {
+        return this.price(player, Pantheon_1.default, this.listedPantheonCost());
+    }
+    /**
+     * The next pantheon's listed price, whoever founds it: more for each founded by those who found them
+     *  (`foundsReligions`).
+     */
+    listedPantheonCost() {
         return (numbers_1.FIRST_PANTHEON_COST +
             numbers_1.NEXT_PANTHEON_COST *
                 this.pantheons()
@@ -320,7 +334,7 @@ class ReligionState {
         if (this.pantheonBeliefsLeft().length === 0) {
             return 'none-left';
         }
-        if (this.store(player).value() < this.pantheonCost()) {
+        if (this.store(player).value() < this.pantheonCost(player)) {
             return 'faith';
         }
         return null;
@@ -335,7 +349,7 @@ class ReligionState {
             this._pantheonOffers.delete(player);
             return null;
         }
-        const cost = this.pantheonCost(), known = this._pantheonOffers.get(player);
+        const cost = this.pantheonCost(player), known = this._pantheonOffers.get(player);
         if (known !== undefined &&
             known.cost() === cost &&
             known.beliefs().length === beliefs.length &&
@@ -349,7 +363,7 @@ class ReligionState {
     /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
     foundPantheon(player, belief) {
         var _a;
-        const cost = this.pantheonCost();
+        const cost = this.pantheonCost(player);
         if (!((_a = this.pantheonBeliefsFor(player)) !== null && _a !== void 0 ? _a : []).includes(belief) ||
             !this.store(player).spend(cost)) {
             return null;
@@ -392,37 +406,36 @@ class ReligionState {
         if (city.destroyed()) {
             return [];
         }
-        const player = city.player(), faith = this.store(player).value(), missionaryCost = this.missionaryFaithCost(player);
+        const player = city.player(), faith = this.store(player).value(), missionaryCost = this.missionaryFaithCost(player), templeCost = this.price(player, Temple_1.default, numbers_2.OPEN_DOORS_TEMPLE_FAITH), cathedralCost = this.price(player, Cathedral_1.default, numbers_2.OPEN_DOORS_CATHEDRAL_FAITH), hallCost = this.price(player, GatheringHall_1.default, numbers_2.GATHERING_HALL_COST);
         // The cheap check first: with too little faith for anything, nothing is worked out.
-        if (faith <
-            Math.min(missionaryCost, numbers_2.OPEN_DOORS_TEMPLE_FAITH, numbers_2.GATHERING_HALL_COST)) {
+        if (faith < Math.min(missionaryCost, templeCost, cathedralCost, hallCost)) {
             return [];
         }
         const follows = this.majority(city), offers = [];
         if (follows !== null && this.founded().byFounder(player) === follows) {
             offers.push([Missionary_1.default, missionaryCost]);
         }
-        if (faith >= numbers_2.OPEN_DOORS_TEMPLE_FAITH &&
+        if (faith >= Math.min(templeCost, cathedralCost) &&
             this.holds(follows, Beliefs_3.OpenDoorsBelief)) {
             const has = (Building) => this._game.cityImprovements
                 .getByCity(city)
                 .some((improvement) => improvement instanceof Building), next = !has(Temple_1.default)
-                ? [Temple_1.default, numbers_2.OPEN_DOORS_TEMPLE_FAITH]
+                ? [Temple_1.default, templeCost]
                 : !has(Cathedral_1.default)
-                    ? [Cathedral_1.default, numbers_2.OPEN_DOORS_CATHEDRAL_FAITH]
+                    ? [Cathedral_1.default, cathedralCost]
                     : null, Item = next === null ? null : this.setsOwn(next[0]);
             if (next !== null && Item !== null && this.canBuild(city, Item)) {
                 offers.push([Item, next[1]]);
             }
         }
         // Gathering Halls: a hall only faith buys, which the set needn't know.
-        if (faith >= numbers_2.GATHERING_HALL_COST &&
+        if (faith >= hallCost &&
             this.holds(follows, Beliefs_3.GatheringHallsBelief) &&
             !this._game.cityImprovements
                 .getByCity(city)
                 .some((improvement) => improvement instanceof GatheringHall_1.default) &&
             this.canBuild(city, GatheringHall_1.default)) {
-            offers.push([GatheringHall_1.default, numbers_2.GATHERING_HALL_COST]);
+            offers.push([GatheringHall_1.default, hallCost]);
         }
         return offers.filter(([, cost]) => faith >= cost);
     }
@@ -622,9 +635,9 @@ class ReligionState {
         offer.unit().destroy();
         return enhancement;
     }
-    /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
-    foundingCost() {
-        return (numbers_1.FIRST_FOUNDING_COST +
+    /** What founding the next religion costs `player`: more for each founded by those who found them (`foundsReligions`). */
+    foundingCost(player) {
+        return this.price(player, FoundedReligion_1.default, numbers_1.FIRST_FOUNDING_COST +
             numbers_1.NEXT_FOUNDING_COST *
                 this.founded()
                     .entries()
@@ -640,7 +653,7 @@ class ReligionState {
             this._offers.delete(player);
             return null;
         }
-        const cost = this.foundingCost(), beliefs = this.foundingBeliefsLeft(), known = this._offers.get(player), same = (list, other) => list.length === other.length &&
+        const cost = this.foundingCost(player), beliefs = this.foundingBeliefsLeft(), known = this._offers.get(player), same = (list, other) => list.length === other.length &&
             list.every((item, index) => item === other[index]);
         if (known !== undefined &&
             known.cost() === cost &&
@@ -707,7 +720,7 @@ class ReligionState {
                 .every((religion) => founded.byReligion(religion) !== null)) {
             return 'none-left';
         }
-        if (this.store(player).value() < this.foundingCost()) {
+        if (this.store(player).value() < this.foundingCost(player)) {
             return 'faith';
         }
         return null;
@@ -748,7 +761,7 @@ class ReligionState {
             return null;
         }
         const [holyCity] = this.cities(player), founded = this.founded();
-        if (!this.store(player).spend(this.foundingCost())) {
+        if (!this.store(player).spend(this.foundingCost(player))) {
             return null;
         }
         const foundedReligion = new FoundedReligion_1.default(religion, player, holyCity, this._turn(), founded);

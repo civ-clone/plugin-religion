@@ -103,6 +103,7 @@ import {
 } from '../numbers';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
 import ExtraSpreads from '../Rules/ExtraSpreads';
+import FaithPrice from '../Rules/FaithPrice';
 import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -345,21 +346,38 @@ export class ReligionState {
       : NEIGHBOUR_DISTANCE;
   }
 
+  /** What `player` pays in faith for `item`, whose listed price is `listed`: as the rules have it (`FaithPrice`). */
+  price(player: Player, item: Function, listed: number): number {
+    return Math.round(
+      this._game.rules
+        .process(FaithPrice, listed, player, item)
+        .reduce((price: number, ratio: number): number => price * ratio, listed)
+    );
+  }
+
   /** What a Missionary costs `player` bought with faith. */
   missionaryFaithCost(player: Player): number {
-    return Math.round(
-      MISSIONARY_FAITH_COST *
-        (this.holdsFor(player, HumbleOrdersBelief)
-          ? 1 - HUMBLE_ORDERS_PERCENT / 100
-          : 1)
+    return this.price(
+      player,
+      Missionary,
+      Math.round(
+        MISSIONARY_FAITH_COST *
+          (this.holdsFor(player, HumbleOrdersBelief)
+            ? 1 - HUMBLE_ORDERS_PERCENT / 100
+            : 1)
+      )
     );
   }
 
   /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
   greatProphetFaith(player: Player): number {
-    return this.holdsFor(player, ChosenVoiceBelief)
-      ? CHOSEN_VOICE_FAITH
-      : GREAT_PROPHET_FAITH;
+    return this.price(
+      player,
+      GreatProphet,
+      this.holdsFor(player, ChosenVoiceBelief)
+        ? CHOSEN_VOICE_FAITH
+        : GREAT_PROPHET_FAITH
+    );
   }
 
   /** How many times each of `player`'s Missionaries can spread their religion. */
@@ -373,8 +391,16 @@ export class ReligionState {
     );
   }
 
-  /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
-  pantheonCost(): number {
+  /** What founding the next pantheon costs `player`. */
+  pantheonCost(player: Player): number {
+    return this.price(player, Pantheon, this.listedPantheonCost());
+  }
+
+  /**
+   * The next pantheon's listed price, whoever founds it: more for each founded by those who found them
+   *  (`foundsReligions`).
+   */
+  listedPantheonCost(): number {
     return (
       FIRST_PANTHEON_COST +
       NEXT_PANTHEON_COST *
@@ -470,7 +496,7 @@ export class ReligionState {
       return 'none-left';
     }
 
-    if (this.store(player).value() < this.pantheonCost()) {
+    if (this.store(player).value() < this.pantheonCost(player)) {
       return 'faith';
     }
 
@@ -490,7 +516,7 @@ export class ReligionState {
       return null;
     }
 
-    const cost = this.pantheonCost(),
+    const cost = this.pantheonCost(player),
       known = this._pantheonOffers.get(player);
 
     if (
@@ -511,7 +537,7 @@ export class ReligionState {
 
   /** Founds `player`'s pantheon on `belief`, if they still can: spends the faith. */
   foundPantheon(player: Player, belief: BeliefType): Pantheon | null {
-    const cost = this.pantheonCost();
+    const cost = this.pantheonCost(player);
 
     if (
       !(this.pantheonBeliefsFor(player) ?? []).includes(belief) ||
@@ -572,13 +598,13 @@ export class ReligionState {
 
     const player = city.player(),
       faith = this.store(player).value(),
-      missionaryCost = this.missionaryFaithCost(player);
+      missionaryCost = this.missionaryFaithCost(player),
+      templeCost = this.price(player, Temple, OPEN_DOORS_TEMPLE_FAITH),
+      cathedralCost = this.price(player, Cathedral, OPEN_DOORS_CATHEDRAL_FAITH),
+      hallCost = this.price(player, GatheringHall, GATHERING_HALL_COST);
 
     // The cheap check first: with too little faith for anything, nothing is worked out.
-    if (
-      faith <
-      Math.min(missionaryCost, OPEN_DOORS_TEMPLE_FAITH, GATHERING_HALL_COST)
-    ) {
+    if (faith < Math.min(missionaryCost, templeCost, cathedralCost, hallCost)) {
       return [];
     }
 
@@ -590,7 +616,7 @@ export class ReligionState {
     }
 
     if (
-      faith >= OPEN_DOORS_TEMPLE_FAITH &&
+      faith >= Math.min(templeCost, cathedralCost) &&
       this.holds(follows, OpenDoorsBelief)
     ) {
       const has = (Building: typeof CityImprovement): boolean =>
@@ -598,9 +624,9 @@ export class ReligionState {
             .getByCity(city)
             .some((improvement) => improvement instanceof Building),
         next = !has(Temple)
-          ? ([Temple, OPEN_DOORS_TEMPLE_FAITH] as const)
+          ? ([Temple, templeCost] as const)
           : !has(Cathedral)
-          ? ([Cathedral, OPEN_DOORS_CATHEDRAL_FAITH] as const)
+          ? ([Cathedral, cathedralCost] as const)
           : null,
         Item = next === null ? null : this.setsOwn(next[0]);
 
@@ -611,14 +637,14 @@ export class ReligionState {
 
     // Gathering Halls: a hall only faith buys, which the set needn't know.
     if (
-      faith >= GATHERING_HALL_COST &&
+      faith >= hallCost &&
       this.holds(follows, GatheringHallsBelief) &&
       !this._game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof GatheringHall) &&
       this.canBuild(city, GatheringHall)
     ) {
-      offers.push([GatheringHall, GATHERING_HALL_COST]);
+      offers.push([GatheringHall, hallCost]);
     }
 
     return offers.filter(([, cost]) => faith >= cost);
@@ -913,14 +939,16 @@ export class ReligionState {
     return enhancement;
   }
 
-  /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
-  foundingCost(): number {
-    return (
+  /** What founding the next religion costs `player`: more for each founded by those who found them (`foundsReligions`). */
+  foundingCost(player: Player): number {
+    return this.price(
+      player,
+      FoundedReligion,
       FIRST_FOUNDING_COST +
-      NEXT_FOUNDING_COST *
-        this.founded()
-          .entries()
-          .filter((founded) => this.foundsReligions(founded.founder())).length
+        NEXT_FOUNDING_COST *
+          this.founded()
+            .entries()
+            .filter((founded) => this.foundsReligions(founded.founder())).length
     );
   }
 
@@ -937,7 +965,7 @@ export class ReligionState {
       return null;
     }
 
-    const cost = this.foundingCost(),
+    const cost = this.foundingCost(player),
       beliefs = this.foundingBeliefsLeft(),
       known = this._offers.get(player),
       same = <T>(list: T[], other: T[]): boolean =>
@@ -1040,7 +1068,7 @@ export class ReligionState {
       return 'none-left';
     }
 
-    if (this.store(player).value() < this.foundingCost()) {
+    if (this.store(player).value() < this.foundingCost(player)) {
       return 'faith';
     }
 
@@ -1098,7 +1126,7 @@ export class ReligionState {
     const [holyCity] = this.cities(player),
       founded = this.founded();
 
-    if (!this.store(player).spend(this.foundingCost())) {
+    if (!this.store(player).spend(this.foundingCost(player))) {
       return null;
     }
 

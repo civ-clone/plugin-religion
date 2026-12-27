@@ -127,6 +127,7 @@ import BuildItem from '@civ-clone/core-city-build/BuildItem';
 import City from '@civ-clone/core-city/City';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import Faith from '@civ-clone/base-yield-faith/Faith';
+import FaithPrice from '../Rules/FaithPrice';
 import Food from '@civ-clone/base-terrain-yield-food/Food';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import Game from '@civ-clone/core-game/Game';
@@ -907,6 +908,41 @@ describe('the beliefs that change what a city makes', (): void => {
 
       expect(cathedral?.item()).to.equal(SetCathedral);
       expect(cathedral?.cost()).to.equal(OPEN_DOORS_CATHEDRAL_FAITH);
+    });
+
+    it('should ask a player their own price for each building', async (): Promise<void> => {
+      const { city, follows, game, holds, player, state } = await setUp(),
+        costs = (): number[] =>
+          state.purchasesIn(city).map((purchase) => purchase.cost());
+
+      withBuildings(game);
+      follows(city, 2);
+      holds(OpenDoorsBelief);
+      holds(GatheringHallsBelief);
+      game.rules.register(
+        new FaithPrice(
+          'test:faith-price',
+          new Criterion(
+            (_: number, payer: Player): boolean => payer === player
+          ),
+          new Effect((): number => 0.6)
+        )
+      );
+      state.store(player).add(83);
+
+      // A Missionary, a Temple and a hall, whose listed prices are 60, 80 and 100.
+      expect(costs()).to.eql([36, 48, 60]);
+
+      const temple = state
+        .purchasesIn(city)
+        .find((purchase) => purchase.item() === SetTemple)!;
+
+      expect(state.buy(player, temple)).to.be.instanceOf(SetTemple);
+      state.store(player).add(49);
+
+      // Then the Cathedral, listed at 140, at exactly what they have.
+      expect(state.store(player).value()).to.equal(84);
+      expect(costs()).to.eql([36, 84, 60]);
     });
 
     it('should offer the founder their Missionary and their Temple, and nothing the set won’t let the city build', async (): Promise<void> => {
