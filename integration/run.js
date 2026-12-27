@@ -289,6 +289,20 @@ const checks = [
     [true, true, true],
   ],
   [
+    'each thing a city can buy with faith is offered, and asked about, with the article its name needs',
+    pageParts.purchases,
+    [
+      [
+        'Buy a Missionary for 100 faith',
+        'Buy a Missionary here for 100 faith?',
+      ],
+      [
+        'Buy an Inquisitor for 100 faith',
+        'Buy an Inquisitor here for 100 faith?',
+      ],
+    ],
+  ],
+  [
     'a belief’s link goes where its name goes in the line, in the translation’s order',
     pageParts.order,
     {

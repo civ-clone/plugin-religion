@@ -146,7 +146,8 @@ export const cityReligionSection: CitySection = {
     }
 
     // A button to buy each thing the city can with faith, which asks first, as it spends the faith: not in a rival's
-    //  city.
+    //  city. An item whose name needs its own article ("an Inquisitor") has its own sentences, as the city screen's
+    //  growth line does.
     if (!context.readOnly) {
       purchasesOf(city).forEach((purchase) => {
         const buy = document.createElement('button'),
@@ -154,21 +155,30 @@ export const cityReligionSection: CitySection = {
 
         buy.type = 'button';
         buy.className = 'btn-secondary city-religion-buy';
-        buy.textContent = t('City.religion.buy', {
-          item,
-          cost: purchase.cost,
-          ...asText,
-        });
+        buy.textContent = t(
+          [`City.religion.buy-${purchase.item}`, 'City.religion.buy'],
+          {
+            item,
+            cost: purchase.cost,
+            ...asText,
+          }
+        );
         buy.addEventListener(
           'click',
           () =>
             new ConfirmationWindow(
               t('City.religion.buyTitle'),
-              t('City.religion.buyBody', {
-                item,
-                cost: purchase.cost,
-                ...asText,
-              }),
+              t(
+                [
+                  `City.religion.buyBody-${purchase.item}`,
+                  'City.religion.buyBody',
+                ],
+                {
+                  item,
+                  cost: purchase.cost,
+                  ...asText,
+                }
+              ),
               () =>
                 context.transport.send('action', {
                   name: 'BuyWithFaith',
