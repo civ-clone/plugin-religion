@@ -448,14 +448,20 @@ i18next.addResources('en', 'default', {
   'City.religion.buy': `Buy a {{item}} for {{cost, number}} ${yieldMark(
     'Faith'
   )}faith`,
+  'City.religion.buy-Inquisitor': `Buy an {{item}} for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith`,
   'City.religion.buyTitle': 'Buy with faith',
   'City.religion.buyBody': `Buy a {{item}} here for {{cost, number}} ${yieldMark(
+    'Faith'
+  )}faith? It is ready at once.`,
+  'City.religion.buyBody-Inquisitor': `Buy an {{item}} here for {{cost, number}} ${yieldMark(
     'Faith'
   )}faith? It is ready at once.`,
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith': `A city following a religion produces ${yieldMark(
     'Faith'
-  )}faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it. Whether or not you founded one, it also buys Missionaries in your cities that follow a religion.`,
+  )}faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it. Whether or not you founded one, it also buys Missionaries in your cities that follow a religion, and Inquisitors once that religion is enhanced.`,
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon': `A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough ${yieldMark(
     'Faith'

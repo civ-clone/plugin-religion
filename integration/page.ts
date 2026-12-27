@@ -323,8 +323,35 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
 
   startPage(scope);
 
+  // What the city screen's button for each thing bought with faith says, and what it then asks.
+  const { cityReligionSection } = await import(
+      '@civ-clone/ui-religion/CityReligion'
+    ),
+    purchases = ['Missionary', 'Inquisitor'].map((item) => {
+      const section = cityReligionSection.render(
+          {
+            id: 'City-1',
+            religion: { follows: 'Taoism', followers: [], holyCityOf: null },
+            faithPurchases: [{ id: 'offer', item, cost: 100 }],
+          } as any,
+          { transport, readOnly: false } as any
+        ) as HTMLElement,
+        button = section.querySelector<HTMLElement>('.city-religion-buy')!;
+
+      button.click();
+
+      const windows = Array.from(document.querySelectorAll('.window')),
+        asked = windows[windows.length - 1]?.textContent ?? '';
+
+      // Without the marks its icon is drawn from, which aren't seen.
+      return [button.textContent, /Buy an? .*?\?/.exec(asked)?.[0]].map(
+        (text) => text?.replace(/[\u{E0000}-\u{E007F}]/gu, '')
+      );
+    });
+
   process.stdout.write(
     `\n${JSON.stringify({
+      purchases,
       unit: {
         text: mark?.text,
         drawn: drawn.length,
