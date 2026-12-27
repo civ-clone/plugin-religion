@@ -38,7 +38,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
 
 Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in
 [`packages/religion/numbers.ts`](packages/religion/numbers.ts), which says where each comes from and where it
-simplifies. More beliefs and religious buildings, are still to come.
+simplifies. More beliefs and religious buildings are still to come.
 
 ## Packages
 

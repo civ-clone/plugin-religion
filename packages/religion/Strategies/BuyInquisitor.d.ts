@@ -5,9 +5,9 @@ import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 /**
  * A computer player who founded a religion buys an Inquisitor of it with faith: one for each of their cities worth
- *  removing other religions from (`ReligionState#heretical`), and one to guard their holy city once another religion's
+ *  removing other religions from (`ReligionState#worthCleansing`), and one to guard their holy city once another religion's
  *  Missionary or Great Prophet has spread it in any of their cities, up to INQUISITORS_AT_ONCE. In a city on the same
- *  land as the one it's for.
+ *  land as the one it's for, unless one they have there already goes to it.
  */
 export declare class BuyInquisitor extends Strategy {
   #private;

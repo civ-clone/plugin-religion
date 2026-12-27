@@ -23,6 +23,6 @@ export declare class ExtinguishHolyCity extends Errand {
   );
   protected runs(unit: Unit): boolean;
   protected act(unit: Unit): Action | null;
-  protected places(unit: Unit): Tile[];
+  protected places(unit: Unit): Tile[][];
 }
 export default ExtinguishHolyCity;

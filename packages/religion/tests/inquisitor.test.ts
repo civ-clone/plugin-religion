@@ -7,22 +7,29 @@ import FoundedReligion, {
 } from '@civ-clone/core-religion/FoundedReligion';
 import {
   FOUNDING_PRESSURE,
+  HOLY_CITY_MULTIPLIER,
+  HOLY_GRANARIES_FOOD,
   GREAT_PROPHET_FAITH,
+  INQUISITORS_AT_ONCE,
   INQUISITOR_FAITH_COST,
+  NEIGHBOUR_PRESSURE,
+  PRESSURE_FADE,
   PRESSURE_PER_CITIZEN,
 } from '../numbers';
 import {
+  HolyGranariesBelief,
   HumbleOrdersBelief,
   PilgrimRoadsBelief,
 } from '@civ-clone/base-religion-beliefs/Beliefs';
 import ReligionState, { stateOf } from '../lib/state';
 import ActiveUnit from '@civ-clone/base-player-action-active-unit/ActiveUnit';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import BuildRule from '@civ-clone/core-city-build/Rules/Build';
+import { Borobudur } from '../Wonders';
 import BuyInquisitor from '../Strategies/BuyInquisitor';
 import City from '@civ-clone/core-city/City';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
-import CityYield from '@civ-clone/core-city/Rules/Yield';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Enhancement from '@civ-clone/core-religion/Enhancement';
@@ -31,12 +38,15 @@ import ExtinguishReligion from '../ExtinguishReligion';
 import ExtinguishedHolyCity, {
   extinguishedHolyCities,
 } from '../ExtinguishedHolyCity';
+import FaithPrice from '../Rules/FaithPrice';
+import Faith from '@civ-clone/base-yield-faith/Faith';
+import Food from '@civ-clone/base-terrain-yield-food/Food';
 import Game from '@civ-clone/core-game/Game';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import GreatProphet from '../GreatProphet';
 import HeldBelief from '@civ-clone/core-religion/HeldBelief';
 import Inquisitor from '../Inquisitor';
-import { Land } from '@civ-clone/core-terrain/Types';
+import { Land, Water } from '@civ-clone/core-terrain/Types';
 import Missionary from '../Missionary';
 import Move from '@civ-clone/base-unit-action-move/Move';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
@@ -45,6 +55,9 @@ import PathFinder from '@civ-clone/core-world-path/PathFinder';
 import Player from '@civ-clone/core-player/Player';
 import Religion from '@civ-clone/core-religion/Religion';
 import RemoveHeresy from '../RemoveHeresy';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
+import Strategy from '@civ-clone/core-strategy/Strategy';
+import BuyMissionary from '../Strategies/BuyMissionary';
 import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
@@ -53,14 +66,18 @@ import Unit from '@civ-clone/core-unit/Unit';
 import UnitCreated from '@civ-clone/core-unit/Rules/Created';
 import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import UseInquisitor from '../Strategies/UseInquisitor';
+import UseMissionary from '../Strategies/UseMissionary';
 import ValidateMove from '@civ-clone/core-unit/Rules/ValidateMove';
+import Yield from '@civ-clone/core-yield/Yield';
 import World from '@civ-clone/core-world/World';
 import { cityReligion, getAdditionalData } from '../registerAdditionalData';
 import { expect } from 'chai';
 import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
 import { lastingPressures } from '../LastingPressure';
+import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import register from '../registerRules';
+import religionReport from '../lib/report';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
 
@@ -68,32 +85,68 @@ class OwnReligion extends Religion {}
 class TheirReligion extends Religion {}
 class ThirdReligion extends Religion {}
 
-class Plains extends Land {}
+// The players', which the report names them by.
+class Civilization {}
 
-// A world of plains, `size` squares a side.
+class Plains extends Land {}
+class Sea extends Water {}
+
+// A world of plains, with sea at each `#` of `rows`.
 class PlainsGenerator extends Generator {
+  rows: string[] = [];
+
   async generate(): Promise<Terrain[]> {
     return new Array(this.height() * this.width())
       .fill(0)
-      .map((): Terrain => new Plains());
+      .map(
+        (_, index): Terrain =>
+          this.rows[Math.floor(index / this.width())]?.[
+            index % this.width()
+          ] === '#'
+            ? new Sea()
+            : new Plains()
+      );
   }
 }
 
-// The shortest way there, a square at a time, as a rule set's path finder finds it on open land.
-class StraightPathFinder extends PathFinder {
-  generate(): Path {
-    const path = new Path(this.start());
-    let at = this.start();
+// The shortest way there by land, as a rule set's path finder finds it.
+class LandPathFinder extends PathFinder {
+  // How many paths have been looked for.
+  static searches = 0;
 
-    while (at !== this.end()) {
-      [at] = at
+  generate(): Path {
+    const from = new Map<Tile, Tile | null>([[this.start(), null]]),
+      queue = [this.start()];
+
+    LandPathFinder.searches++;
+
+    for (const tile of queue) {
+      tile
         .getNeighbours()
-        .sort(
-          (a, b) => a.distanceFrom(this.end()) - b.distanceFrom(this.end())
-        );
-      path.push(at);
+        .filter((next) => next.terrain() instanceof Land && !from.has(next))
+        .forEach((next) => {
+          from.set(next, tile);
+          queue.push(next);
+        });
     }
 
+    if (!from.has(this.end())) {
+      return null as never;
+    }
+
+    const tiles: Tile[] = [];
+
+    for (
+      let tile: Tile | null = this.end();
+      tile !== null;
+      tile = from.get(tile)!
+    ) {
+      tiles.unshift(tile);
+    }
+
+    const path = new Path(tiles[0]);
+
+    tiles.slice(1).forEach((tile) => path.push(tile));
     path.setMovementCost(path.length);
 
     return path;
@@ -101,7 +154,7 @@ class StraightPathFinder extends PathFinder {
 }
 
 // Two players, each the founder of a religion whose holy city is theirs, on one land.
-const setUp = async () => {
+const setUp = async (rows: string[] = []) => {
   const game = new Game(),
     moves = { valid: true };
 
@@ -133,13 +186,13 @@ const setUp = async () => {
       )
     )
   );
-  game.pathFinders.register(StraightPathFinder);
+  game.pathFinders.register(LandPathFinder);
 
-  const world = await new World(
-      new PlainsGenerator(12, 12),
-      game.rules,
-      game.landMasses
-    ).build(),
+  const generator = new PlainsGenerator(12, 12);
+
+  generator.rows = rows;
+
+  const world = await new World(generator, game.rules, game.landMasses).build(),
     state = stateOf(game) as ReligionState,
     [player, other] = [0, 1].map(() => {
       const player = new Player(game.rules);
@@ -246,6 +299,9 @@ const setUp = async () => {
   };
 };
 
+// A religion by its class's name: a failed check on the thing itself would print the whole game it's in.
+const nameOf = (religion: FoundedReligion): string => religion.religion().name;
+
 const items = (state: ReligionState, city: City): unknown[] =>
   state.purchasesIn(city).map((purchase) => purchase.item());
 
@@ -299,7 +355,7 @@ describe('Inquisitors', (): void => {
     });
 
     it('should cost 100, or 30% less of a religion holding Humble Orders, and be offered at exactly that', async (): Promise<void> => {
-      const { city, enhance, own, player, state } = await setUp(),
+      const { city, enhance, game, own, player, state } = await setUp(),
         price = (): number | undefined =>
           state
             .purchasesIn(city)
@@ -321,6 +377,19 @@ describe('Inquisitors', (): void => {
       state.store(player).spend(30);
 
       expect(price()).to.equal(70);
+
+      // As the rules price an Inquisitor, whatever they make of the rest.
+      game.rules.register(
+        new FaithPrice(
+          new Criterion(
+            (_: number, __: Player, item: Function): boolean =>
+              item === Inquisitor
+          ),
+          new Effect((): number => 0.5)
+        )
+      );
+
+      expect(price()).to.equal(35);
     });
   });
 
@@ -358,16 +427,16 @@ describe('Inquisitors', (): void => {
         religionState
           .pressures()
           .forCity(city)
-          .map((pressure) => pressure.religion())
-      ).to.eql([own]);
+          .map((pressure) => nameOf(pressure.religion()))
+      ).to.eql(['OwnReligion']);
       expect(
         lasting
           .entries()
           .filter((entry) => entry.city() === city)
-          .map((entry) => [entry.religion(), entry.value()])
-      ).to.eql([[own, 5]]);
+          .map((entry) => [nameOf(entry.religion()), entry.value()])
+      ).to.eql([['OwnReligion', 5]]);
       expect(religionState.majority(city)).to.equal(own);
-      expect(religionState.unitReligions().entries()).to.eql([]);
+      expect(religionState.unitReligions().entries().length).to.equal(0);
     });
 
     it('should not come back the next turn without new pressure', async (): Promise<void> => {
@@ -453,7 +522,7 @@ describe('Inquisitors', (): void => {
 
       expect(state.followersOf(theirs, foreign)).to.equal(0);
       expect(state.pressures().forCity(theirs)).to.have.length(1);
-      expect(state.holyTo(theirs)).to.eql([foreign]);
+      expect(state.holyTo(theirs).map(nameOf)).to.eql(['TheirReligion']);
 
       turn(player);
 
@@ -583,13 +652,19 @@ describe('extinguishing a holy city', (): void => {
     expect(state.followersOf(theirs, own)).to.equal(followed);
     expect(state.majority(theirs)).to.equal(own);
     expect(state.holyCityOf(foreign)).to.equal(null);
-    expect(state.holyTo(theirs)).to.eql([]);
+    expect(state.holyTo(theirs).length).to.equal(0);
     expect(cityReligion(theirs, game).holyCityOf).to.equal(null);
     // It carries on elsewhere, and its founder's still.
     expect(state.majority(elsewhere)).to.equal(foreign);
     expect(state.religionOf(other)).to.equal(foreign);
 
-    // What they follow now lasts, and nothing of the old is left there but what the cities near press.
+    // All that held them to the old one holds them to the new, for good.
+    expect(game.extension(lastingPressures).of(theirs, foreign)).to.equal(0);
+    expect(game.extension(lastingPressures).of(theirs, own)).to.equal(
+      40 * PRESSURE_PER_CITIZEN
+    );
+
+    // Nothing of the old is left there but what the cities near press.
     for (let turns = 0; turns < 30; turns++) {
       turn(player);
     }
@@ -599,7 +674,7 @@ describe('extinguishing a holy city', (): void => {
     // Taken back, it's still holy to nobody.
     theirs.capture(other);
 
-    expect(state.holyTo(theirs)).to.eql([]);
+    expect(state.holyTo(theirs).length).to.equal(0);
 
     // Their next prophet is born elsewhere.
     state.store(other).add(GREAT_PROPHET_FAITH + FOUNDING_PRESSURE);
@@ -611,6 +686,100 @@ describe('extinguishing a holy city', (): void => {
 
     expect(born).to.be.instanceOf(GreatProphet);
     expect(state.canEnhance(born)).to.equal(false);
+  });
+
+  it('should leave its founder, who takes it back, nothing a holy city has', async (): Promise<void> => {
+    const context = await setUp(),
+      { addCity, city, foreign, game, other, own, player } = context,
+      { press, state, theirs, turn } = context,
+      near = addCity(9, 5, other),
+      needsHolyCity = game.rules
+        .get(BuildRule)
+        .find(
+          (rule) =>
+            rule.id() === 'religion:city/build/requires-holy-city/Borobudur'
+        )!,
+      made = (Type: typeof Yield): number => reduceYield(theirs.yields(), Type),
+      on = (city: City): number =>
+        state
+          .pressures()
+          .forCity(city)
+          .find((pressure) => pressure.religion() === foreign)
+          ?.value() ?? 0,
+      // What a turn of `owner`'s does to `foreign`'s hold on `city`.
+      aTurnOn = (city: City, owner: Player): number => {
+        const before = on(city);
+
+        turn(owner);
+
+        return on(city) - before;
+      },
+      has = () => ({
+        borobudur: (
+          needsHolyCity.process(theirs, Borobudur) as { validate(): boolean }
+        ).validate(),
+        faith: made(Faith),
+        food: made(Food),
+        reported: religionReport(other, state, game).religions.find(
+          ({ own }) => own
+        )!.holyCity,
+      });
+
+    [player, other].forEach((player) =>
+      Object.assign(player, { civilization: () => new Civilization() })
+    );
+    [PilgrimRoadsBelief, HolyGranariesBelief].forEach((belief) =>
+      state
+        .heldBeliefs()
+        .register(new HeldBelief(foreign, belief, state.heldBeliefs()))
+    );
+    press(near, foreign, 40);
+
+    expect(has()).to.eql({
+      borobudur: true,
+      // What any city following a religion gathers, and Pilgrim Roads' for its two.
+      faith: 2,
+      food: HOLY_GRANARIES_FOOD,
+      reported: { name: '9,9', civilization: 'Civilization' },
+    });
+    // `near` goes, so only `theirs` presses it.
+    state.pressures().forget(near);
+    state.refresh(near);
+
+    expect(aTurnOn(city, player)).to.equal(
+      NEIGHBOUR_PRESSURE * HOLY_CITY_MULTIPLIER
+    );
+    // It doesn't fade in its own holy city, and is pressed there.
+    state.pressures().forget(theirs);
+    press(theirs, foreign, 5);
+    expect(aTurnOn(theirs, other)).to.equal(
+      NEIGHBOUR_PRESSURE * HOLY_CITY_MULTIPLIER
+    );
+
+    state.extinguish(theirs, foreign, own);
+    state.pressures().forget(city);
+    state.refresh(city);
+    // It follows its founder's religion again, as any other city of theirs may.
+    press(theirs, foreign, 200);
+    press(near, foreign, 40);
+
+    expect(state.majority(theirs)).to.equal(foreign);
+    expect(has()).to.eql({
+      borobudur: false,
+      faith: 1,
+      food: 0,
+      reported: null,
+    });
+
+    state.pressures().forget(near);
+    state.refresh(near);
+
+    expect(aTurnOn(city, player)).to.equal(NEIGHBOUR_PRESSURE);
+    state.pressures().forget(theirs);
+    press(theirs, foreign, 5);
+    expect(aTurnOn(theirs, other)).to.equal(
+      -5 * PRESSURE_PER_CITIZEN * PRESSURE_FADE
+    );
   });
 
   it('should need a prophet that hasn’t spread, of a player who founded a religion', async (): Promise<void> => {
@@ -820,5 +989,170 @@ describe('a computer player', (): void => {
 
     expect(prophet.destroyed()).to.equal(true);
     expect(state.holyCityOf(foreign)).to.equal(null);
+  });
+
+  // Two lands, a sea between them.
+  const TWO_LANDS = new Array(12).fill('#.....#....#');
+
+  it('should keep to the city it set off for, though another is nearer by a way that isn’t', async (): Promise<void> => {
+    // `a` is reached from the far end of the upper wall, `b` from the far end of the lower: each step towards one
+    //  brings it nearer the other.
+    const context = await setUp([
+        '..........',
+        '..........',
+        '..........',
+        '####a......#',
+        '##########.#',
+        '#....u.....#',
+        '#.##########',
+        '#......b####',
+      ]),
+      { addCity, city, foreign, game, make, player, press, state } = context,
+      inquisitor = make(Inquisitor, city, 5, 5);
+
+    [addCity(4, 3, player), addCity(7, 7, player)].forEach((city) =>
+      press(city, foreign, 40)
+    );
+    play(game, inquisitor, context.strategy(UseInquisitor), 10);
+
+    expect(inquisitor.destroyed()).to.equal(true);
+    expect(
+      state.cities(player).filter((city) => state.heretical(city, context.own))
+        .length
+    ).to.equal(1);
+  });
+
+  it('should give up for a few turns on a city it can’t reach, and stand guard instead', async (): Promise<void> => {
+    const context = await setUp(),
+      { addCity, city, foreign, game, make, player, press, state } = context,
+      unreachable = addCity(7, 3, player),
+      inquisitor = make(Inquisitor, city, 4, 2),
+      find = LandPathFinder.prototype.generate;
+
+    press(unreachable, foreign, 40);
+    LandPathFinder.prototype.generate = function (this: LandPathFinder) {
+      const path = find.call(this);
+
+      return this.end() === unreachable.tile() ? (null as never) : path;
+    };
+    LandPathFinder.searches = 0;
+
+    try {
+      play(game, inquisitor, context.strategy(UseInquisitor), 4);
+    } finally {
+      LandPathFinder.prototype.generate = find;
+    }
+
+    expect(inquisitor.tile()).to.equal(city.tile());
+    // One for each of the two.
+    expect(LandPathFinder.searches).to.equal(2);
+
+    // And goes once it can.
+    play(game, inquisitor, context.strategy(UseInquisitor), 8);
+
+    expect(inquisitor.destroyed()).to.equal(true);
+    expect(state.followersOf(unreachable, foreign)).to.equal(0);
+  });
+
+  it('should buy one for a city on each land, whatever guards another, and none for a land with nowhere to buy one', async (): Promise<void> => {
+    const context = await setUp(TWO_LANDS),
+      { addCity, city, enhance, foreign, game, make, own, player } = context,
+      { press, state } = context,
+      strategy = context.strategy(BuyInquisitor),
+      action = new BeforeTurn(player, null as never),
+      heretical = addCity(9, 5, player);
+
+    enhance(own);
+    press(heretical, foreign, 40);
+    game.extension(lastingPressures).add(heretical, foreign, 1);
+    make(Inquisitor, city, 2, 2);
+    state.store(player).add(INQUISITOR_FAITH_COST * 5);
+
+    // The guard serves the holy city, and nothing on the other land follows theirs.
+    expect(strategy.handles(action)).to.equal(false);
+
+    const home = addCity(8, 2, player);
+
+    press(home, own, 40);
+
+    expect(strategy.attempt(action)).to.equal(true);
+    expect(state.inquisitors()[1].tile()).to.equal(home.tile());
+    expect(strategy.handles(action)).to.equal(false);
+  });
+
+  it('should have no more than so many at once with somewhere to go, nor count another’s religion’s', async (): Promise<void> => {
+    const context = await setUp(),
+      { addCity, city, enhance, foreign, make, own, player, press, state } =
+        context,
+      strategy = context.strategy(BuyInquisitor),
+      action = new BeforeTurn(player, null as never);
+
+    enhance(own);
+    [2, 5, 8].forEach((y) => press(addCity(6, y, player), foreign, 40));
+    state.store(player).add(INQUISITOR_FAITH_COST * 5);
+    state.unitReligions().carry(make(Inquisitor, city, 2, 2), foreign);
+
+    let bought = 0;
+
+    while (bought < 5 && strategy.attempt(action)) {
+      bought++;
+    }
+
+    expect(bought).to.equal(INQUISITORS_AT_ONCE);
+  });
+
+  it('should spend none on a holy city they’ve taken, but save for the Great Prophet that ends it', async (): Promise<void> => {
+    const context = await setUp(),
+      { city, enhance, foreign, game, make, own, player, state, theirs } =
+        context,
+      strategy = context.strategy(BuyInquisitor);
+
+    enhance(own);
+    theirs.capture(player);
+    state.store(player).add(INQUISITOR_FAITH_COST);
+
+    expect(state.heretical(theirs, own)).to.equal(true);
+    expect(strategy.handles(new BeforeTurn(player, null as never))).to.equal(
+      false
+    );
+
+    const inquisitor = make(Inquisitor, city, 8, 8);
+
+    play(game, inquisitor, context.strategy(UseInquisitor), 12);
+
+    expect(inquisitor.tile()).to.equal(city.tile());
+
+    // Once it's ended, it's a city as any other.
+    state.extinguish(theirs, foreign, own);
+    context.press(theirs, foreign, 200);
+
+    expect(state.worthCleansing(theirs, own)).to.equal(true);
+  });
+
+  it('should do each of these before a Missionary’s strategy has the unit or the faith', async (): Promise<void> => {
+    const context = await setUp(),
+      { city, make, player } = context,
+      action = new ActiveUnit(player, make(GreatProphet, city, 7, 7)),
+      priorityOf = (Type: new (...args: any[]) => Strategy): number =>
+        context.strategy(Type).priority(action).value();
+
+    [BuyInquisitor, UseInquisitor, ExtinguishHolyCity].forEach((Type) =>
+      expect(priorityOf(Type)).to.be.lessThan(priorityOf(UseMissionary))
+    );
+    expect(priorityOf(BuyInquisitor)).to.be.lessThan(priorityOf(BuyMissionary));
+  });
+
+  it('should have a unit that can’t fight, and says its religion', async (): Promise<void> => {
+    const { city, game, make } = await setUp(),
+      inquisitor = make(Inquisitor, city, 2, 2);
+
+    expect(inquisitor.hasTrait(NonCombatant)).to.equal(true);
+    expect(
+      getAdditionalData(game)
+        .filter(
+          (entry) => entry.type() === Inquisitor && entry.key() === 'religion'
+        )
+        .map((entry) => entry.data(inquisitor as never))
+    ).to.eql(['OwnReligion']);
   });
 });

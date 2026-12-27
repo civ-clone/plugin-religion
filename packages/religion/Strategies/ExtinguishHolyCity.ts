@@ -57,18 +57,20 @@ export class ExtinguishHolyCity extends Errand {
     return null;
   }
 
-  protected places(unit: Unit): Tile[] {
+  protected places(unit: Unit): Tile[][] {
     const land = this._landMasses.getByTile(unit.tile());
 
-    return this._state
-      .extinguishable(unit.player())
-      .map((city) => city.tile())
-      .filter(
-        (tile) => land !== null && this._landMasses.getByTile(tile) === land
-      )
-      .sort(
-        (a, b) => a.distanceFrom(unit.tile()) - b.distanceFrom(unit.tile())
-      );
+    return [
+      this._state
+        .extinguishable(unit.player())
+        .map((city) => city.tile())
+        .filter(
+          (tile) => land !== null && this._landMasses.getByTile(tile) === land
+        )
+        .sort(
+          (a, b) => a.distanceFrom(unit.tile()) - b.distanceFrom(unit.tile())
+        ),
+    ];
   }
 }
 

@@ -9,7 +9,7 @@ import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Unit from '@civ-clone/core-unit/Unit';
 /**
  * A computer player's Inquisitor removes other religions from the nearest of their cities on its land that is worth it
- *  (`ReligionState#heretical`), and with none that is, stands guard: in their holy city, or else in the nearest of their
+ *  (`ReligionState#worthCleansing`), and with none that is, or that it can reach, stands guard: in their holy city, or else in the nearest of their
  *  cities following its religion, that no other Inquisitor of theirs guards. One of another's religion than the one they
  *  founded, which would remove their own, is left to the set's strategies.
  */
@@ -25,7 +25,7 @@ export declare class UseInquisitor extends Errand {
   );
   protected runs(unit: Unit): boolean;
   protected act(unit: Unit): Action | null;
-  protected places(unit: Unit): Tile[];
+  protected places(unit: Unit): Tile[][];
   protected stays(unit: Unit): boolean;
   private posts;
   private cities;

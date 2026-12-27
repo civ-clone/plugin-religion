@@ -9,7 +9,7 @@ const Inquisitor_1 = __importDefault(require("../Inquisitor"));
 const RemoveHeresy_1 = __importDefault(require("../RemoveHeresy"));
 /**
  * A computer player's Inquisitor removes other religions from the nearest of their cities on its land that is worth it
- *  (`ReligionState#heretical`), and with none that is, stands guard: in their holy city, or else in the nearest of their
+ *  (`ReligionState#worthCleansing`), and with none that is, or that it can reach, stands guard: in their holy city, or else in the nearest of their
  *  cities following its religion, that no other Inquisitor of theirs guards. One of another's religion than the one they
  *  founded, which would remove their own, is left to the set's strategies.
  */
@@ -31,7 +31,7 @@ class UseInquisitor extends Errand_1.default {
         for (const city of this.cities(unit)) {
             const tile = city.tile();
             if ((tile === unit.tile() || tile.isNeighbourOf(unit.tile())) &&
-                this._state.heretical(city, religion)) {
+                this._state.worthCleansing(city, religion)) {
                 const action = unit
                     .actions(tile)
                     .find((action) => action instanceof RemoveHeresy_1.default);
@@ -43,21 +43,23 @@ class UseInquisitor extends Errand_1.default {
         return null;
     }
     places(unit) {
-        const religion = this._state.religionOfUnit(unit), cities = this.cities(unit), heretical = cities.filter((city) => this._state.heretical(city, religion));
-        return (heretical.length > 0 ? heretical : this.posts(unit, religion, cities)).map((city) => city.tile());
+        const religion = this._state.religionOfUnit(unit), holyCity = this._state.holyCityOf(religion), cities = this.cities(unit), posts = this.posts(unit, religion, cities);
+        return [
+            cities.filter((city) => this._state.worthCleansing(city, religion)),
+            posts.filter((city) => city === holyCity),
+            posts,
+        ].map((kind) => kind.map((city) => city.tile()));
     }
     stays(unit) {
         return this.cities(unit).some((city) => city.tile() === unit.tile());
     }
-    // Where it would stand guard, the best first.
+    // Where it would stand guard, nearest first.
     posts(unit, religion, cities) {
         const holyCity = this._state.holyCityOf(religion);
-        return cities
-            .filter((city) => (city === holyCity || this._state.majority(city) === religion) &&
+        return cities.filter((city) => (city === holyCity || this._state.majority(city) === religion) &&
             !this._state
                 .guards(city)
-                .some((guard) => guard !== unit && this._state.religionOfUnit(guard) === religion))
-            .sort((a, b) => Number(b === holyCity) - Number(a === holyCity));
+                .some((guard) => guard !== unit && this._state.religionOfUnit(guard) === religion));
     }
     // Its player's cities on its land, nearest first.
     cities(unit) {

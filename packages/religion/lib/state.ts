@@ -459,7 +459,7 @@ export class ReligionState {
   }
 
   /**
-   * Whether a computer player would use an Inquisitor of `religion` on `city`: it follows another religion, or enough of
+   * Whether `city` has enough of other religions for an Inquisitor of `religion` to be worth using on it: it follows another religion, or enough of
    *  its citizens do (HERESY_WORTH_PERCENT).
    */
   heretical(city: City, religion: FoundedReligion): boolean {
@@ -475,6 +475,18 @@ export class ReligionState {
       (follows !== null && follows !== religion) ||
       others.reduce((sum, { followers }) => sum + followers, 0) * 100 >=
         this.size(city) * HERESY_WORTH_PERCENT
+    );
+  }
+
+  /**
+   * Whether a computer player who holds `city` spends an Inquisitor of `religion` on it: one that's `heretical`, but not a
+   *  holy city they've taken, which presses its own religion on itself again each turn until a Great Prophet ends that
+   *  (`extinguish`), whose price the Inquisitors' would eat.
+   */
+  worthCleansing(city: City, religion: FoundedReligion): boolean {
+    return (
+      this.heretical(city, religion) &&
+      this.holyTo(city).every((holy) => holy === religion)
     );
   }
 

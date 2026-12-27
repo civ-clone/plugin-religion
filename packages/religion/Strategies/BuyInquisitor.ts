@@ -8,12 +8,13 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import ReligionState from '../lib/state';
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
 import Strategy from '@civ-clone/core-strategy/Strategy';
+import Tile from '@civ-clone/core-world/Tile';
 
 /**
  * A computer player who founded a religion buys an Inquisitor of it with faith: one for each of their cities worth
- *  removing other religions from (`ReligionState#heretical`), and one to guard their holy city once another religion's
+ *  removing other religions from (`ReligionState#worthCleansing`), and one to guard their holy city once another religion's
  *  Missionary or Great Prophet has spread it in any of their cities, up to INQUISITORS_AT_ONCE. In a city on the same
- *  land as the one it's for.
+ *  land as the one it's for, unless one they have there already goes to it.
  */
 export class BuyInquisitor extends Strategy {
   private _landMasses: LandMassRegistry;
@@ -44,22 +45,44 @@ export class BuyInquisitor extends Strategy {
 
     const cities = this._state.cities(player),
       holyCity = this._state.holyCityOf(religion),
-      living = this._state
+      landOf = (tile: Tile) => this._landMasses.getByTile(tile),
+      // Those of theirs that would go (`UseInquisitor`), each to one of the cities on its own land.
+      idle = this._state
         .inquisitors()
-        .filter((unit) => unit.player() === player).length,
+        .filter(
+          (unit) =>
+            unit.player() === player &&
+            this._state.religionOfUnit(unit) === religion
+        ),
       wanted = [
-        ...cities.filter((city) => this._state.heretical(city, religion)),
+        ...cities.filter((city) => this._state.worthCleansing(city, religion)),
         ...cities.filter(
           (city) =>
             city === holyCity &&
-            !this._state.heretical(city, religion) &&
+            !this._state.worthCleansing(city, religion) &&
             cities.some((own) => this._state.preachedTo(own, religion))
         ),
-      ].slice(0, INQUISITORS_AT_ONCE);
+      ],
+      without = wanted.filter((city) => {
+        const land = landOf(city.tile()),
+          goes = idle.findIndex(
+            (unit) => land !== null && landOf(unit.tile()) === land
+          );
 
-    // Those they have go to the first of them.
-    for (const city of wanted.slice(living)) {
-      const land = this._landMasses.getByTile(city.tile()),
+        if (goes !== -1) {
+          idle.splice(goes, 1);
+        }
+
+        return goes === -1;
+      });
+
+    // As many as they may have at once already have somewhere to go.
+    if (wanted.length - without.length >= INQUISITORS_AT_ONCE) {
+      return null;
+    }
+
+    for (const city of without) {
+      const land = landOf(city.tile()),
         [purchase] = this._state
           .purchases(player)
           .filter(
@@ -67,7 +90,7 @@ export class BuyInquisitor extends Strategy {
               purchase.item() === Inquisitor &&
               this._state.majority(purchase.city()) === religion &&
               land !== null &&
-              this._landMasses.getByTile(purchase.city().tile()) === land
+              landOf(purchase.city().tile()) === land
           )
           .sort(
             (a, b) =>

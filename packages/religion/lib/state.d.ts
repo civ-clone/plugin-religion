@@ -138,10 +138,16 @@ export declare class ReligionState {
   otherReligions(city: City, religion: FoundedReligion): FoundedReligion[];
   private othersFollowed;
   /**
-   * Whether a computer player would use an Inquisitor of `religion` on `city`: it follows another religion, or enough of
+   * Whether `city` has enough of other religions for an Inquisitor of `religion` to be worth using on it: it follows another religion, or enough of
    *  its citizens do (HERESY_WORTH_PERCENT).
    */
   heretical(city: City, religion: FoundedReligion): boolean;
+  /**
+   * Whether a computer player who holds `city` spends an Inquisitor of `religion` on it: one that's `heretical`, but not a
+   *  holy city they've taken, which presses its own religion on itself again each turn until a Great Prophet ends that
+   *  (`extinguish`), whose price the Inquisitors' would eat.
+   */
+  worthCleansing(city: City, religion: FoundedReligion): boolean;
   /** Whether a Missionary or a Great Prophet has spread a religion other than `religion` in `city`. */
   preachedTo(city: City, religion: FoundedReligion): boolean;
   /** Every religion but `religion` loses all its hold on `city`, what lasts of it included. */
