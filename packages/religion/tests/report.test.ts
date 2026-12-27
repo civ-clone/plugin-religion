@@ -9,6 +9,7 @@ import Player from '@civ-clone/core-player/Player';
 import RelationRecord from '@civ-clone/core-diplomacy/Records/RelationRecord';
 import Religion from '@civ-clone/core-religion/Religion';
 import ReligionState from '../lib/state';
+import Tile from '@civ-clone/core-world/Tile';
 import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import { expect } from 'chai';
 import { religions } from '@civ-clone/core-religion/ReligionRegistry';
@@ -75,8 +76,7 @@ const setUp = (seeTheirs = false) => {
   ) =>
     player === us
       ? {
-          getByTile: (tile: object) =>
-            seenTiles().includes(tile) ? tile : null,
+          getByTile: (tile: Tile) => (seenTiles().includes(tile) ? tile : null),
         }
       : null;
 

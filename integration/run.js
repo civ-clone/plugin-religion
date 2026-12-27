@@ -261,6 +261,34 @@ const checks = [
     },
   ],
   [
+    'every window offering beliefs answers once to Enter on a choice, in each interface, and not to one held down',
+    pageParts.entered,
+    Object.fromEntries(
+      ['modern', 'classic'].map((ui) => [
+        ui,
+        {
+          PantheonOffered: [0, ['PantheonOffered', 'HearthSpiritsBelief']],
+          ReligionOffered: [
+            0,
+            ['ReligionOffered', ['AlmsBowlsBelief', 'FieldBlessingsBelief']],
+          ],
+          ReligionEnhancementOffered: [
+            0,
+            [
+              'ReligionEnhancementOffered',
+              ['FieldBlessingsBelief', 'FervourBelief'],
+            ],
+          ],
+        },
+      ])
+    ),
+  ],
+  [
+    'the Shrine and the Gathering Hall have pages, the second’s with its price and what it gathers',
+    pageParts.buildingPages,
+    [true, true, true],
+  ],
+  [
     'a belief’s link goes where its name goes in the line, in the translation’s order',
     pageParts.order,
     {

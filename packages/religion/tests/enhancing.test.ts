@@ -259,7 +259,7 @@ describe('enhancing a religion', (): void => {
 
     expect(action).to.be.instanceOf(EnhanceReligion);
 
-    action.perform();
+    (action as EnhanceReligion).perform();
 
     // Set out once: not offered again while the question stands.
     expect(

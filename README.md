@@ -79,7 +79,7 @@ npm test
 node integration/run.js ../web-renderer
 ```
 
-It installs the packages there as any installed plugin is found, and plays four-player games of 120 turns:
+It installs the packages there as any installed plugin is found, and plays four-player games of 160 turns:
 
 - unticked, a game has nothing of it;
 - ticked, on each set, computer players found different religions, which spread from city to city and by
