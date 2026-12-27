@@ -12,7 +12,8 @@ import Unit from '@civ-clone/core-unit/Unit';
 
 /**
  * A computer player's Great Prophet that hasn't spread its religion goes to a holy city of another's that its player has
- *  taken, on its land, and extinguishes it: after enhancing its own religion, and before spreading it.
+ *  taken, on its land, and extinguishes it: after enhancing its own religion, and before spreading it, which would leave
+ *  it unable to. So it waits a while where its way is blocked.
  */
 export class ExtinguishHolyCity extends Errand {
   private _landMasses: LandMassRegistry;
@@ -55,6 +56,10 @@ export class ExtinguishHolyCity extends Errand {
     }
 
     return null;
+  }
+
+  protected waits(): boolean {
+    return true;
   }
 
   protected places(unit: Unit): Tile[][] {

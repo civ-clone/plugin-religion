@@ -9,7 +9,8 @@ const ExtinguishReligion_1 = __importDefault(require("../ExtinguishReligion"));
 const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 /**
  * A computer player's Great Prophet that hasn't spread its religion goes to a holy city of another's that its player has
- *  taken, on its land, and extinguishes it: after enhancing its own religion, and before spreading it.
+ *  taken, on its land, and extinguishes it: after enhancing its own religion, and before spreading it, which would leave
+ *  it unable to. So it waits a while where its way is blocked.
  */
 class ExtinguishHolyCity extends Errand_1.default {
     constructor(ruleRegistry, landMasses, pathFinders, turn, state) {
@@ -35,6 +36,9 @@ class ExtinguishHolyCity extends Errand_1.default {
             }
         }
         return null;
+    }
+    waits() {
+        return true;
     }
     places(unit) {
         const land = this._landMasses.getByTile(unit.tile());

@@ -156,7 +156,7 @@ class LandPathFinder extends PathFinder {
 // Two players, each the founder of a religion whose holy city is theirs, on one land.
 const setUp = async (rows: string[] = []) => {
   const game = new Game(),
-    moves = { valid: true };
+    moves = { asFarAs: Infinity, valid: true };
 
   register(game);
   game.rules.register(
@@ -174,10 +174,14 @@ const setUp = async (rows: string[] = []) => {
       new Criterion((_: Unit, to: Tile, from: Tile): boolean =>
         to.isNeighbourOf(from)
       ),
-      new Effect(
-        (unit: Unit, to: Tile, from: Tile): Move =>
-          new Move(from, to, unit, game.rules)
-      )
+      new Effect((unit: Unit, to: Tile, from: Tile): Move => {
+        const move = new Move(from, to, unit, game.rules);
+
+        // Offered, as the path finder has it, but it can't be made.
+        return to.x() > moves.asFarAs
+          ? Object.assign(move, { validate: (): boolean => false })
+          : move;
+      })
     ),
     new ValidateMove(new Effect((): boolean => moves.valid)),
     new Moved(
@@ -302,6 +306,10 @@ const setUp = async (rows: string[] = []) => {
 // A religion by its class's name: a failed check on the thing itself would print the whole game it's in.
 const nameOf = (religion: FoundedReligion): string => religion.religion().name;
 
+// Where `thing` stands, for the same reason.
+const at = (thing: { tile(): Tile }): string =>
+  `${thing.tile().x()},${thing.tile().y()}`;
+
 const items = (state: ReligionState, city: City): unknown[] =>
   state.purchasesIn(city).map((purchase) => purchase.item());
 
@@ -349,7 +357,7 @@ describe('Inquisitors', (): void => {
         bought = state.buy(stranger, purchase) as unknown as Unit;
 
       expect(bought).to.be.instanceOf(Inquisitor);
-      expect(bought.tile()).to.equal(converted.tile());
+      expect(at(bought)).to.equal(at(converted));
       expect(state.religionOfUnit(bought)).to.equal(own);
       expect(state.store(stranger).value()).to.equal(0);
     });
@@ -890,7 +898,7 @@ describe('a computer player', (): void => {
 
     const [inquisitor] = state.inquisitors();
 
-    expect(inquisitor.tile()).to.equal(context.city.tile());
+    expect(at(inquisitor)).to.equal(at(context.city));
 
     play(game, inquisitor, context.strategy(UseInquisitor), 6);
 
@@ -939,11 +947,11 @@ describe('a computer player', (): void => {
 
     play(game, guard, context.strategy(UseInquisitor), 6);
 
-    expect(guard.tile()).to.equal(city.tile());
+    expect(at(guard)).to.equal(at(city));
 
     play(game, guard, context.strategy(UseInquisitor), 3);
 
-    expect(guard.tile()).to.equal(city.tile());
+    expect(at(guard)).to.equal(at(city));
     expect(guard.moves().value()).to.equal(0);
 
     // A second guards the other city.
@@ -951,7 +959,7 @@ describe('a computer player', (): void => {
 
     play(game, second, context.strategy(UseInquisitor), 6);
 
-    expect(second.tile()).to.equal(home.tile());
+    expect(at(second)).to.equal(at(home));
   });
 
   it('should leave one of another’s religion alone, and stay put where its way is blocked', async (): Promise<void> => {
@@ -967,7 +975,7 @@ describe('a computer player', (): void => {
     game.turn.increment();
 
     expect(strategy.attempt(action)).to.equal(true);
-    expect(inquisitor.tile()).to.equal(city.tile());
+    expect(at(inquisitor)).to.equal(at(city));
     expect(inquisitor.moves().value()).to.equal(0);
 
     state.unitReligions().carry(inquisitor, foreign);
@@ -1043,9 +1051,9 @@ describe('a computer player', (): void => {
       LandPathFinder.prototype.generate = find;
     }
 
-    expect(inquisitor.tile()).to.equal(city.tile());
-    // One for each of the two.
-    expect(LandPathFinder.searches).to.equal(2);
+    expect(at(inquisitor)).to.equal(at(city));
+    // Three for the one it can't reach, less often each time, and one for its post.
+    expect(LandPathFinder.searches).to.equal(4);
 
     // And goes once it can.
     play(game, inquisitor, context.strategy(UseInquisitor), 8);
@@ -1120,13 +1128,113 @@ describe('a computer player', (): void => {
 
     play(game, inquisitor, context.strategy(UseInquisitor), 12);
 
-    expect(inquisitor.tile()).to.equal(city.tile());
+    expect(at(inquisitor)).to.equal(at(city));
+
+    // Nor on the cities near it, which it presses, however much they have: the prophet is born, and ends it.
+    const near = context.addCity(7, 7, player);
+
+    context.press(near, foreign, 40);
+    // With none already there to go.
+    inquisitor.destroy();
+    expect(state.worthCleansing(near, own)).to.equal(true);
+
+    for (
+      let turns = 0;
+      turns < 20 && state.holyCityOf(foreign) !== null;
+      turns++
+    ) {
+      state.store(player).add(20);
+      context.turn(player);
+      expect(strategy.handles(new BeforeTurn(player, null as never))).to.equal(
+        false
+      );
+      game.units
+        .getByPlayer(player)
+        .filter((unit) => unit instanceof GreatProphet)
+        .forEach((prophet) =>
+          play(game, prophet, context.strategy(ExtinguishHolyCity), 8)
+        );
+    }
+
+    expect(state.holyCityOf(foreign) === null).to.equal(true);
+    // And now they buy.
+    context.press(near, foreign, 200);
+    state.store(player).add(INQUISITOR_FAITH_COST);
+    expect(strategy.handles(new BeforeTurn(player, null as never))).to.equal(
+      true
+    );
 
     // Once it's ended, it's a city as any other.
-    state.extinguish(theirs, foreign, own);
     context.press(theirs, foreign, 200);
 
     expect(state.worthCleansing(theirs, own)).to.equal(true);
+  });
+
+  it('should buy one all the same where the holy city they’ve taken is over the sea from their own', async (): Promise<void> => {
+    const context = await setUp(TWO_LANDS),
+      { addCity, enhance, foreign, own, player, press, state } = context,
+      converted = addCity(4, 6, player);
+
+    enhance(own);
+    context.theirs.capture(player);
+    press(converted, foreign, 40);
+    state.store(player).add(INQUISITOR_FAITH_COST);
+
+    expect(
+      context
+        .strategy(BuyInquisitor)
+        .handles(new BeforeTurn(player, null as never))
+    ).to.equal(true);
+  });
+
+  it('should have a Great Prophet wait while its way to a holy city is blocked, but not for ever', async (): Promise<void> => {
+    const context = await setUp(),
+      { city, foreign, game, make, moves, player, state, theirs } = context,
+      strategy = context.strategy(ExtinguishHolyCity),
+      prophet = make(GreatProphet, city, 5, 5),
+      other = make(GreatProphet, city, 5, 5),
+      kept = (unit: Unit): boolean => {
+        const action = new ActiveUnit(player, unit);
+
+        game.turn.increment();
+        unit.moves().set(2);
+
+        return strategy.handles(action) && strategy.attempt(action);
+      };
+
+    theirs.capture(player);
+    moves.valid = false;
+
+    expect([1, 2, 3].map(() => kept(prophet))).to.eql([true, true, true]);
+    expect(prophet.moves().value()).to.equal(0);
+    expect(at(prophet)).to.equal('5,5');
+
+    // Seven turns, tried on the first, second, fourth and eighth.
+    expect(new Array(9).fill(0).filter(() => kept(other)).length).to.equal(7);
+
+    moves.valid = true;
+    play(game, prophet, strategy, 8);
+
+    expect(state.holyCityOf(foreign) === null).to.equal(true);
+  });
+
+  it('should have a guard set out less and less for a city it can’t get to', async (): Promise<void> => {
+    const context = await setUp(),
+      { addCity, city, foreign, game, make, player, press } = context,
+      strategy = context.strategy(UseInquisitor),
+      inquisitor = make(Inquisitor, city, 2, 2);
+
+    press(addCity(7, 2, player), foreign, 40);
+    context.moves.asFarAs = 4;
+
+    let away = 0;
+
+    for (let turns = 0; turns < 60; turns++) {
+      play(game, inquisitor, strategy, 1);
+      away += at(inquisitor) === at(city) ? 0 : 1;
+    }
+
+    expect(away).to.be.lessThan(20);
   });
 
   it('should do each of these before a Missionary’s strategy has the unit or the faith', async (): Promise<void> => {

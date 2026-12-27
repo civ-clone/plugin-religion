@@ -59,7 +59,7 @@ exports.MISSIONARY_FAITH_COST = 60;
  *  religion's out for as long as it lives. Civilization V's cost the same as each other.
  */
 exports.INQUISITOR_FAITH_COST = 100;
-/** How many Inquisitors a computer player keeps at once. */
+/** How many Inquisitors a computer player has with somewhere to go before buying no more: idle ones aren't counted. */
 exports.INQUISITORS_AT_ONCE = 2;
 /**
  * How many of a city's citizens, in a hundred, must follow other religions for a computer player to use an Inquisitor on

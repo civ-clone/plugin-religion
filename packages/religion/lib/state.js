@@ -347,6 +347,14 @@ class ReligionState {
             ? null
             : city;
     }
+    /** Where `player`'s Great Prophets of `religion` are born: its holy city, or, not holding that, their oldest city. */
+    prophetsCity(player, religion) {
+        var _a;
+        const holyCity = this.holyCityOf(religion);
+        return holyCity !== null && holyCity.player() === player
+            ? holyCity
+            : (_a = this.cities(player)[0]) !== null && _a !== void 0 ? _a : null;
+    }
     /** The religions `city` is the holy city of. */
     holyTo(city) {
         return this.founded()

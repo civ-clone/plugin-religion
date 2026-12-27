@@ -8,6 +8,10 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
  *  removing other religions from (`ReligionState#worthCleansing`), and one to guard their holy city once another religion's
  *  Missionary or Great Prophet has spread it in any of their cities, up to INQUISITORS_AT_ONCE. In a city on the same
  *  land as the one it's for, unless one they have there already goes to it.
+ *
+ * None while they hold another religion's holy city that a Great Prophet of theirs could walk to and end: it presses its
+ *  religion on their cities near it five times as hard, each soon worth an Inquisitor again, and they would never have
+ *  the faith for the Prophet.
  */
 export declare class BuyInquisitor extends Strategy {
   #private;

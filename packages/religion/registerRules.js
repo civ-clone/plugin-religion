@@ -305,9 +305,7 @@ const register = (game) => {
                 .some((unit) => unit instanceof GreatProphet_1.default && !unit.destroyed())) {
             return;
         }
-        const holyCity = state.holyCityOf(religion), [city = null] = holyCity !== null && holyCity.player() === player
-            ? [holyCity]
-            : state.cities(player);
+        const city = state.prophetsCity(player, religion);
         if (city === null ||
             !state.store(player).spend(state.greatProphetFaith(player))) {
             return;

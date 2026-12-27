@@ -154,6 +154,8 @@ export declare class ReligionState {
   removeHeresy(city: City, religion: FoundedReligion): void;
   /** `religion`'s holy city, while it is still one: not once extinguished (`extinguish`), nor destroyed. */
   holyCityOf(religion: FoundedReligion): City | null;
+  /** Where `player`'s Great Prophets of `religion` are born: its holy city, or, not holding that, their oldest city. */
+  prophetsCity(player: Player, religion: FoundedReligion): City | null;
   /** The religions `city` is the holy city of. */
   holyTo(city: City): FoundedReligion[];
   /** The religion `city` is the holy city of that its player didn't found, if any. */

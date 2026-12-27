@@ -16,9 +16,13 @@ const STEPS_A_TURN = 30;
 // How many places a path is looked for to, nearest first, before giving up for where it stands.
 const PATHS_TRIED = 4;
 
-// How many turns it leaves a place alone after finding no path to it, or after a move towards it couldn't be made: the
-//  path finder may allow what the rules don't, such as a square another player's unit holds.
-const BLOCKED_TURNS = 5;
+// The most turns it leaves a place alone after finding no path to it, or after a move towards it couldn't be made: the
+//  path finder may allow what the rules don't, such as a square another player's unit holds. It tries again the next
+//  turn, then after twice as many each time, so it neither gives up at once nor sets out for ever.
+const MOST_BLOCKED_TURNS = 32;
+
+// How many times a place is found blocked before a unit that waits for one (`waits`) does no longer.
+const PATIENCE = 4;
 
 /** What a unit does where it stands, with the moves it has, this turn. */
 type Plan = {
@@ -41,8 +45,11 @@ type Plan = {
  *  bend round a bay (as `UseMissionary` has it).
  */
 export abstract class Errand extends Strategy {
-  // The places each unit leaves alone, with the turn it may try them again from.
-  private _blocked = new WeakMap<Unit, Map<Tile, number>>();
+  // The places each unit has found blocked: how many times, and the turn it may try again from.
+  private _blocked = new WeakMap<
+    Unit,
+    Map<Tile, { times: number; until: number }>
+  >();
   private _pathFinders: PathFinderRegistry;
   private _plans = new WeakMap<Unit, Plan>();
   // Where each unit is going, and the path it found there.
@@ -71,6 +78,11 @@ export abstract class Errand extends Strategy {
 
   /** Whether `unit`, with nothing to do and nowhere to go, stays where it is. */
   protected stays(unit: Unit): boolean {
+    return false;
+  }
+
+  /** Whether `unit` waits where it is for a way to somewhere it would go, for a while, rather than doing anything else. */
+  protected waits(unit: Unit): boolean {
     return false;
   }
 
@@ -118,6 +130,7 @@ export abstract class Errand extends Strategy {
 
         if (route !== undefined) {
           this.block(unit, route.place);
+          plan.stay = this.staying(unit);
         }
       }
 
@@ -151,14 +164,16 @@ export abstract class Errand extends Strategy {
     }
 
     const act = this.act(unit),
+      move =
+        act === null && taken < STEPS_A_TURN
+          ? this.move(unit, this.places(unit))
+          : null,
       plan: Plan = {
         act,
-        move:
-          act === null && taken < STEPS_A_TURN
-            ? this.move(unit, this.places(unit))
-            : null,
+        move,
         moves,
-        stay: this.stays(unit),
+        // Once it's looked for a way, which may have been found blocked.
+        stay: this.staying(unit),
         taken,
         tile,
         turn,
@@ -170,8 +185,7 @@ export abstract class Errand extends Strategy {
   }
 
   private move(unit: Unit, kinds: Tile[][]): Action | null {
-    const route = this._routes.get(unit),
-      blocked = this.blocked(unit);
+    const route = this._routes.get(unit);
     let tried = 0;
 
     for (const places of kinds) {
@@ -179,13 +193,17 @@ export abstract class Errand extends Strategy {
         route !== undefined &&
         route.place !== unit.tile() &&
         places.includes(route.place) &&
-        !blocked.has(route.place)
+        !this.isBlocked(unit, route.place)
       ) {
-        const move = this.along(unit, route.path);
+        // On another path there, where it's been moved off this one.
+        const move =
+          this.along(unit, route.path) ?? this.towards(unit, route.place);
 
         if (move !== null) {
           return move;
         }
+
+        this.block(unit, route.place);
       }
 
       for (const place of places) {
@@ -196,7 +214,7 @@ export abstract class Errand extends Strategy {
           return null;
         }
 
-        if (blocked.has(place)) {
+        if (this.isBlocked(unit, place)) {
           continue;
         }
 
@@ -252,24 +270,37 @@ export abstract class Errand extends Strategy {
   }
 
   private block(unit: Unit, place: Tile): void {
+    const blocked = this._blocked.get(unit) ?? new Map(),
+      times = (blocked.get(place)?.times ?? 0) + 1;
+
     this._routes.delete(unit);
-    this.blocked(unit).set(place, this._turn.value() + BLOCKED_TURNS);
+    this._blocked.set(unit, blocked);
+    blocked.set(place, {
+      times,
+      until:
+        this._turn.value() + Math.min(2 ** (times - 1), MOST_BLOCKED_TURNS),
+    });
   }
 
-  // The places `unit` leaves alone for now, forgetting those it may try again.
-  private blocked(unit: Unit): Map<Tile, number> {
-    const blocked = this._blocked.get(unit) ?? new Map<Tile, number>(),
-      turn = this._turn.value();
+  private isBlocked(unit: Unit, place: Tile): boolean {
+    const found = this._blocked.get(unit)?.get(place);
 
-    blocked.forEach((until, place) => {
-      if (until <= turn) {
-        blocked.delete(place);
-      }
-    });
+    return found !== undefined && found.until > this._turn.value();
+  }
 
-    this._blocked.set(unit, blocked);
-
-    return blocked;
+  // Whether `unit` stays where it is, with nothing to do here and no way anywhere now.
+  private staying(unit: Unit): boolean {
+    return (
+      this.stays(unit) ||
+      (this.waits(unit) &&
+        this.places(unit)
+          .flat()
+          .some(
+            (place) =>
+              this.isBlocked(unit, place) &&
+              this._blocked.get(unit)!.get(place)!.times < PATIENCE
+          ))
+    );
   }
 }
 

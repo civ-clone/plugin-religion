@@ -68,7 +68,7 @@ export const MISSIONARY_FAITH_COST = 60;
  */
 export const INQUISITOR_FAITH_COST = 100;
 
-/** How many Inquisitors a computer player keeps at once. */
+/** How many Inquisitors a computer player has with somewhere to go before buying no more: idle ones aren't counted. */
 export const INQUISITORS_AT_ONCE = 2;
 
 /**

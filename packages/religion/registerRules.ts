@@ -555,11 +555,7 @@ export const register = (game: Game): void => {
           return;
         }
 
-        const holyCity = state.holyCityOf(religion),
-          [city = null] =
-            holyCity !== null && holyCity.player() === player
-              ? [holyCity]
-              : state.cities(player);
+        const city = state.prophetsCity(player, religion);
 
         if (
           city === null ||

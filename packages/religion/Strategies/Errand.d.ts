@@ -34,6 +34,8 @@ export declare abstract class Errand extends Strategy {
   protected abstract places(unit: Unit): Tile[][];
   /** Whether `unit`, with nothing to do and nowhere to go, stays where it is. */
   protected stays(unit: Unit): boolean;
+  /** Whether `unit` waits where it is for a way to somewhere it would go, for a while, rather than doing anything else. */
+  protected waits(unit: Unit): boolean;
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction<Unit>): boolean;
   private plan;
@@ -41,6 +43,7 @@ export declare abstract class Errand extends Strategy {
   private towards;
   private along;
   private block;
-  private blocked;
+  private isBlocked;
+  private staying;
 }
 export default Errand;
