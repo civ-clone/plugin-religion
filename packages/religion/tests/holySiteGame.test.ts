@@ -440,9 +440,13 @@ describe('the Holy Site, in a game', (): void => {
         useMissionary = game.strategies
           .entries()
           .find((strategy) => strategy instanceof UseMissionary)!,
-        // A Great Prophet at sea, or anywhere it can't build, with every city following its religion.
         prophet = prophetAt(world.get(2, 2));
 
+      // Nowhere left to build, so it isn't left to the Holy Site's strategy.
+      city
+        .tiles()
+        .entries()
+        .forEach((tile) => new HolySite(tile, game.rules));
       game.units.register(missionary);
       game.extension(missionarySpreads).forUnit(missionary).use();
 
@@ -459,17 +463,27 @@ describe('the Holy Site, in a game', (): void => {
     });
 
     it('should go on to a city that turns up meanwhile', async (): Promise<void> => {
-      const { addCity, game, prophetAt, world } = await setUp(),
+      const { addCity, game, player, prophetAt, world } = await setUp(),
         prophet = prophetAt(world.get(3, 2)),
         spreads = game.extension(missionarySpreads).forUnit(prophet);
 
       spreads.use();
       await playTurns(game, prophet, 8);
-      addCity(world.get(4, 3), new Player(game.rules));
+
+      const met = addCity(world.get(4, 3), new Player(game.rules));
+
       await playTurns(game, prophet, 1);
 
       expect(prophet.destroyed()).to.equal(false);
       expect(spreads.used()).to.equal(2);
+
+      // Won over, it leaves the Prophet waiting again, from the start.
+      const state = stateOf(game) as ReligionState;
+
+      state.pressures().add(met, state.religionOf(player)!, 10000000);
+      await playTurns(game, prophet, 9);
+
+      expect(prophet.destroyed()).to.equal(false);
     });
   });
 
