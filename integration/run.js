@@ -212,6 +212,7 @@ const checks = [
     pageParts.unit,
     {
       text: 'Taoism',
+      flag: 'Taoism',
       drawn: 3,
       initial: 'T',
       row: { label: 'Religion', value: 'Taoism' },
