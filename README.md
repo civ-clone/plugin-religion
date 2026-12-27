@@ -13,7 +13,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   a second follower belief and an enhancer belief, and is used up;
 - **spreading:** each turn, every city following a religion presses it on the cities near it, and a holy city presses
   harder, while part of that pressure fades. A city follows the religion its citizens mostly follow;
-- **the Missionary,** a unit its player can build once they have founded a religion. It spreads that religion to a
+- **the Missionary,** a unit any city following a religion can build, or buy with faith, whoever founded it. It carries that religion, shown on the map for every player's, and spreads it to a
   city it stands in or beside, any player's, where some citizens don't follow it yet, twice;
 - **a first benefit:** a city following any religion produces faith, as it doesn't otherwise;
 - **beliefs** that give a pantheon's player, a religion's founder or the cities following it more faith, food,
@@ -25,7 +25,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   (square, hexagonal and isometric) and Civilization's and Civilization II's imported sets, and Faith, Religion and each
   belief in the Civilopedia, a belief named in the city screen or the Religion report linking to its entry, with what it
   does in a tooltip;
-- **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and which buildings were bought with faith, each in a `defineExtension` registry, saved and
+- **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and the religion each carries, and which buildings were bought with faith, each in a `defineExtension` registry, saved and
   loaded with the game.
 
 Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in

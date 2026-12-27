@@ -83,7 +83,8 @@ const registerWonders = (game, state) => {
         : target instanceof Requirement_1.Condition
             ? false
             : discovered(city, target), 
-    // Units made in `city`, as if built there: they spread their player's religion, once they have founded one.
+    // Units made in `city`, as if built there: each carries the religion the city follows, or else, once
+    //  they have founded one, its player's own (`religionOfUnit`).
     give = (city, UnitType, count) => {
         for (let made = 0; made < count; made++) {
             UnitType.build(city, game.rules);
@@ -133,7 +134,7 @@ const registerWonders = (game, state) => {
         value: numbers_1.HAGIA_SOPHIA_PROPHETS,
     })), 
     // Borobudur: Missionaries appear in its city when it's completed. As with Hagia Sophia's Great Prophet, they're
-    //  given whether or not its player has founded a religion, and spread the one they found, once they have.
+    //  given whether or not its player has founded a religion, and each carries what its city follows, or, where it follows nothing, spreads the one they found, once they have.
     new BulidingComplete_1.default('religion:city/building-complete/borobudur', new Criterion_1.default((cityBuild, built) => built instanceof Wonders_1.Borobudur), new Effect_1.default((cityBuild) => give(cityBuild.city(), Missionary_1.default, numbers_1.BOROBUDUR_MISSIONARIES)), new Description_1.default({
         type: 'religion_free_units',
         subject: Wonders_1.Borobudur,

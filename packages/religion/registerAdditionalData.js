@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.register = exports.getAdditionalData = exports.cityReligion = exports.unitSpreads = void 0;
+exports.register = exports.getAdditionalData = exports.cityReligion = exports.unitReligion = exports.unitSpreads = void 0;
 const AdditionalDataRegistry_1 = require("@civ-clone/core-data-object/AdditionalDataRegistry");
 const AdditionalData_1 = __importDefault(require("@civ-clone/core-data-object/AdditionalData"));
 const City_1 = __importDefault(require("@civ-clone/core-city/City"));
@@ -20,6 +20,8 @@ const HeldBelief_1 = require("@civ-clone/core-religion/HeldBelief");
 const Pantheon_1 = require("@civ-clone/core-religion/Pantheon");
 const report_1 = __importDefault(require("./lib/report"));
 const state_1 = require("./lib/state");
+const SpreadReligion_1 = __importDefault(require("@civ-clone/core-religion/SpreadReligion"));
+const EnhanceReligion_1 = __importDefault(require("@civ-clone/core-religion/EnhanceReligion"));
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 /** How many times a Missionary or a Great Prophet can still spread its religion, of how many it could. */
 const unitSpreads = (unit, game = defaultGame_1.defaultGame) => {
@@ -35,6 +37,15 @@ const unitSpreads = (unit, game = defaultGame_1.defaultGame) => {
     return { left: Math.max(of - used, 0), of };
 };
 exports.unitSpreads = unitSpreads;
+/** The religion a Missionary or a Great Prophet carries, by its class's name: null for one with none, or another unit. */
+const unitReligion = (unit, game = defaultGame_1.defaultGame) => {
+    var _a, _b;
+    const religion = unit instanceof Missionary_1.default
+        ? (_b = (_a = (0, state_1.stateOf)(game)) === null || _a === void 0 ? void 0 : _a.religionOfUnit(unit)) !== null && _b !== void 0 ? _b : null
+        : null;
+    return religion === null ? null : (0, DataObject_1.typeNameOf)(religion.religion());
+};
+exports.unitReligion = unitReligion;
 /** `city`'s religion, as plain data a client can be sent: its own player's, or another's, as last seen. */
 const cityReligion = (city, game = defaultGame_1.defaultGame) => {
     const follows = game.extension(CityMajority_1.cityMajorities).forCity(city), holy = game
@@ -59,7 +70,7 @@ const cityReligion = (city, game = defaultGame_1.defaultGame) => {
 exports.cityReligion = cityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
  *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
- *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
+ *  as `spreads`, and the religion it carries, as `religion`, which the orders to spread and enhance one say too; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     new AdditionalData_1.default(City_1.default, 'religion', (city) => (0, exports.cityReligion)(city, game)),
     // Everything the city can buy with faith, each by the id its `BuyWithFaith` is named by.
@@ -73,6 +84,10 @@ const getAdditionalData = (game = defaultGame_1.defaultGame) => [
     }),
     // A Great Prophet's too, which is a Missionary.
     new AdditionalData_1.default(Missionary_1.default, 'spreads', (unit) => (0, exports.unitSpreads)(unit, game)),
+    // The religion it carries, which another player who sees it is sent too, by the renderer's half.
+    new AdditionalData_1.default(Missionary_1.default, 'religion', (unit) => (0, exports.unitReligion)(unit, game)),
+    // Which religion an order is for, by its class's name alone, so its button can say.
+    ...[SpreadReligion_1.default, EnhanceReligion_1.default].map((Order) => new AdditionalData_1.default(Order, 'religion', (order) => (0, DataObject_1.typeNameOf)(order.religion().religion()))),
     new AdditionalData_1.default(Player_1.default, 'pantheon', (player) => {
         const belief = game.extension(Pantheon_1.pantheons).beliefOf(player);
         return belief === null ? null : (0, DataObject_1.typeNameOf)(belief);

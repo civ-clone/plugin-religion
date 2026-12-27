@@ -12,6 +12,7 @@ export * from './MissionarySpreads';
 export * from './numbers';
 export * from './prophetNames';
 export * from './ProphetsBorn';
+export * from './UnitReligion';
 export * from './registerRules';
 export type { CityReligion, UnitSpreads } from './registerAdditionalData';
 export {

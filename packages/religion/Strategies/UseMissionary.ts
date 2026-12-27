@@ -45,12 +45,11 @@ const spreadFor = (unit: Unit, state: ReligionState): SpreadReligion | null =>
     .find(
       (action) =>
         action instanceof SpreadReligion &&
-        state.majority(action.city()) !==
-          state.founded().byFounder(unit.player())
+        state.worthSpreading(unit.player(), action.religion(), action.city())
     ) as SpreadReligion | undefined) ?? null;
 
 /**
- * A computer player's Missionary spreads their religion where it stands, if it can, and otherwise sets off for the
+ * A computer player's Missionary spreads the religion it carries where it stands, if it can, and otherwise sets off for the
  *  nearest city on its own land that doesn't follow it, to stand beside it or in it. With nowhere to go it is left to
  *  the set's strategies.
  *
@@ -136,7 +135,7 @@ export class UseMissionary extends Strategy {
       return false;
     }
 
-    const religion = this._state.founded().byFounder(unit.player());
+    const religion = this._state.religionOfUnit(unit);
 
     return (
       religion !== null &&
@@ -145,7 +144,8 @@ export class UseMissionary extends Strategy {
         religion,
         this._cities,
         this._landMasses,
-        this._state
+        this._state,
+        unit.player()
       ).length <= TOO_FEW_CITIES &&
       this._leaves(unit)
     );
@@ -184,8 +184,11 @@ export class UseMissionary extends Strategy {
       // Not to a city gone, or won over by another spread, since it was found.
       (known.spread === null ||
         (!known.spread.city().destroyed() &&
-          this._state.majority(known.spread.city()) !==
-            this._state.founded().byFounder(unit.player())))
+          this._state.worthSpreading(
+            unit.player(),
+            known.spread.religion(),
+            known.spread.city()
+          )))
     ) {
       return known.spread;
     }
@@ -307,7 +310,7 @@ export class UseMissionary extends Strategy {
   }
 
   private findStep(unit: Unit): Move | null {
-    const religion = this._state.founded().byFounder(unit.player());
+    const religion = this._state.religionOfUnit(unit);
 
     if (religion === null) {
       this._routes.delete(unit);
@@ -323,7 +326,7 @@ export class UseMissionary extends Strategy {
       route !== undefined &&
       !blocked.has(route.city) &&
       !route.city.destroyed() &&
-      this._state.majority(route.city) !== religion
+      this._state.worthSpreading(unit.player(), religion, route.city)
     ) {
       const move =
         this.along(unit, route.path) ?? this.towards(unit, route.city);
@@ -343,7 +346,8 @@ export class UseMissionary extends Strategy {
       religion,
       this._cities,
       this._landMasses,
-      this._state
+      this._state,
+      unit.player()
     )
       .filter((city) => city !== tried && !blocked.has(city))
       .slice(0, PATHS_TRIED);

@@ -11,7 +11,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 
 /**
- * A unit spreads its player's religion to the city it stands in. What that does (how much pressure, and whether the
+ * A unit spreads a religion, `religion`, to a city, `city`: which it carries, and where it may, is the rules package's. What that does (how much pressure, and whether the
  *  unit is used up) is the rules package's, as `Spread` rules.
  */
 export class SpreadReligion extends Action {

@@ -641,21 +641,37 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
           new Production(HOLY_GRANARIES_SHIELDS, 'religion:HolyGranariesBelief')
       )
     ),
-    // Shrine Builders and Humble Orders: the founder's Shrines and Missionaries cost fewer shields.
+    // Shrine Builders and Humble Orders: the founder's Shrines, and the religion's Missionaries, whoever's city makes
+    //  them, cost fewer shields.
     ...(
       [
-        [ShrineBuildersBelief, Shrine, SHRINE_BUILDERS_PERCENT],
-        [HumbleOrdersBelief, Missionary, HUMBLE_ORDERS_PERCENT],
-      ] as [BeliefType, unknown, number][]
+        [
+          ShrineBuildersBelief,
+          Shrine,
+          SHRINE_BUILDERS_PERCENT,
+          (city) => state.religionOf(city.player()),
+        ],
+        [
+          HumbleOrdersBelief,
+          Missionary,
+          HUMBLE_ORDERS_PERCENT,
+          (city) => state.majority(city),
+        ],
+      ] as [
+        BeliefType,
+        unknown,
+        number,
+        (city: City) => FoundedReligion | null
+      ][]
     ).map(
-      ([belief, Item, percent]) =>
+      ([belief, Item, percent, religionFor]) =>
         new BuildCostModifier(
           `religion:city/build-cost-modifier/${nameOf(belief.prototype)}`,
           new Criterion(
             (item: BuildItem, city: City | null): boolean =>
               item.item() === Item &&
               city !== null &&
-              state.holdsFor(city.player(), belief)
+              state.holds(religionFor(city), belief)
           ),
           new Effect(
             (item: BuildItem, city: City | null, cost: number): number =>

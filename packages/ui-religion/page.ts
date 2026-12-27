@@ -15,6 +15,7 @@ import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import { cityPlateBadges } from '@civ-clone/ui-map/lib/cityPlateBadges';
 import cityReligionSection from './CityReligion';
 import religionBadge from './religionBadge';
+import { unitReligionMark, unitReligionRow } from './unitReligion';
 import { religionSprites } from './religionIcons';
 import { citySections } from '@civ-clone/ui-city/components/lib/citySections';
 import drawFaith, { FAITH_DRAWING_VERSION } from './drawFaith';
@@ -49,6 +50,7 @@ import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { unitActionKeys } from '@civ-clone/ui-client/lib/unitActionKeys';
 import { neighbourOrders } from '@civ-clone/ui-client/lib/unitActions';
 import { unitDetailRows } from '@civ-clone/ui-client/lib/unitDetailRows';
+import { unitMarks } from '@civ-clone/ui-client/lib/unitMarks';
 import { unitActionIcons } from '@civ-clone/ui-assets/lib/unitActionIcon';
 import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 import { t } from 'i18next';
@@ -147,6 +149,8 @@ const civ2Anchors = {
  *  - a Missionary spreads its religion with R, or its button, in the city it stands in or one beside it, choosing
  *    which where there are more. Moving it into a city beside it asks whether to spread there, rather than doing it
  *    without a word. Its button's picture is faith's own, and its details say how many spreads it has left;
+ *  - each Missionary and Great Prophet, whoever's, has its religion's badge on the map, or its name on its flag on the 3D
+ *    one, and its button and its details name it;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
@@ -225,6 +229,9 @@ export default (scope: GameScope): void => {
   scope.register(unitActionIcons, 'SpreadReligion', () => [
     { type: 'image', path: 'city/faith', interface: true },
   ]);
+  // Which religion each carries: on the map, for every player's, and among the active unit's details.
+  scope.register(unitMarks, 'religion', unitReligionMark);
+  scope.register(unitDetailRows, 'religion', unitReligionRow);
   // How many times a Missionary or a Great Prophet can still spread its religion (`spreads`, which `religion` sends
   //  with the unit), under its square.
   scope.register(unitDetailRows, 'religion-spreads', {

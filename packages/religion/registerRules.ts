@@ -33,6 +33,8 @@ import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
 import LastingPressure, { lastingPressures } from './LastingPressure';
 import GreatProphetPrice from './Rules/GreatProphetPrice';
 import ProphetsBorn from './ProphetsBorn';
+import UnitReligion from './UnitReligion';
+import Created from '@civ-clone/core-unit/Rules/Created';
 import Transferred from '@civ-clone/core-unit/Rules/Transferred';
 import Low from '@civ-clone/core-rule/Priorities/Low';
 import { prophetNames } from './prophetNames';
@@ -174,11 +176,11 @@ export const register = (game: Game): void => {
       }
     },
     cityAt = (tile: Tile): City | null => game.cities.getByTile(tile),
-    // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
+    // The religion the unit carries, which it would spread to the city at `tile`, any player's, their own
     //  included, unless every one of its citizens follows it already, as in Civilization V.
     spreadableAt = (unit: Unit, tile: Tile): FoundedReligion | null => {
       const city = cityAt(tile),
-        religion = state.founded().byFounder(unit.player());
+        religion = state.religionOfUnit(unit);
 
       return city === null ||
         religion === null ||
@@ -308,18 +310,10 @@ export const register = (game: Game): void => {
         game.rules,
         game.cities,
         game.landMasses,
-        game.cityBuilds,
         game.units,
         state
       ),
-      new BuyMissionary(
-        game.rules,
-        game.cities,
-        game.landMasses,
-        game.cityBuilds,
-        game.units,
-        state
-      ),
+      new BuyMissionary(game.rules, game.cities, game.landMasses, state),
       new BuildShrine(
         game.rules,
         game.cityGrowth,
@@ -349,7 +343,8 @@ export const register = (game: Game): void => {
     MissionarySpreads,
     ProphetRumoursGoodyHut,
     ProphetsBorn,
-    Shrine
+    Shrine,
+    UnitReligion
   );
   game.availableCityBuildItems.register(Missionary, Shrine);
 
@@ -428,17 +423,12 @@ export const register = (game: Game): void => {
       ])
     ),
 
-    // Buying with faith: a Missionary, offered in each city following the religion the player founded; a Temple, then a
+    // Buying with faith: a Missionary, offered in each city following a religion; a Temple, then a
     //  Cathedral, in any of their cities following a religion holding Open Doors; and a Gathering Hall, in any following
     //  one holding Gathering Halls; while they have the faith.
     new PlayerActionRule(
       'religion:player/action/buy-with-faith',
-      new Criterion(
-        (player: Player): boolean =>
-          state.founded().byFounder(player) !== null ||
-          state.heldBeliefs().isHeld(OpenDoorsBelief) ||
-          state.heldBeliefs().isHeld(GatheringHallsBelief)
-      ),
+      new Criterion((): boolean => state.founded().length > 0),
       new Effect((player: Player): PlayerAction[] =>
         state
           .purchases(player)
@@ -650,7 +640,7 @@ export const register = (game: Game): void => {
       })
     ),
 
-    // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
+    // The Missionary: built in a city following a religion, which it carries, and spreads to a city it stands in or beside.
     ...buildCost(Missionary, MISSIONARY_COST, 'religion:city/build-cost'),
     ...unitYield(Missionary, 0, 1, 2, 1),
     // Its base yields too, which match its own type only: the Civilopedia shows them.
@@ -671,10 +661,66 @@ export const register = (game: Game): void => {
       ),
       new Effect(
         (city: City) =>
-          new Criterion(
-            (): boolean => state.founded().byFounder(city.player()) !== null
+          new Criterion((): boolean => state.majority(city) !== null)
+      )
+    ),
+
+    // A Missionary carries what its city follows as it's made. A Great Prophet's is its player's own (`religionOfUnit`).
+    new Created(
+      'religion:unit/created/religion',
+      new Criterion(
+        (unit: Unit): boolean =>
+          unit instanceof Missionary && !(unit instanceof GreatProphet)
+      ),
+      new Effect((unit: Unit): void => {
+        const city = unit.city(),
+          // A city can lose its majority as it grows and finish one in the same step, before its record is brought up
+          //  to date: the Missionary carries what it was made following, as recorded.
+          religion =
+            city === null
+              ? null
+              : state.majority(city) ??
+                game.extension(cityMajorities).forCity(city);
+
+        if (religion !== null) {
+          state.unitReligions().carry(unit, religion);
+        }
+      })
+    ),
+    // A city that comes to follow nothing stops building one, and one that comes to follow another religion pays what
+    //  that religion's cost.
+    new MajorityChanged(
+      'religion:city/majority-changed/missionary-build',
+      new Criterion((city: City): boolean => !city.destroyed()),
+      new Effect((city: City, _: unknown, now: FoundedReligion | null): void =>
+        game.cityBuilds
+          .filter(
+            (cityBuild) =>
+              cityBuild.city() === city &&
+              cityBuild.building()?.item() === Missionary
+          )
+          .forEach((cityBuild) =>
+            now === null ? cityBuild.revalidate() : cityBuild.reprice()
           )
       )
+    ),
+
+    // One made where nothing was followed has its player's own religion, which it keeps as it changes hands.
+    new Transferred(
+      'religion:unit/transferred/religion',
+      new Criterion(
+        (unit: Unit): boolean =>
+          unit instanceof Missionary &&
+          !(unit instanceof GreatProphet) &&
+          state.unitReligions().of(unit) === null
+      ),
+      new Effect((unit: Unit, _: Player, before: Player): void => {
+        const religion = state.religionOf(before);
+
+        if (religion !== null) {
+          state.unitReligions().carry(unit, religion);
+        }
+      })
     ),
 
     // The Shrine: any city can build it, as Civilization V's needs only Pottery, and it's the first faith a player has,
@@ -890,7 +936,15 @@ export const register = (game: Game): void => {
         state.holds(religion, FirstMissionBelief)
       ),
       new Effect((religion: FoundedReligion): void => {
-        Missionary.build(religion.holyCity(), game.rules);
+        state
+          .unitReligions()
+          .carry(
+            Missionary.build(
+              religion.holyCity(),
+              game.rules
+            ) as unknown as Unit,
+            religion
+          );
       })
     ),
 
@@ -942,7 +996,7 @@ export const register = (game: Game): void => {
       })
     ),
 
-    // A Missionary destroyed, its spreads are forgotten.
+    // A Missionary destroyed, its spreads and its religion are forgotten.
     new UnitDestroyed(
       'religion:unit/destroyed',
       new Criterion((unit: Unit): boolean => unit instanceof Missionary),
@@ -952,6 +1006,7 @@ export const register = (game: Game): void => {
         spreads.unregister(
           ...spreads.entries().filter((used) => used.unit() === unit)
         );
+        state.unitReligions().forget(unit);
       })
     ),
 

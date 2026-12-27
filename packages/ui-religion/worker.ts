@@ -42,7 +42,10 @@ import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
 import GatheringHall from '@civ-clone/religion/GatheringHall';
 import Shrine from '@civ-clone/religion/Shrine';
-import { cityReligion } from '@civ-clone/religion/registerAdditionalData';
+import {
+  cityReligion,
+  unitReligion,
+} from '@civ-clone/religion/registerAdditionalData';
 import Notification from '@civ-clone/ui-protocol/Notification';
 import Player from '@civ-clone/core-player/Player';
 import { ActionContext } from '@civ-clone/ui-worker-client/Client/actions/ActionContext';
@@ -276,7 +279,8 @@ const foundPantheon = async (
 //    changed. A founding refused is told to them;
 //  - Faith, Pantheon and Religion are concepts in the Civilopedia, linked to each other, and Faith and Religion to the
 //    Missionary;
-//  - another player's city shows its religion, as last seen, as the player's own cities do.
+//  - another player's city shows its religion, as last seen, as the player's own cities do, and their Missionaries and
+//    Great Prophets the religion they carry.
 contribute('@civ-clone/ui-religion', {
   actionHandlers: [
     [
@@ -341,6 +345,8 @@ contribute('@civ-clone/ui-religion', {
     City: {
       religion: (city) => cityReligion(city),
     },
+    // As a player's own unit has it, by the same name, so the page reads either alike.
+    Unit: { data: { religion: (unit) => unitReligion(unit) } },
   },
   // What a city could buy with its player's faith is that player's own: a Diplomat investigating it isn't told.
   ownerOnly: { City: ['faithPurchases'] },

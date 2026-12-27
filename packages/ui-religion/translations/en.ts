@@ -23,12 +23,18 @@ i18next.addResources('en', 'unit', {
   'Missionary.name': 'Missionary',
   'GreatProphet.name': 'Great Prophet',
   'Action.SpreadReligion.name': 'Spread religion',
+  // The religion the unit carries, by its class's name.
+  'Action.SpreadReligion.label':
+    'Spread $t(default:Religion.name.{{action.religion}})',
+  'Unit.religion.label': 'Religion',
   'Unit.spreads.label': 'Spreads',
   'Unit.spreads.value': '{{left, number}} of {{of, number}}',
   'Action.SpreadReligion.icon': 'R',
   'Action.BuildHolySite.name': 'Build a Holy Site',
   'Action.BuildHolySite.icon': 'H',
   'Action.EnhanceReligion.name': 'Enhance your religion',
+  'Action.EnhanceReligion.label':
+    'Enhance $t(default:Religion.name.{{action.religion}})',
   'Action.EnhanceReligion.icon': 'E',
   'Improvement.HolySite.name': 'Holy Site',
 });
@@ -379,19 +385,21 @@ i18next.addResources('en', 'default', {
   'Belief.text.LongRoadsBelief':
     'Cities following the religion press it on cities up to 13 tiles away, not 10.',
   'Belief.name.HumbleOrdersBelief': 'Humble Orders',
-  'Belief.text.HumbleOrdersBelief': `Missionaries cost the founder 30% less ${yieldMark(
+  'Belief.text.HumbleOrdersBelief': `Missionaries of the religion cost 30% less ${yieldMark(
     'Faith'
-  )}faith to buy and 30% fewer ${yieldMark('Production')}shields to build.`,
+  )}faith to buy and 30% fewer ${yieldMark(
+    'Production'
+  )}shields to build, in any city following it.`,
   'Belief.name.BurningZealBelief': 'Burning Zeal',
   'Belief.text.BurningZealBelief':
-    'The founder’s Missionaries spread the religion a quarter as hard again.',
+    'The religion’s Missionaries, whoever has them, spread it a quarter as hard again.',
   'Belief.name.ChosenVoiceBelief': 'Chosen Voice',
   'Belief.text.ChosenVoiceBelief': `The founder’s Great Prophets each cost a quarter less ${yieldMark(
     'Faith'
   )}faith, and spread the religion a quarter as hard again.`,
   'Belief.name.RetoldTalesBelief': 'Retold Tales',
   'Belief.text.RetoldTalesBelief':
-    'Your Missionaries can spread the religion once more each.',
+    'The religion’s Missionaries, whoever has them, can spread it once more each.',
   'Belief.name.ProphetsChorusBelief': 'Prophets’ Chorus',
   'Belief.text.ProphetsChorusBelief':
     'Your Great Prophets can spread the religion twice more each.',
@@ -438,7 +446,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.name.Faith': 'Faith',
   'Civilopedia.text.Faith': `A city following a religion produces ${yieldMark(
     'Faith'
-  )}faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it.`,
+  )}faith, and a Shrine, a Temple, a Cathedral, a Gathering Hall or Stonehenge adds more in its city; a hut may hold some too. Gathered into your store, it founds a religion, which you choose from those not yet founded: 150 for the first in the world, and 100 more for each after it. Whether or not you founded one, it also buys Missionaries in your cities that follow a religion.`,
   'Civilopedia.name.Pantheon': 'Pantheon',
   'Civilopedia.text.Pantheon': `A pantheon is the first faith of a people: the spirits and gods of their own land. Once your cities have gathered enough ${yieldMark(
     'Faith'
@@ -447,7 +455,7 @@ i18next.addResources('en', 'default', {
   )}faith, and the first costs the least: each one founded in the world makes the next cost more. You don't need a pantheon to found a religion.`,
   'Civilopedia.name.Religion': 'Religion',
   'Civilopedia.text.Religion':
-    'Each player may found one religion, and a game has room for half the players who can found one, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
+    'Each player may found one religion, and a game has room for half the players who can found one, rounded up, and one more. A religion is founded with a founder belief, which helps the player who founded it, and a follower belief, which helps every city following it. Later, a Great Prophet in or beside its holy city, before it has spread the religion, can enhance it once, with a second follower belief and an enhancer belief, which helps it spread; the Prophet is used up. No two religions hold the same belief. A city follows the religion most of its citizens do. Each turn, every city following a religion presses it on the cities within 10 tiles, and a holy city five times as hard, but a tenth of that pressure fades each turn, so a city near only a few others of a religion can resist it. Any city following a religion can make Missionaries of it. A Missionary spreads its religion to a city it stands in or beside, twice, and what it spreads lasts.',
   'Civilopedia.text.GreatProphet': `Once you have founded a religion, a Great Prophet is born in your holy city, or, if you don’t hold it, your oldest city, at the start of a turn when your ${yieldMark(
     'Faith'
   )}faith reaches its price, which it spends, unless one of yours still lives. Your first costs 200 and your second 300, and each after costs as much as the two before it together. Completing Hagia Sophia gives you one as well, for no faith, which makes the next no dearer. It spreads your religion as a Missionary does, but twice as strongly and four times before it is used up. Before it has spread your religion even once, it can do one of two things instead, which uses it up: on a land tile one of your cities can work, build a Holy Site there; or, in or beside your holy city, enhance your religion, once, with a second follower belief and an enhancer belief. Once it has spread your religion, spreading is all it can do.`,
@@ -463,17 +471,17 @@ i18next.addResources('en', 'default', {
     'Faith'
   )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,
   'Civilopedia.text.Missionary':
-    'Once you have founded a religion, any of your cities can build Missionaries. A Missionary in or beside a city, yours or another player’s, where some citizens don’t yet follow your religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
+    'A city that follows a religion can build Missionaries of it, or buy them with faith, whoever founded it. One keeps the religion its city followed when it was made. A Missionary in or beside a city, yours or another player’s, where some citizens don’t yet follow its religion can spread it there, pressing it as hard as the citizens of a size 2 city, for good. Spreading takes its turn, and after two it is used up.',
   'Civilopedia.text.Stonehenge': `A ring of standing stones, raised to the heavens. Its city gathers 5 more ${yieldMark(
     'Faith'
   )}faith a turn.`,
   'Civilopedia.text.GreatMosqueOfDjenne':
-    'A great mosque of mud brick. Each Missionary and Great Prophet whose home is its city, as one built, bought or born there is until it is rehomed, can spread your religion once more before it is used up.',
+    'A great mosque of mud brick. Each Missionary and Great Prophet whose home is its city, as one built, bought or born there is until it is rehomed, can spread its religion once more before it is used up.',
   'Civilopedia.text.HagiaSophia': `A great domed church. When it is completed, a Great Prophet is born in its city, costing you no ${yieldMark(
     'Faith'
   )}faith, even if you have one already. If you haven’t founded a religion yet, it waits until you have before it can spread one.`,
   'Civilopedia.text.Borobudur':
-    'A great stepped temple, which can only be built in a holy city, of any religion. When it is completed, three Missionaries appear in its city. If you haven’t founded a religion yet, they wait until you have before they can spread one.',
+    'A great stepped temple, which can only be built in a holy city, of any religion. When it is completed, three Missionaries of the religion its city follows appear there. If it follows none, they spread the religion you founded, or wait until you have founded one.',
   'Religion.name.Buddhism': 'Buddhism',
   'Religion.name.Christianity': 'Christianity',
   'Religion.name.Confucianism': 'Confucianism',

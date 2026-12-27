@@ -8,7 +8,7 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Unit from '@civ-clone/core-unit/Unit';
 /**
- * A computer player's Missionary spreads their religion where it stands, if it can, and otherwise sets off for the
+ * A computer player's Missionary spreads the religion it carries where it stands, if it can, and otherwise sets off for the
  *  nearest city on its own land that doesn't follow it, to stand beside it or in it. With nowhere to go it is left to
  *  the set's strategies.
  *

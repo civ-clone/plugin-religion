@@ -270,13 +270,24 @@ const registerBeliefRules = (game, state) => {
     holyCityBelief(Beliefs_1.AlmsBowlsBelief, Gold_1.default, (religion) => Math.floor(followingCities(religion) / numbers_1.ALMS_BOWLS_CITIES)), cityBelief(Beliefs_1.TempleLandsBelief, foundersOwn(Beliefs_1.TempleLandsBelief), Gold_1.default, () => numbers_1.TEMPLE_LANDS_GOLD), holyCityBelief(Beliefs_1.FarFlocksBelief, Research_1.default, (religion) => Math.floor(followingCities(religion, religion.founder()) / numbers_1.FAR_FLOCKS_CITIES)), holyCityBelief(Beliefs_1.MotherShrineBelief, Faith_1.default, () => numbers_1.MOTHER_SHRINE_FAITH), cityBelief(Beliefs_1.HomeFiresBelief, foundersOwn(Beliefs_1.HomeFiresBelief), Faith_1.default, () => numbers_1.HOME_FIRES_FAITH), holyCityBelief(Beliefs_1.CopyistsHallsBelief, Research_1.default, (religion) => Math.floor(followingCities(religion) / numbers_1.COPYISTS_HALLS_CITIES)), holyCityBelief(Beliefs_1.HolyGranariesBelief, Food_1.default, () => numbers_1.HOLY_GRANARIES_FOOD), 
     // A second rule of the belief's, for its shields.
     new Yield_1.default('religion:city/yield/HolyGranariesBelief/shields', new Criterion_1.default((city) => holyCityOf(city, Beliefs_1.HolyGranariesBelief) !== null), new Effect_1.default(() => new Production_1.default(numbers_1.HOLY_GRANARIES_SHIELDS, 'religion:HolyGranariesBelief'))), 
-    // Shrine Builders and Humble Orders: the founder's Shrines and Missionaries cost fewer shields.
+    // Shrine Builders and Humble Orders: the founder's Shrines, and the religion's Missionaries, whoever's city makes
+    //  them, cost fewer shields.
     ...[
-        [Beliefs_1.ShrineBuildersBelief, Shrine_1.default, numbers_1.SHRINE_BUILDERS_PERCENT],
-        [Beliefs_1.HumbleOrdersBelief, Missionary_1.default, numbers_1.HUMBLE_ORDERS_PERCENT],
-    ].map(([belief, Item, percent]) => new BuildCostModifier_1.default(`religion:city/build-cost-modifier/${nameOf(belief.prototype)}`, new Criterion_1.default((item, city) => item.item() === Item &&
+        [
+            Beliefs_1.ShrineBuildersBelief,
+            Shrine_1.default,
+            numbers_1.SHRINE_BUILDERS_PERCENT,
+            (city) => state.religionOf(city.player()),
+        ],
+        [
+            Beliefs_1.HumbleOrdersBelief,
+            Missionary_1.default,
+            numbers_1.HUMBLE_ORDERS_PERCENT,
+            (city) => state.majority(city),
+        ],
+    ].map(([belief, Item, percent, religionFor]) => new BuildCostModifier_1.default(`religion:city/build-cost-modifier/${nameOf(belief.prototype)}`, new Criterion_1.default((item, city) => item.item() === Item &&
         city !== null &&
-        state.holdsFor(city.player(), belief)), new Effect_1.default((item, city, cost) => Math.round((cost * (100 - percent)) / 100)))), 
+        state.holds(religionFor(city), belief)), new Effect_1.default((item, city, cost) => Math.round((cost * (100 - percent)) / 100)))), 
     // Follower beliefs.
     buildingBelief(Beliefs_1.ShrineKeepersBelief, Shrine_1.default, Faith_1.default), buildingBelief(Beliefs_1.CommonTableBelief, Shrine_1.default, Food_1.default), buildingBelief(Beliefs_1.CommonTableBelief, Temple_1.default, Food_1.default), cityBelief(Beliefs_1.WorkingFaithBelief, following(Beliefs_1.WorkingFaithBelief), Production_1.default, perFollowers(numbers_1.WORKING_FAITH_CITIZENS)), cityBelief(Beliefs_1.MarvelHymnsBelief, following(Beliefs_1.MarvelHymnsBelief), Faith_1.default, (city) => numbers_1.MARVEL_HYMNS_FAITH *
         game.wonders.getByCity(city).filter((wonder) => !wonder.destroyed())

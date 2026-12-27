@@ -44,6 +44,8 @@ const MissionarySpreads_1 = __importStar(require("./MissionarySpreads"));
 const LastingPressure_1 = __importStar(require("./LastingPressure"));
 const GreatProphetPrice_1 = __importDefault(require("./Rules/GreatProphetPrice"));
 const ProphetsBorn_1 = __importDefault(require("./ProphetsBorn"));
+const UnitReligion_1 = __importDefault(require("./UnitReligion"));
+const Created_1 = __importDefault(require("@civ-clone/core-unit/Rules/Created"));
 const Transferred_1 = __importDefault(require("@civ-clone/core-unit/Rules/Transferred"));
 const Low_1 = __importDefault(require("@civ-clone/core-rule/Priorities/Low"));
 const prophetNames_1 = require("./prophetNames");
@@ -138,10 +140,10 @@ const register = (game) => {
             askingSale = false;
         }
     }, cityAt = (tile) => game.cities.getByTile(tile), 
-    // The religion the unit's player founded, which it would spread to the city at `tile`, any player's, their own
+    // The religion the unit carries, which it would spread to the city at `tile`, any player's, their own
     //  included, unless every one of its citizens follows it already, as in Civilization V.
     spreadableAt = (unit, tile) => {
-        const city = cityAt(tile), religion = state.founded().byFounder(unit.player());
+        const city = cityAt(tile), religion = state.religionOfUnit(unit);
         return city === null ||
             religion === null ||
             state.followersOf(city, religion) >= state.size(city)
@@ -234,12 +236,12 @@ const register = (game) => {
         new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
         new AnswerFoundingQuestion_1.default(game.rules, state),
-        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
-        new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
+        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.units, state),
+        new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, state),
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
-    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, FaithBought_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, ProphetsBorn_1.default, Shrine_1.default);
+    game.classes.register(GoodyHuts_1.FaithGoodyHut, FoundingAsked_1.default, GreatProphet_1.default, LastingPressure_1.default, Missionary_1.default, Converted_1.default, FaithBought_1.default, GatheringHall_1.default, MissionarySpreads_1.default, GoodyHuts_1.ProphetRumoursGoodyHut, ProphetsBorn_1.default, Shrine_1.default, UnitReligion_1.default);
     game.availableCityBuildItems.register(Missionary_1.default, Shrine_1.default);
     game.rules.register(
     // A city following a religion produces faith.
@@ -259,12 +261,10 @@ const register = (game) => {
         state.pantheonBeliefsFor(player) !== null), new Effect_1.default((player) => [
         new FoundPantheon_1.default(player, state.pantheonOffer(player), (founder, belief) => state.foundPantheon(founder, belief) !== null),
     ])), 
-    // Buying with faith: a Missionary, offered in each city following the religion the player founded; a Temple, then a
+    // Buying with faith: a Missionary, offered in each city following a religion; a Temple, then a
     //  Cathedral, in any of their cities following a religion holding Open Doors; and a Gathering Hall, in any following
     //  one holding Gathering Halls; while they have the faith.
-    new Action_3.default('religion:player/action/buy-with-faith', new Criterion_1.default((player) => state.founded().byFounder(player) !== null ||
-        state.heldBeliefs().isHeld(Beliefs_3.OpenDoorsBelief) ||
-        state.heldBeliefs().isHeld(Beliefs_3.GatheringHallsBelief)), new Effect_1.default((player) => state
+    new Action_3.default('religion:player/action/buy-with-faith', new Criterion_1.default(() => state.founded().length > 0), new Effect_1.default((player) => state
         .purchases(player)
         .map((purchase) => new BuyWithFaith_1.default(player, purchase, (buyer, bought) => state.buy(buyer, bought) !== null)))), 
     // Founding: offered while the player has the faith, there's a religion left, and they've founded none, with every
@@ -346,13 +346,44 @@ const register = (game) => {
             state.refresh(city);
         });
     })), 
-    // The Missionary: built once its player has founded a religion; spreads it to a city it stands in.
+    // The Missionary: built in a city following a religion, which it carries, and spreads to a city it stands in or beside.
     ...(0, BuildCost_1.buildCost)(Missionary_1.default, numbers_1.MISSIONARY_COST, 'religion:city/build-cost'), ...(0, Yield_2.unitYield)(Missionary_1.default, 0, 1, 2, 1), 
     // Its base yields too, which match its own type only: the Civilopedia shows them.
     ...(0, Yield_2.unitYield)(GreatProphet_1.default, 0, 1, 2, 1), 
     // A traveller, as Civ1's Diplomat and Caravan: it can't take a city, needs no shield of support in the sets that
     //  charge one, and passes enemy units as they do.
-    ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.founded().byFounder(city.player()) !== null))), 
+    ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.majority(city) !== null))), 
+    // A Missionary carries what its city follows as it's made. A Great Prophet's is its player's own (`religionOfUnit`).
+    new Created_1.default('religion:unit/created/religion', new Criterion_1.default((unit) => unit instanceof Missionary_1.default && !(unit instanceof GreatProphet_1.default)), new Effect_1.default((unit) => {
+        var _a;
+        const city = unit.city(), 
+        // A city can lose its majority as it grows and finish one in the same step, before its record is brought up
+        //  to date: the Missionary carries what it was made following, as recorded.
+        religion = city === null
+            ? null
+            : (_a = state.majority(city)) !== null && _a !== void 0 ? _a : game.extension(CityMajority_1.cityMajorities).forCity(city);
+        if (religion !== null) {
+            state.unitReligions().carry(unit, religion);
+        }
+    })), 
+    // A city that comes to follow nothing stops building one, and one that comes to follow another religion pays what
+    //  that religion's cost.
+    new MajorityChanged_1.default('religion:city/majority-changed/missionary-build', new Criterion_1.default((city) => !city.destroyed()), new Effect_1.default((city, _, now) => game.cityBuilds
+        .filter((cityBuild) => {
+        var _a;
+        return cityBuild.city() === city &&
+            ((_a = cityBuild.building()) === null || _a === void 0 ? void 0 : _a.item()) === Missionary_1.default;
+    })
+        .forEach((cityBuild) => now === null ? cityBuild.revalidate() : cityBuild.reprice()))), 
+    // One made where nothing was followed has its player's own religion, which it keeps as it changes hands.
+    new Transferred_1.default('religion:unit/transferred/religion', new Criterion_1.default((unit) => unit instanceof Missionary_1.default &&
+        !(unit instanceof GreatProphet_1.default) &&
+        state.unitReligions().of(unit) === null), new Effect_1.default((unit, _, before) => {
+        const religion = state.religionOf(before);
+        if (religion !== null) {
+            state.unitReligions().carry(unit, religion);
+        }
+    })), 
     // The Shrine: any city can build it, as Civilization V's needs only Pottery, and it's the first faith a player has,
     //  as no city gathers any of its own; gathers faith in its city; lost whenever the city is taken, as Civ1's Temple
     //  is, retaken by its founder or not.
@@ -449,7 +480,9 @@ const register = (game) => {
     })), 
     // First Mission: a Missionary in the holy city as the religion is founded.
     new Founded_1.default('religion:religion/founded/first-mission', new Criterion_1.default((religion) => state.holds(religion, Beliefs_3.FirstMissionBelief)), new Effect_1.default((religion) => {
-        Missionary_1.default.build(religion.holyCity(), game.rules);
+        state
+            .unitReligions()
+            .carry(Missionary_1.default.build(religion.holyCity(), game.rules), religion);
     })), 
     // A building bought with faith sells for nothing, so faith can't be turned into gold: buying a Gathering Hall for
     //  faith and selling it for gold each turn, say. Before the sets' own sale values, whose first a treasury takes,
@@ -472,10 +505,11 @@ const register = (game) => {
             .forEach((bought) => game.extension(FaithBought_1.faithBought).forget(bought.improvement()));
         majorities.unregister(...majorities.entries().filter((majority) => majority.city() === city));
     })), 
-    // A Missionary destroyed, its spreads are forgotten.
+    // A Missionary destroyed, its spreads and its religion are forgotten.
     new Destroyed_2.default('religion:unit/destroyed', new Criterion_1.default((unit) => unit instanceof Missionary_1.default), new Effect_1.default((unit) => {
         const spreads = game.extension(MissionarySpreads_1.missionarySpreads);
         spreads.unregister(...spreads.entries().filter((used) => used.unit() === unit));
+        state.unitReligions().forget(unit);
     })), 
     // The add-on's strategies come first, for the actions they handle: they are registered after the set's, which
     //  would otherwise take every city's choice and every unit's turn before them.

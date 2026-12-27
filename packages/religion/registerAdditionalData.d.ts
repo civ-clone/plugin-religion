@@ -3,6 +3,7 @@ import AdditionalData from '@civ-clone/core-data-object/AdditionalData';
 import City from '@civ-clone/core-city/City';
 import Game from '@civ-clone/core-game/Game';
 import Missionary from './Missionary';
+import Unit from '@civ-clone/core-unit/Unit';
 /** A city's religion, as a client shows it: each religion named by its class. */
 export type CityReligion = {
   /** What most of its citizens follow, if any religion. */
@@ -27,6 +28,8 @@ export declare const unitSpreads: (
   unit: Missionary,
   game?: Game
 ) => UnitSpreads | null;
+/** The religion a Missionary or a Great Prophet carries, by its class's name: null for one with none, or another unit. */
+export declare const unitReligion: (unit: Unit, game?: Game) => string | null;
 /**
  * One thing a city can buy with its player's faith now: the item by its class's name, the cost, and the offer's id,
  *  which the client sends back with the city's id to buy it.
@@ -40,7 +43,7 @@ export type CityFaithPurchaseOffer = {
 export declare const cityReligion: (city: City, game?: Game) => CityReligion;
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
  *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
- *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
+ *  as `spreads`, and the religion it carries, as `religion`, which the orders to spread and enhance one say too; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export declare const getAdditionalData: (game?: Game) => AdditionalData[];
 export declare const register: (
   game?: Game,
