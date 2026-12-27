@@ -53,6 +53,12 @@ export declare const INQUISITOR_FAITH_COST = 100;
 /** How many Inquisitors a computer player has with somewhere to go before buying no more: idle ones aren't counted. */
 export declare const INQUISITORS_AT_ONCE = 2;
 /**
+ * How many turns a computer player saves its faith for the Great Prophet that ends a holy city it has taken. By then it
+ *  has come, at 5 faith a turn or more for its first or second, or it can't: one that lives still keeps the next from
+ *  being born, or the way there is blocked.
+ */
+export declare const TURNS_SAVED_FOR_PROPHET = 60;
+/**
  * How many of a city's citizens, in a hundred, must follow other religions for a computer player to use an Inquisitor on
  *  it, where most of it follows no other: they'd spend 100 faith on one or two.
  */

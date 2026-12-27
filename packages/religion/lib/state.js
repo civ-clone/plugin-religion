@@ -100,6 +100,8 @@ class ReligionState {
         this._offers = new WeakMap();
         this._setsOwn = new Map();
         this._purchases = new WeakMap();
+        // The holy cities a computer player has saved for the Prophet to end, and since which turn: not saved with the game.
+        this._savedFor = new WeakMap();
         this._pantheonOffers = new WeakMap();
         this._game = game;
         states.set(game, this);
@@ -377,6 +379,23 @@ class ReligionState {
                 .filter((city, index, all) => city !== null &&
                 city.player() === player &&
                 all.indexOf(city) === index);
+    }
+    /**
+     * Whether `player`, a computer one, spends no faith on Missionaries or Inquisitors, but keeps it for the Great Prophet
+     *  that ends a holy city they've taken: one on the land it's born on, for it to walk to. That city presses its
+     *  religion on itself and on their cities near it each turn, so there'd always be one more to buy, and never the faith
+     *  for the Prophet. For `TURNS_SAVED_FOR_PROPHET` turns from when they first save for each, and no longer.
+     */
+    savingForProphet(player) {
+        const taken = this.extinguishable(player), religion = taken.length === 0 ? null : this.religionOf(player), born = religion === null ? null : this.prophetsCity(player, religion), landOf = (city) => this._game.landMasses.getByTile(city.tile()), land = born === null ? null : landOf(born), turn = this._game.turn.value();
+        return (land !== null &&
+            taken
+                .filter((city) => landOf(city) === land)
+                .some((city) => {
+                const known = this._savedFor.get(city), since = (known === null || known === void 0 ? void 0 : known.player) === player ? known.since : turn;
+                this._savedFor.set(city, { player, since });
+                return turn < since + numbers_1.TURNS_SAVED_FOR_PROPHET;
+            }));
     }
     /**
      * `city` is the holy city of `religion` no more, for good, and those in it who followed `religion` follow `by`: all its

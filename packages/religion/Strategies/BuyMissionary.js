@@ -19,6 +19,8 @@ const targets_1 = require("../lib/targets");
  * A computer player buys a Missionary with faith, as they'd build one: while they have fewer than they keep, counting
  *  those being built, in a city with a city on its land for it to go to. Buying is a standing offer, which a computer
  *  player isn't asked about, so this looks for it before each turn, in the religion's own state, as founding does.
+ *
+ * None while they save for the Great Prophet that ends a holy city they've taken (`ReligionState#savingForProphet`).
  */
 class BuyMissionary extends Strategy_1.default {
     constructor(ruleRegistry, cities, landMasses, state) {
@@ -44,7 +46,8 @@ _BuyMissionary_instances = new WeakSet(), _BuyMissionary_purchase = function _Bu
     var _a;
     const religion = this._state.founded().byFounder(player);
     if (religion === null ||
-        this._state.missionariesOf(player, religion) >= BuildMissionary_1.MISSIONARIES_AT_ONCE) {
+        this._state.missionariesOf(player, religion) >= BuildMissionary_1.MISSIONARIES_AT_ONCE ||
+        this._state.savingForProphet(player)) {
         return null;
     }
     return ((_a = this._state.purchases(player).find((purchase) => purchase.item() === Missionary_1.default &&
