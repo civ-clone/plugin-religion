@@ -29,6 +29,7 @@ __exportStar(require("./MissionarySpreads"), exports);
 __exportStar(require("./numbers"), exports);
 __exportStar(require("./prophetNames"), exports);
 __exportStar(require("./ProphetsBorn"), exports);
+__exportStar(require("./UnitReligion"), exports);
 __exportStar(require("./registerRules"), exports);
 var registerAdditionalData_1 = require("./registerAdditionalData");
 Object.defineProperty(exports, "cityReligion", { enumerable: true, get: function () { return registerAdditionalData_1.cityReligion; } });

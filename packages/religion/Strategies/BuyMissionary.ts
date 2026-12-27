@@ -68,19 +68,20 @@ export class BuyMissionary extends Strategy {
     }
 
     return (
-      this._state
-        .purchases(player)
-        .find(
-          (purchase): boolean =>
-            purchase.item() === Missionary &&
-            missionaryTargets(
-              purchase.city().tile(),
-              religion,
-              this._cities,
-              this._landMasses,
-              this._state
-            ).length > 0
-        ) ?? null
+      this._state.purchases(player).find(
+        (purchase): boolean =>
+          purchase.item() === Missionary &&
+          // One carries what its city follows: another's religion they leave to its founder.
+          this._state.majority(purchase.city()) === religion &&
+          missionaryTargets(
+            purchase.city().tile(),
+            religion,
+            this._cities,
+            this._landMasses,
+            this._state,
+            player
+          ).length > 0
+      ) ?? null
     );
   }
 

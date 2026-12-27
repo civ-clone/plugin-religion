@@ -478,10 +478,11 @@ describe('the beliefs that change what a city makes', (): void => {
     );
   });
 
-  it('should make the founder’s Shrines and Missionaries cost fewer shields', async (): Promise<void> => {
-    const { city, game, holds } = await setUp(),
-      cost = (Item: unknown): number =>
-        new BuildItem(Item as never, city, game.rules).cost().value();
+  it('should make the founder’s Shrines cost fewer shields, and the religion’s Missionaries in any city following it', async (): Promise<void> => {
+    const { addCity, city, follows, game, holds, other, world } = await setUp(),
+      theirs = addCity(world.get(4, 4), other),
+      cost = (Item: unknown, of: City = city): number =>
+        new BuildItem(Item as never, of, game.rules).cost().value();
 
     expect(cost(Shrine)).to.equal(SHRINE_COST);
     expect(cost(Missionary)).to.equal(MISSIONARY_COST);
@@ -490,7 +491,17 @@ describe('the beliefs that change what a city makes', (): void => {
     holds(HumbleOrdersBelief);
 
     expect(cost(Shrine)).to.equal(Math.round(SHRINE_COST * 0.7));
+    // Its own city following nothing, a Missionary made there wouldn't be the religion's.
+    expect(cost(Missionary)).to.equal(MISSIONARY_COST);
+
+    follows(city, 2);
+    follows(theirs, 2);
+
     expect(cost(Missionary)).to.equal(Math.round(MISSIONARY_COST * 0.7));
+    expect(cost(Missionary, theirs)).to.equal(
+      Math.round(MISSIONARY_COST * 0.7)
+    );
+    expect(cost(Shrine, theirs)).to.equal(SHRINE_COST);
   });
 
   it('should offer a belief needing a terrain feature only where the game has one', async (): Promise<void> => {
@@ -866,8 +877,13 @@ describe('the beliefs that change what a city makes', (): void => {
       );
     };
 
-    const items = (state: ReligionState, city: City) =>
-      state.purchasesIn(city).map((purchase) => purchase.item());
+    // But the Missionary any city following a religion may buy.
+    const buildings = (state: ReligionState, city: City) =>
+        state
+          .purchasesIn(city)
+          .filter((purchase) => purchase.item() !== Missionary),
+      items = (state: ReligionState, city: City) =>
+        buildings(state, city).map((purchase) => purchase.item());
 
     it('should let any city following a religion holding it buy its Temple, then its Cathedral, with faith', async (): Promise<void> => {
       const { addCity, city, follows, game, holds, other, state, world } =
@@ -878,17 +894,17 @@ describe('the beliefs that change what a city makes', (): void => {
       state.store(other).add(1000);
       follows(theirs, 2);
 
-      // Not without Open Doors, and no Missionary for a player who founded nothing.
+      // Not without Open Doors.
       expect(items(state, theirs)).to.eql([]);
 
       holds(OpenDoorsBelief);
 
-      const [temple] = state.purchasesIn(theirs);
+      const [temple] = buildings(state, theirs);
 
       expect(temple?.item()).to.equal(SetTemple);
       expect(temple?.cost()).to.equal(OPEN_DOORS_TEMPLE_FAITH);
       // The same offer while it stands.
-      expect(state.purchasesIn(theirs)[0]).to.equal(temple);
+      expect(buildings(state, theirs)[0]).to.equal(temple);
       // Nor for the founder's city that follows nothing.
       expect(items(state, city)).to.eql([]);
 
@@ -904,7 +920,7 @@ describe('the beliefs that change what a city makes', (): void => {
       // Bought once.
       expect(state.buy(other, temple!)).to.equal(null);
 
-      const [cathedral] = state.purchasesIn(theirs);
+      const [cathedral] = buildings(state, theirs);
 
       expect(cathedral?.item()).to.equal(SetCathedral);
       expect(cathedral?.cost()).to.equal(OPEN_DOORS_CATHEDRAL_FAITH);
@@ -946,14 +962,16 @@ describe('the beliefs that change what a city makes', (): void => {
     });
 
     it('should offer the founder their Missionary and their Temple, and nothing the set won’t let the city build', async (): Promise<void> => {
-      const { city, follows, game, holds, player, state } = await setUp();
+      const { city, follows, game, holds, player, state } = await setUp(),
+        all = (): unknown[] =>
+          state.purchasesIn(city).map((purchase) => purchase.item());
 
       withBuildings(game);
       state.store(player).add(1000);
       follows(city, 2);
       holds(OpenDoorsBelief);
 
-      expect(items(state, city)).to.eql([Missionary, SetTemple]);
+      expect(all()).to.eql([Missionary, SetTemple]);
 
       game.rules.register(
         new Build(
@@ -964,7 +982,7 @@ describe('the beliefs that change what a city makes', (): void => {
         )
       );
 
-      expect(items(state, city)).to.eql([Missionary]);
+      expect(all()).to.eql([Missionary]);
     });
 
     it('should stop a city building what it buys, keeping what it had made, and keep the other offer’s id', async (): Promise<void> => {
@@ -1043,13 +1061,16 @@ describe('the beliefs that change what a city makes', (): void => {
       state.store(other).add(1000);
       follows(theirs, 2);
 
+      // But a Missionary, as in any city following a religion.
       expect(
         state.purchasesIn(theirs).map((purchase) => purchase.item())
-      ).to.eql([]);
+      ).to.eql([Missionary]);
 
       holds(GatheringHallsBelief);
 
-      const [hall] = state.purchasesIn(theirs),
+      const hall = state
+          .purchasesIn(theirs)
+          .find((purchase) => purchase.item() === GatheringHall),
         faith = cityYield(Faith, theirs);
 
       // Offered to them, though they founded nothing.
@@ -1073,7 +1094,9 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(cityYield(Faith, theirs) - faith).to.equal(GATHERING_HALL_FAITH);
       expect(reduceYield(theirs.yields(), GatheringHallContent)).to.equal(-1);
       // One a city.
-      expect(state.purchasesIn(theirs)).to.eql([]);
+      expect(
+        state.purchasesIn(theirs).map((purchase) => purchase.item())
+      ).to.eql([Missionary]);
     });
 
     // A game where `other` can buy a Gathering Hall, with a set's sale registered before the add-on's own sale rule,
@@ -1135,7 +1158,9 @@ describe('the beliefs that change what a city makes', (): void => {
         ...setUpGame,
         bought: state.buy(
           other,
-          state.purchasesIn(theirs)[0]!
+          state
+            .purchasesIn(theirs)
+            .find((purchase) => purchase.item() === GatheringHall)!
         ) as CityImprovement,
         sale,
         sales,

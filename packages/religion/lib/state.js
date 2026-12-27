@@ -77,6 +77,7 @@ const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rule
 const CityMajority_1 = require("@civ-clone/core-religion/CityMajority");
 const FoundingAsked_1 = require("../FoundingAsked");
 const FaithBought_1 = require("../FaithBought");
+const UnitReligion_1 = require("../UnitReligion");
 const followers_1 = require("@civ-clone/core-religion/followers");
 const ReligionRegistry_1 = require("@civ-clone/core-religion/ReligionRegistry");
 /** What the add-on reads of a game's religion, faith and cities: one per game. */
@@ -126,7 +127,11 @@ class ReligionState {
     }
     /** The religion `city` follows, if any. */
     majority(city) {
-        return (0, followers_1.majority)(this.pressures().forCity(city), this.size(city), numbers_1.PRESSURE_PER_CITIZEN);
+        const pressures = this.pressures().forCity(city);
+        // Nothing pressed on it, it follows nothing, whatever its size: one just founded may have none yet.
+        return pressures.length === 0
+            ? null
+            : (0, followers_1.majority)(pressures, this.size(city), numbers_1.PRESSURE_PER_CITIZEN);
     }
     /** How many of `city`'s citizens follow `religion`. */
     followersOf(city, religion) {
@@ -163,7 +168,7 @@ class ReligionState {
                 (this.holdsFor(unit.player(), Beliefs_1.ProphetsChorusBelief)
                     ? numbers_1.PROPHETS_CHORUS_SPREADS
                     : 0)
-            : this.missionarySpreads(unit.player())) +
+            : this.missionarySpreads(unit.player(), this.religionOfUnit(unit))) +
             // And as many more as the rules add, as the Great Mosque of Djenné does for its city's.
             this._game.rules
                 .process(ExtraSpreads_1.default, unit)
@@ -176,7 +181,7 @@ class ReligionState {
             (prophet && this.holdsFor(unit.player(), Beliefs_1.ChosenVoiceBelief)
                 ? 1 + numbers_1.CHOSEN_VOICE_PERCENT / 100
                 : 1) *
-            (!prophet && this.holdsFor(unit.player(), Beliefs_1.BurningZealBelief)
+            (!prophet && this.holds(this.religionOfUnit(unit), Beliefs_1.BurningZealBelief)
                 ? 1 + numbers_1.BURNING_ZEAL_PERCENT / 100
                 : 1));
     }
@@ -218,6 +223,27 @@ class ReligionState {
     religionOf(player) {
         return this.founded().byFounder(player);
     }
+    unitReligions() {
+        return this._game.extension(UnitReligion_1.unitReligions);
+    }
+    /**
+     * The religion `unit` carries, which it spreads, if any: a Great Prophet its player's own; a Missionary what its city
+     *  followed when it was made, or, where that isn't known (one made where nothing was followed, or from a save from
+     *  before it was kept), its player's own.
+     */
+    religionOfUnit(unit) {
+        var _a;
+        return ((_a = (unit instanceof GreatProphet_1.default ? null : this.unitReligions().of(unit))) !== null && _a !== void 0 ? _a : this.religionOf(unit.player()));
+    }
+    /**
+     * Whether a computer player would have `religion` spread to `city`: one not following it, and, for a religion that
+     *  isn't their own, not following their own either.
+     */
+    worthSpreading(player, religion, city) {
+        const follows = this.majority(city);
+        return (follows !== religion &&
+            (follows === null || follows !== this.religionOf(player)));
+    }
     /** Whether the religion `player` founded holds `belief`. */
     holdsFor(player, belief) {
         return this.holds(this.religionOf(player), belief);
@@ -234,10 +260,10 @@ class ReligionState {
             .process(FaithPrice_1.default, listed, player, item)
             .reduce((price, ratio) => price * ratio, listed));
     }
-    /** What a Missionary costs `player` bought with faith. */
-    missionaryFaithCost(player) {
+    /** What a Missionary of `religion`, their own unless given, costs `player` bought with faith. */
+    missionaryFaithCost(player, religion = this.religionOf(player)) {
         return this.price(player, Missionary_1.default, Math.round(numbers_1.MISSIONARY_FAITH_COST *
-            (this.holdsFor(player, Beliefs_1.HumbleOrdersBelief)
+            (this.holds(religion, Beliefs_1.HumbleOrdersBelief)
                 ? 1 - numbers_1.HUMBLE_ORDERS_PERCENT / 100
                 : 1)));
     }
@@ -267,13 +293,13 @@ class ReligionState {
                 ? 1 - numbers_1.CHOSEN_VOICE_DISCOUNT_PERCENT / 100
                 : 1)));
     }
-    /** How many times each of `player`'s Missionaries can spread their religion. */
-    missionarySpreads(player) {
+    /** How many times each of `player`'s Missionaries of `religion`, their own unless given, can spread it. */
+    missionarySpreads(player, religion = this.religionOf(player)) {
         return (numbers_1.MISSIONARY_SPREADS +
             (this.belief(player) === Beliefs_2.WanderingTeachersBelief
                 ? numbers_1.WANDERING_TEACHERS_SPREADS
                 : 0) +
-            (this.holdsFor(player, Beliefs_1.RetoldTalesBelief) ? numbers_1.RETOLD_TALES_SPREADS : 0));
+            (this.holds(religion, Beliefs_1.RetoldTalesBelief) ? numbers_1.RETOLD_TALES_SPREADS : 0));
     }
     /** What founding the next pantheon costs `player`. */
     pantheonCost(player) {
@@ -420,23 +446,28 @@ class ReligionState {
         return this.heldBeliefs().holds(religion, belief);
     }
     /**
-     * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
-     *  its player founded; in any city following a religion holding Open Doors, the set's Temple, then its Cathedral,
+     * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following a
+     *  religion, whoever founded it; in one following a religion holding Open Doors, the set's Temple, then its Cathedral,
      *  where the set lets the city build it and it has none; and with Gathering Halls, a Gathering Hall, where it has
      *  none. Each only while the player has the faith.
      */
     offersIn(city) {
+        var _a;
         if (city.destroyed()) {
             return [];
         }
-        const player = city.player(), faith = this.store(player).value(), missionaryCost = this.missionaryFaithCost(player), templeCost = this.price(player, Temple_1.default, numbers_2.OPEN_DOORS_TEMPLE_FAITH), cathedralCost = this.price(player, Cathedral_1.default, numbers_2.OPEN_DOORS_CATHEDRAL_FAITH), hallCost = this.price(player, GatheringHall_1.default, numbers_2.GATHERING_HALL_COST);
+        const player = city.player(), faith = this.store(player).value(), 
+        // As cheap as it is for any religion, until what the city follows is known.
+        missionaryLeast = this.missionaryFaithCost(player, (_a = this.founded()
+            .entries()
+            .find((founded) => this.holds(founded, Beliefs_1.HumbleOrdersBelief))) !== null && _a !== void 0 ? _a : null), templeCost = this.price(player, Temple_1.default, numbers_2.OPEN_DOORS_TEMPLE_FAITH), cathedralCost = this.price(player, Cathedral_1.default, numbers_2.OPEN_DOORS_CATHEDRAL_FAITH), hallCost = this.price(player, GatheringHall_1.default, numbers_2.GATHERING_HALL_COST);
         // The cheap check first: with too little faith for anything, nothing is worked out.
-        if (faith < Math.min(missionaryCost, templeCost, cathedralCost, hallCost)) {
+        if (faith < Math.min(missionaryLeast, templeCost, cathedralCost, hallCost)) {
             return [];
         }
         const follows = this.majority(city), offers = [];
-        if (follows !== null && this.founded().byFounder(player) === follows) {
-            offers.push([Missionary_1.default, missionaryCost]);
+        if (follows !== null) {
+            offers.push([Missionary_1.default, this.missionaryFaithCost(player, follows)]);
         }
         if (faith >= Math.min(templeCost, cathedralCost) &&
             this.holds(follows, Beliefs_3.OpenDoorsBelief)) {
@@ -483,16 +514,20 @@ class ReligionState {
             .every((rule) => rule.process(city, Item).validate());
     }
     /**
-     * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item and
-     *  cost stay the same, so a client can name it by its id.
+     * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item, its
+     *  cost and whose the city is stay the same, and, for a Missionary, the religion it would carry, so a client can name
+     *  it by its id, and buys what it was shown.
      */
     purchasesIn(city) {
         var _a;
-        const offers = this.offersIn(city), known = (_a = this._purchases.get(city)) !== null && _a !== void 0 ? _a : new Map(), kept = new Map(), purchases = offers.map(([Item, cost]) => {
-            const existing = known.get(Item), purchase = existing !== undefined && existing.cost() === cost
-                ? existing
+        const offers = this.offersIn(city), player = city.player(), known = (_a = this._purchases.get(city)) !== null && _a !== void 0 ? _a : new Map(), kept = new Map(), purchases = offers.map(([Item, cost]) => {
+            const carries = Item === Missionary_1.default ? this.majority(city) : null, existing = known.get(Item), purchase = existing !== undefined &&
+                existing.purchase.cost() === cost &&
+                existing.player === player &&
+                existing.carries === carries
+                ? existing.purchase
                 : new FaithPurchase_1.default(city, Item, cost);
-            kept.set(Item, purchase);
+            kept.set(Item, { carries, player, purchase });
             return purchase;
         });
         if (kept.size === 0) {

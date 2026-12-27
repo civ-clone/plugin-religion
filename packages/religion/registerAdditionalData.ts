@@ -18,6 +18,9 @@ import { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { pantheons } from '@civ-clone/core-religion/Pantheon';
 import religionReport, { ReligionReport } from './lib/report';
 import { stateOf } from './lib/state';
+import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
+import EnhanceReligion from '@civ-clone/core-religion/EnhanceReligion';
+import Unit from '@civ-clone/core-unit/Unit';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 /** A city's religion, as a client shows it: each religion named by its class. */
@@ -55,6 +58,19 @@ export const unitSpreads = (
         ?.used() ?? 0;
 
   return { left: Math.max(of - used, 0), of };
+};
+
+/** The religion a Missionary or a Great Prophet carries, by its class's name: null for one with none, or another unit. */
+export const unitReligion = (
+  unit: Unit,
+  game: Game = defaultGame
+): string | null => {
+  const religion =
+    unit instanceof Missionary
+      ? stateOf(game)?.religionOfUnit(unit) ?? null
+      : null;
+
+  return religion === null ? null : typeNameOf(religion.religion());
 };
 
 /**
@@ -97,7 +113,7 @@ export const cityReligion = (
 
 /** Each city's religion, as `religion`: as the engine's own packages give a city's citizens; what it can buy with
  *  faith, as `faithPurchases`, each with its offer's id; how many times each Missionary and Great Prophet can still spread its religion,
- *  as `spreads`; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
+ *  as `spreads`, and the religion it carries, as `religion`, which the orders to spread and enhance one say too; each player's pantheon, as `pantheon`, the belief it holds by its class's name, or null; and what their Religion report shows, as `religionReport`. */
 export const getAdditionalData = (
   game: Game = defaultGame
 ): AdditionalData[] => [
@@ -122,6 +138,20 @@ export const getAdditionalData = (
     Missionary,
     'spreads',
     (unit: Missionary): UnitSpreads | null => unitSpreads(unit, game)
+  ),
+  // The religion it carries, which another player who sees it is sent too, by the renderer's half.
+  new AdditionalData(Missionary, 'religion', (unit: Missionary) =>
+    unitReligion(unit, game)
+  ),
+  // Which religion an order is for, by its class's name alone, so its button can say.
+  ...[SpreadReligion, EnhanceReligion].map(
+    (Order) =>
+      new AdditionalData(
+        Order as never,
+        'religion',
+        (order: SpreadReligion | EnhanceReligion): string =>
+          typeNameOf(order.religion().religion())
+      )
   ),
   new AdditionalData(Player, 'pantheon', (player: Player): string | null => {
     const belief = game.extension(pantheons).beliefOf(player);

@@ -205,6 +205,21 @@ const checks = [
   ['the add-on is offered', plain.offered.includes('religion'), true],
   ['the page part’s belief links can be drawn', pageParts.error ?? null, null],
   [
+    'a Missionary’s religion is on the map, in its details and on its orders’ buttons, and nothing is for a unit with none',
+    pageParts.unit,
+    {
+      text: 'Taoism',
+      drawn: 3,
+      initial: 'T',
+      row: { label: 'Religion', value: 'Taoism' },
+      none: [
+        [null, null],
+        [null, null],
+      ],
+      labels: ['Spread Taoism', 'Enhance Taoism'],
+    },
+  ],
+  [
     'the founding window sends the religion and beliefs checked, by its button and by Enter on a choice, and says so where only one religion is left',
     pageParts.windows && {
       byButton: pageParts.windows.byButton,

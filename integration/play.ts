@@ -1499,7 +1499,8 @@ const page = async (): Promise<void> => {
                   religion,
                   defaultGame.cities,
                   defaultGame.landMasses,
-                  state
+                  state,
+                  prophet.player()
                 ).length,
         };
       }),

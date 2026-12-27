@@ -5,6 +5,8 @@
 // Must stay first: modules read `document` as they load.
 import 'web-renderer/tests/ui/lib/dom';
 import 'web-renderer/tests/ui/lib/interfaces';
+// The art the page draws with, registered though none of it is loaded here.
+import 'web-renderer/tests/ui/lib/artPacks';
 
 import i18next from 'i18next';
 import i18nOptions from 'web-renderer/packages/game/app/i18nOptions';
@@ -206,8 +208,47 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
     lastWindow = openWindow(['Shinto']),
     lastText = lastWindow.querySelector('.religion-window p')?.textContent;
 
+  // A Missionary's religion on the map, in its details and on its orders' buttons, as the worker sends it by name.
+  const { unitReligionMark, unitReligionRow } = await import(
+      '@civ-clone/ui-religion/unitReligion'
+    ),
+    { actionLabel } = await import('@civ-clone/ui-client/lib/unitActions'),
+    drawn: unknown[] = [],
+    canvas = new Proxy({} as any, {
+      get: (_, name) =>
+        ['fillText'].includes(String(name))
+          ? (text: string) => drawn.push(text)
+          : () => undefined,
+      set: (_, name, value) => {
+        if (name === 'fillStyle') {
+          drawn.push(value);
+        }
+
+        return true;
+      },
+    }),
+    carrier = { _: 'Missionary', religion: 'Taoism' } as any,
+    mark = unitReligionMark.mark(carrier);
+
+  mark?.draw(canvas, { x: 0, y: 0, size: 12 });
+
   process.stdout.write(
     `\n${JSON.stringify({
+      unit: {
+        text: mark?.text,
+        drawn: drawn.length,
+        initial: drawn[drawn.length - 1],
+        row: unitReligionRow.row(carrier),
+        none: [{ _: 'Missionary', religion: null }, { _: 'Settlers' }].map(
+          (unit: any) => [
+            unitReligionMark.mark(unit),
+            unitReligionRow.row(unit),
+          ]
+        ),
+        labels: ['SpreadReligion', 'EnhanceReligion'].map((_) =>
+          actionLabel({ _, religion: 'Taoism' } as any)
+        ),
+      },
       windows: {
         byButton,
         byEnter,

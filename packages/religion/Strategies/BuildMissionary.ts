@@ -15,7 +15,7 @@ import { missionaryTargets } from '../lib/targets';
 export const MISSIONARIES_AT_ONCE = 2;
 
 /**
- * A computer player who has founded a religion keeps two Missionaries: a city with a unit in it builds one when the
+ * A computer player who has founded a religion keeps two Missionaries: a city following it, with a unit in it, builds one when the
  *  player has fewer, counting those being built, and there's a city on its land for it to go to. The cheap checks come
  *  first, and what the city can build, which asks the rules, last.
  */
@@ -54,6 +54,8 @@ export class BuildMissionary extends Strategy {
 
     return (
       religion !== null &&
+      // One carries what its city follows: another's religion they leave to its founder.
+      this._state.majority(cityBuild.city()) === religion &&
       this._units.getByTile(cityBuild.city().tile()).length > 0 &&
       this._units.getByPlayer(player).filter(
         // A Great Prophet comes besides them.
@@ -74,7 +76,8 @@ export class BuildMissionary extends Strategy {
         religion,
         this._cities,
         this._landMasses,
-        this._state
+        this._state,
+        player
       ).length > 0 &&
       cityBuild.available().some((item) => item.item() === Missionary)
     );

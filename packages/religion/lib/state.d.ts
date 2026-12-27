@@ -23,6 +23,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import { FoundingKind } from '../FoundingAsked';
+import { UnitReligionRegistry } from '../UnitReligion';
 /** The religion state of `game`, once its rules are registered. */
 export declare const stateOf: (game: Game) => ReligionState | null;
 export type { FoundingKind } from '../FoundingAsked';
@@ -106,14 +107,33 @@ export declare class ReligionState {
   ): number;
   /** The religion `player` founded, if any. */
   religionOf(player: Player): FoundedReligion | null;
+  unitReligions(): UnitReligionRegistry;
+  /**
+   * The religion `unit` carries, which it spreads, if any: a Great Prophet its player's own; a Missionary what its city
+   *  followed when it was made, or, where that isn't known (one made where nothing was followed, or from a save from
+   *  before it was kept), its player's own.
+   */
+  religionOfUnit(unit: Unit): FoundedReligion | null;
+  /**
+   * Whether a computer player would have `religion` spread to `city`: one not following it, and, for a religion that
+   *  isn't their own, not following their own either.
+   */
+  worthSpreading(
+    player: Player,
+    religion: FoundedReligion,
+    city: City
+  ): boolean;
   /** Whether the religion `player` founded holds `belief`. */
   holdsFor(player: Player, belief: BeliefType): boolean;
   /** How near, in squares, cities following `religion` press it on other cities. */
   neighbourDistance(religion: FoundedReligion): number;
   /** What `player` pays in faith for `item`, whose listed price is `listed`: as the rules have it (`FaithPrice`). */
   price(player: Player, item: Function, listed: number): number;
-  /** What a Missionary costs `player` bought with faith. */
-  missionaryFaithCost(player: Player): number;
+  /** What a Missionary of `religion`, their own unless given, costs `player` bought with faith. */
+  missionaryFaithCost(
+    player: Player,
+    religion?: FoundedReligion | null
+  ): number;
   prophetsBorn(): ProphetsBornRegistry;
   /**
    * A Great Prophet born in `city`, of its player's faith or given to them, counted, and given the next name no other in
@@ -125,8 +145,8 @@ export declare class ReligionState {
    *  it (`GreatProphetPrice`), less a share with Chosen Voice, as they pay it (`price`).
    */
   greatProphetFaith(player: Player): number;
-  /** How many times each of `player`'s Missionaries can spread their religion. */
-  missionarySpreads(player: Player): number;
+  /** How many times each of `player`'s Missionaries of `religion`, their own unless given, can spread it. */
+  missionarySpreads(player: Player, religion?: FoundedReligion | null): number;
   /** What founding the next pantheon costs `player`. */
   pantheonCost(player: Player): number;
   /**
@@ -178,8 +198,8 @@ export declare class ReligionState {
   /** Whether `religion` holds `belief`. */
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /**
-   * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following the religion
-   *  its player founded; in any city following a religion holding Open Doors, the set's Temple, then its Cathedral,
+   * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following a
+   *  religion, whoever founded it; in one following a religion holding Open Doors, the set's Temple, then its Cathedral,
    *  where the set lets the city build it and it has none; and with Gathering Halls, a Gathering Hall, where it has
    *  none. Each only while the player has the faith.
    */
@@ -192,8 +212,9 @@ export declare class ReligionState {
   /** Whether the set's rules let `city` build `Item` now, without asking about every other item. */
   private canBuild;
   /**
-   * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item and
-   *  cost stay the same, so a client can name it by its id.
+   * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item, its
+   *  cost and whose the city is stay the same, and, for a Missionary, the religion it would carry, so a client can name
+   *  it by its id, and buys what it was shown.
    */
   purchasesIn(city: City): FaithPurchase[];
   /** The Missionary `city` is offered to buy with its player's faith, if any (`purchasesIn`). */

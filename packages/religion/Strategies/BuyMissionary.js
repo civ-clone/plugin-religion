@@ -58,10 +58,10 @@ _BuyMissionary_instances = new WeakSet(), _BuyMissionary_purchase = function _Bu
             BuildMissionary_1.MISSIONARIES_AT_ONCE) {
         return null;
     }
-    return ((_a = this._state
-        .purchases(player)
-        .find((purchase) => purchase.item() === Missionary_1.default &&
-        (0, targets_1.missionaryTargets)(purchase.city().tile(), religion, this._cities, this._landMasses, this._state).length > 0)) !== null && _a !== void 0 ? _a : null);
+    return ((_a = this._state.purchases(player).find((purchase) => purchase.item() === Missionary_1.default &&
+        // One carries what its city follows: another's religion they leave to its founder.
+        this._state.majority(purchase.city()) === religion &&
+        (0, targets_1.missionaryTargets)(purchase.city().tile(), religion, this._cities, this._landMasses, this._state, player).length > 0)) !== null && _a !== void 0 ? _a : null);
 };
 exports.default = BuyMissionary;
 //# sourceMappingURL=BuyMissionary.js.map

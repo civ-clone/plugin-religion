@@ -131,7 +131,8 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
         : target instanceof Condition
         ? false
         : discovered(city, target),
-    // Units made in `city`, as if built there: they spread their player's religion, once they have founded one.
+    // Units made in `city`, as if built there: each carries the religion the city follows, or else, once
+    //  they have founded one, its player's own (`religionOfUnit`).
     give = (city: City, UnitType: typeof Missionary, count: number): void => {
       for (let made = 0; made < count; made++) {
         UnitType.build(city, game.rules);
