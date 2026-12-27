@@ -1,7 +1,6 @@
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import { INQUISITORS_AT_ONCE } from '../numbers';
-import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import Inquisitor from '../Inquisitor';
 import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
 import Player from '@civ-clone/core-player/Player';
@@ -17,9 +16,7 @@ import Tile from '@civ-clone/core-world/Tile';
  *  Missionary or Great Prophet has spread it in any of their cities, up to INQUISITORS_AT_ONCE. In a city on the same
  *  land as the one it's for, unless one they have there already goes to it.
  *
- * None while they hold another religion's holy city that a Great Prophet of theirs could walk to and end: it presses its
- *  religion on their cities near it five times as hard, each soon worth an Inquisitor again, and they would never have
- *  the faith for the Prophet.
+ * None while they save for the Great Prophet that ends a holy city they've taken (`ReligionState#savingForProphet`).
  */
 export class BuyInquisitor extends Strategy {
   private _landMasses: LandMassRegistry;
@@ -36,19 +33,6 @@ export class BuyInquisitor extends Strategy {
     this._state = state;
   }
 
-  // Whether `player` saves for the Great Prophet that ends a holy city they've taken: one on the land it's born on.
-  #saving(player: Player, religion: FoundedReligion): boolean {
-    const born = this._state.prophetsCity(player, religion),
-      land = born === null ? null : this._landMasses.getByTile(born.tile());
-
-    return (
-      land !== null &&
-      this._state
-        .extinguishable(player)
-        .some((city) => this._landMasses.getByTile(city.tile()) === land)
-    );
-  }
-
   #purchase(player: Player): FaithPurchase | null {
     const religion = this._state.religionOf(player);
 
@@ -57,7 +41,7 @@ export class BuyInquisitor extends Strategy {
       !this._state.enhancements().isEnhanced(religion) ||
       this._state.store(player).value() <
         this._state.inquisitorFaithCost(player, religion) ||
-      this.#saving(player, religion)
+      this._state.savingForProphet(player)
     ) {
       return null;
     }

@@ -7,7 +7,7 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
-var _BuyInquisitor_instances, _BuyInquisitor_saving, _BuyInquisitor_purchase;
+var _BuyInquisitor_instances, _BuyInquisitor_purchase;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BuyInquisitor = void 0;
 const BeforeTurn_1 = __importDefault(require("@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn"));
@@ -20,9 +20,7 @@ const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"))
  *  Missionary or Great Prophet has spread it in any of their cities, up to INQUISITORS_AT_ONCE. In a city on the same
  *  land as the one it's for, unless one they have there already goes to it.
  *
- * None while they hold another religion's holy city that a Great Prophet of theirs could walk to and end: it presses its
- *  religion on their cities near it five times as hard, each soon worth an Inquisitor again, and they would never have
- *  the faith for the Prophet.
+ * None while they save for the Great Prophet that ends a holy city they've taken (`ReligionState#savingForProphet`).
  */
 class BuyInquisitor extends Strategy_1.default {
     constructor(ruleRegistry, landMasses, state) {
@@ -43,19 +41,13 @@ class BuyInquisitor extends Strategy_1.default {
     }
 }
 exports.BuyInquisitor = BuyInquisitor;
-_BuyInquisitor_instances = new WeakSet(), _BuyInquisitor_saving = function _BuyInquisitor_saving(player, religion) {
-    const born = this._state.prophetsCity(player, religion), land = born === null ? null : this._landMasses.getByTile(born.tile());
-    return (land !== null &&
-        this._state
-            .extinguishable(player)
-            .some((city) => this._landMasses.getByTile(city.tile()) === land));
-}, _BuyInquisitor_purchase = function _BuyInquisitor_purchase(player) {
+_BuyInquisitor_instances = new WeakSet(), _BuyInquisitor_purchase = function _BuyInquisitor_purchase(player) {
     const religion = this._state.religionOf(player);
     if (religion === null ||
         !this._state.enhancements().isEnhanced(religion) ||
         this._state.store(player).value() <
             this._state.inquisitorFaithCost(player, religion) ||
-        __classPrivateFieldGet(this, _BuyInquisitor_instances, "m", _BuyInquisitor_saving).call(this, player, religion)) {
+        this._state.savingForProphet(player)) {
         return null;
     }
     const cities = this._state.cities(player), holyCity = this._state.holyCityOf(religion), landOf = (tile) => this._landMasses.getByTile(tile), 

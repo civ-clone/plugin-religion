@@ -25,6 +25,7 @@ import {
   NEXT_PANTHEON_COST,
   PANTHEON_BELIEFS_EXCLUSIVE,
   PRESSURE_PER_CITIZEN,
+  PROPHETS_SAVED_FOR,
   WANDERING_TEACHERS_SPREADS,
   greatProphetPrice,
   maxReligions,
@@ -571,6 +572,26 @@ export class ReligionState {
               city.player() === player &&
               all.indexOf(city) === index
           );
+  }
+
+  /**
+   * Whether `player`, a computer one, spends no faith on Missionaries or Inquisitors, but keeps it for the Great Prophet
+   *  that ends a holy city they've taken: one on the land it's born on, for it to walk to. That city presses its
+   *  religion on itself and on their cities near it each turn, so there'd always be one more to buy, and never the faith
+   *  for the Prophet. Only for their first few (`PROPHETS_SAVED_FOR`), so they don't save for ever for one that can't get
+   *  there, or that costs thousands.
+   */
+  savingForProphet(player: Player): boolean {
+    const religion = this.religionOf(player),
+      born = religion === null ? null : this.prophetsCity(player, religion),
+      landOf = (city: City) => this._game.landMasses.getByTile(city.tile()),
+      land = born === null ? null : landOf(born);
+
+    return (
+      land !== null &&
+      this.prophetsBorn().ofFaith(player) < PROPHETS_SAVED_FOR &&
+      this.extinguishable(player).some((city) => landOf(city) === land)
+    );
   }
 
   /**

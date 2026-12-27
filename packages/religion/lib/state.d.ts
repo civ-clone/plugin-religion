@@ -163,6 +163,14 @@ export declare class ReligionState {
   /** `player`'s cities that are the holy city of a religion they didn't found, where they founded one themselves. */
   extinguishable(player: Player): City[];
   /**
+   * Whether `player`, a computer one, spends no faith on Missionaries or Inquisitors, but keeps it for the Great Prophet
+   *  that ends a holy city they've taken: one on the land it's born on, for it to walk to. That city presses its
+   *  religion on itself and on their cities near it each turn, so there'd always be one more to buy, and never the faith
+   *  for the Prophet. Only for their first few (`PROPHETS_SAVED_FOR`), so they don't save for ever for one that can't get
+   *  there, or that costs thousands.
+   */
+  savingForProphet(player: Player): boolean;
+  /**
    * `city` is the holy city of `religion` no more, for good, and those in it who followed `religion` follow `by`: all its
    *  hold there passes to `by`, and lasts, as what a Great Prophet spreads does. Elsewhere `religion` carries on.
    */

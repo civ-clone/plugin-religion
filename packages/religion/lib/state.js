@@ -379,6 +379,19 @@ class ReligionState {
                 all.indexOf(city) === index);
     }
     /**
+     * Whether `player`, a computer one, spends no faith on Missionaries or Inquisitors, but keeps it for the Great Prophet
+     *  that ends a holy city they've taken: one on the land it's born on, for it to walk to. That city presses its
+     *  religion on itself and on their cities near it each turn, so there'd always be one more to buy, and never the faith
+     *  for the Prophet. Only for their first few (`PROPHETS_SAVED_FOR`), so they don't save for ever for one that can't get
+     *  there, or that costs thousands.
+     */
+    savingForProphet(player) {
+        const religion = this.religionOf(player), born = religion === null ? null : this.prophetsCity(player, religion), landOf = (city) => this._game.landMasses.getByTile(city.tile()), land = born === null ? null : landOf(born);
+        return (land !== null &&
+            this.prophetsBorn().ofFaith(player) < numbers_1.PROPHETS_SAVED_FOR &&
+            this.extinguishable(player).some((city) => landOf(city) === land));
+    }
+    /**
      * `city` is the holy city of `religion` no more, for good, and those in it who followed `religion` follow `by`: all its
      *  hold there passes to `by`, and lasts, as what a Great Prophet spreads does. Elsewhere `religion` carries on.
      */

@@ -12,9 +12,11 @@ import {
   GREAT_PROPHET_FAITH,
   INQUISITORS_AT_ONCE,
   INQUISITOR_FAITH_COST,
+  MISSIONARY_FAITH_COST,
   NEIGHBOUR_PRESSURE,
   PRESSURE_FADE,
   PRESSURE_PER_CITIZEN,
+  PROPHETS_SAVED_FOR,
 } from '../numbers';
 import {
   HolyGranariesBelief,
@@ -1168,6 +1170,63 @@ describe('a computer player', (): void => {
     context.press(theirs, foreign, 200);
 
     expect(state.worthCleansing(theirs, own)).to.equal(true);
+  });
+
+  it('should spend it on no Missionary either, though the holy city is one more to win over, but not save for ever', async (): Promise<void> => {
+    const context = await setUp(),
+      { enhance, foreign, game, own, player, state, theirs } = context,
+      // As a computer player's turn begins: every strategy, not one alone.
+      begin = (): Promise<boolean> =>
+        game.strategies.attemptAll(new BeforeTurn(player, null as never)),
+      missionaries = (): number =>
+        game.units
+          .getByPlayer(player)
+          .filter(
+            (unit) =>
+              unit instanceof Missionary && !(unit instanceof GreatProphet)
+          ).length;
+
+    enhance(own);
+    state.store(player).add(MISSIONARY_FAITH_COST);
+    await begin();
+    expect(missionaries()).to.equal(1);
+
+    theirs.capture(player);
+
+    let turns = 0;
+
+    // 10 faith a turn: the 60 a Missionary costs well before the 200 the prophet does.
+    for (; turns < 60 && state.holyCityOf(foreign) !== null; turns++) {
+      state.store(player).add(10);
+      context.turn(player);
+      await begin();
+      game.units
+        .getByPlayer(player)
+        .filter((unit) => unit instanceof GreatProphet)
+        .forEach((prophet) =>
+          play(game, prophet, context.strategy(ExtinguishHolyCity), 8)
+        );
+    }
+
+    expect(missionaries()).to.equal(1);
+    expect(state.holyCityOf(foreign) === null).to.equal(true);
+    expect(turns).to.be.lessThan(30);
+  });
+
+  it('should save for its first few Great Prophets only', async (): Promise<void> => {
+    const { city, player, state, theirs } = await setUp(),
+      saving = (): boolean => state.savingForProphet(player);
+
+    expect(saving()).to.equal(false);
+    theirs.capture(player);
+    expect(saving()).to.equal(true);
+
+    for (let born = 0; born < PROPHETS_SAVED_FOR; born++) {
+      expect(saving()).to.equal(true);
+      state.bearProphet(city, true);
+    }
+
+    expect(saving()).to.equal(false);
   });
 
   it('should buy one all the same where the holy city they’ve taken is over the sea from their own', async (): Promise<void> => {

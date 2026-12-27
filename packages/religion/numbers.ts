@@ -72,6 +72,12 @@ export const INQUISITOR_FAITH_COST = 100;
 export const INQUISITORS_AT_ONCE = 2;
 
 /**
+ * How many Great Prophets, of those born of its faith, a computer player saves for to end a holy city it has taken: each
+ *  costs much more than the last, so past these it spends its faith as it would otherwise.
+ */
+export const PROPHETS_SAVED_FOR = 3;
+
+/**
  * How many of a city's citizens, in a hundred, must follow other religions for a computer player to use an Inquisitor on
  *  it, where most of it follows no other: they'd spend 100 faith on one or two.
  */
