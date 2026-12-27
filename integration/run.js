@@ -194,6 +194,9 @@ const otherSets = plain.offeredFor
     }),
   ]);
 
+// Every game played with it ticked.
+const played = [ticked, ...otherSets.map(([, report]) => report)];
+
 // Turns a Great Prophet born has had to reach a city and spread its religion.
 const SETTLED_TURNS = 25;
 
@@ -509,13 +512,15 @@ const checks = [
     true,
   ],
   [
+    // In any set: whether one game this long founds soon enough for a Missionary to arrive is luck.
     'computer players build Missionaries and spread with them, each spread the religion it carries, at its strength, and one a page could ask for',
     [
-      ticked.counted.spreads > 0,
-      ticked.counted.misspread,
-      ticked.counted.unaskable,
+      played.some(({ counted }) => counted.spreads > 0),
+      ...['misspread', 'unaskable'].map((kind) =>
+        played.map(({ counted }) => counted[kind])
+      ),
     ],
-    [true, 0, 0],
+    [true, played.map(() => 0), played.map(() => 0)],
   ],
   [
     'a Missionary spreads as often as it may at most, a Great Prophet too, and each is used up by its last',
@@ -524,17 +529,18 @@ const checks = [
   ],
   [
     // Whether a game this long has a city worth one, and a founder with the faith, is luck: the label says how many.
-    `an Inquisitor leaves no other religion in the city it removes them from, and nobody spreads one where another’s stands (${[
-      ticked,
-      ...otherSets.map(([, report]) => report),
-    ].reduce((sum, { inquisitors }) => sum + inquisitors.bought, 0)} bought, ${[
-      ticked,
-      ...otherSets.map(([, report]) => report),
-    ].reduce((sum, { inquisitors }) => sum + inquisitors.removals, 0)} used)`,
-    [ticked, ...otherSets.map(([, report]) => report)].map(
-      ({ inquisitors }) => [inquisitors.left, inquisitors.spreadsPast]
-    ),
-    [ticked, ...otherSets].map(() => [0, 0]),
+    `an Inquisitor leaves no other religion in the city it removes them from, and nobody spreads one where another’s stands (${played.reduce(
+      (sum, { inquisitors }) => sum + inquisitors.bought,
+      0
+    )} bought, ${played.reduce(
+      (sum, { inquisitors }) => sum + inquisitors.removals,
+      0
+    )} used)`,
+    played.map(({ inquisitors }) => [
+      inquisitors.left,
+      inquisitors.spreadsPast,
+    ]),
+    played.map(() => [0, 0]),
   ],
   [
     // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor that

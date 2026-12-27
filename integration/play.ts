@@ -408,8 +408,12 @@ const shrineSamples = { wanted: 0, mismatched: 0 };
 // How many turns each player started holding a city, by id: one born late may not have gathered faith yet.
 const seated = new Map<string, number>();
 
+// What a scenario does as a turn starts, before any player has it.
+let onTurn: () => void = () => {};
+
 engine.on('turn:start', (): void => {
   turns++;
+  onTurn();
 
   if (turns % 10 === 0) {
     shrineRanking().forEach(({ offered, ranked, wanted }) => {
@@ -953,17 +957,26 @@ const page = async (): Promise<void> => {
     receivers.get('setOption')!({ name: option, value })
   );
 
+  let startedBefore = 0;
+
+  // The person takes their own turns from turn 3, from the moment it starts: asked for once this saw that it had, a
+  //  slow machine's game played on with them automated, and they had founded a religion by then.
+  onTurn = () => {
+    if (turns !== 3) {
+      return;
+    }
+
+    startedBefore = sent.filter(
+      ({ channel }) => channel === 'turnStarted'
+    ).length;
+    receivers.get('setOption')!({ name: 'automateLocalPlayer', value: false });
+  };
+
   receivers.get('start')!(null);
 
   if (!(await until(() => turns >= 3))) {
     throw new Error('the game never reached turn 3');
   }
-
-  receivers.get('setOption')!({ name: 'automateLocalPlayer', value: false });
-
-  const startedBefore = sent.filter(
-    ({ channel }) => channel === 'turnStarted'
-  ).length;
 
   if (
     !(await until(
@@ -979,8 +992,7 @@ const page = async (): Promise<void> => {
     [person, ...others] = defaultGame.players
       .entries()
       .filter((player) => state.cities(player).length > 0),
-    // One who hasn't founded yet: the game may have played on past turn 3, as the person, automated, while the worker
-    //  was busy, and computer players may have founded by then.
+    // One who hasn't founded yet, as computer players may have.
     other = others.find((player) => state.founded().byFounder(player) === null),
     // The religions founded before these two, whoever founded them.
     religionsBefore = state.founded().entries().length,
@@ -1016,7 +1028,7 @@ const page = async (): Promise<void> => {
     throw new Error('every other player had founded a religion by turn 3');
   }
 
-  // Nor been asked, as the automated person may have been while the game played on.
+  // Nor been asked, as the automated person may have been.
   asking
     .entries()
     .filter((asked: any) => asked.player() === person)
