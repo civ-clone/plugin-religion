@@ -1,18 +1,18 @@
 // Draws each pixel-art pack's sprites from the figures and the square Holy Site the other scripts here draw: original
 //  art, made by these scripts, MIT licensed with the package. Each pack's is fitted as civ-clone/civ1-tileset-pixelart
 //  fits its own to that grid (`frames.js`):
-//  - the Missionary and the Great Prophet: the figure, standing on the pack's badge (`badges.js`) in the owner-colour
+//  - the Missionary, the Great Prophet and the Inquisitor: the figure, standing on the pack's badge (`badges.js`) in the owner-colour
 //    keys, where the pack's own figures stand, casting the shadow theirs do, and kept to where theirs are drawn;
 //  - the Holy Site, on the hexagon: the square's, 2px lower, as the pack's mine is;
 //  - the Holy Site, on the diamond: the square's shrine in the diamond's middle, as the pack's mine is, and its
 //    standing stones set round it in the diamond, which is too low to hold the square's ring of them.
 //  The faith icon is the interface's, which every pack shares, as the packs share their other yields'. Run again, it
 //  draws the same: a figure's owner-colour pixels, the square badge's and shadow, are left out when it's stood on a
-//  badge. `drawMissionary.js` and `drawGreatProphet.js` draw the bare figures into the square pack's files, which this
-//  then stands on their badge, so run it after either.
+//  badge. `drawMissionary.js`, `drawGreatProphet.js` and `drawInquisitor.js` draw the bare figures into the square pack's files, which this
+//  then stands on their badge, so run it after any.
 //
 //   node tools/drawMissionary.js && node tools/drawGreatProphet.js && node tools/drawHolySite.js
-//   node tools/drawPacks.js
+//   node tools/drawInquisitor.js && node tools/drawPacks.js
 const fs = require('fs');
 const path = require('path');
 const readSprite = require('./readSprite');
@@ -80,7 +80,10 @@ const keys = { b: [0x60, 0xe0, 0x64], a: [0x2c, 0x78, 0x00] },
 
 const holySite = square('holysite'),
   figures = Object.fromEntries(
-    ['missionary', 'greatprophet'].map((name) => [name, square(name)])
+    ['missionary', 'greatprophet', 'inquisitor'].map((name) => [
+      name,
+      square(name),
+    ])
   );
 
 // A pack's unit: the figure on the pack's badge, casting its shadow 1px right and 1px down onto the badge in the dark

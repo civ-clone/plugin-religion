@@ -215,7 +215,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
         .entries()
         .find(
           (founded) =>
-            founded.holyCity() === city &&
+            state.holyCityOf(founded) === city &&
             founded.founder() === city.player() &&
             state.holds(founded, belief)
         ) ?? null,

@@ -13,7 +13,7 @@ import { cityMajorities } from '@civ-clone/core-religion/CityMajority';
 import { cityPressures } from '@civ-clone/core-religion/CityPressure';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { followers } from '@civ-clone/core-religion/followers';
-import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
 import { heldBeliefs } from '@civ-clone/core-religion/HeldBelief';
 import { pantheons } from '@civ-clone/core-religion/Pantheon';
 import religionReport, { ReligionReport } from './lib/report';
@@ -21,6 +21,9 @@ import { stateOf } from './lib/state';
 import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
 import EnhanceReligion from '@civ-clone/core-religion/EnhanceReligion';
 import Unit from '@civ-clone/core-unit/Unit';
+import ExtinguishReligion from './ExtinguishReligion';
+import Inquisitor from './Inquisitor';
+import RemoveHeresy from './RemoveHeresy';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 /** A city's religion, as a client shows it: each religion named by its class. */
@@ -60,13 +63,13 @@ export const unitSpreads = (
   return { left: Math.max(of - used, 0), of };
 };
 
-/** The religion a Missionary or a Great Prophet carries, by its class's name: null for one with none, or another unit. */
+/** The religion a Missionary, a Great Prophet or an Inquisitor carries, by its class's name: null for one with none, or another unit. */
 export const unitReligion = (
   unit: Unit,
   game: Game = defaultGame
 ): string | null => {
   const religion =
-    unit instanceof Missionary
+    unit instanceof Missionary || unit instanceof Inquisitor
       ? stateOf(game)?.religionOfUnit(unit) ?? null
       : null;
 
@@ -85,10 +88,7 @@ export const cityReligion = (
   game: Game = defaultGame
 ): CityReligion => {
   const follows = game.extension(cityMajorities).forCity(city),
-    holy = game
-      .extension(foundedReligions)
-      .entries()
-      .find((founded) => founded.holyCity() === city);
+    [holy] = stateOf(game)?.holyTo(city) ?? [];
 
   return {
     follows: follows === null ? null : typeNameOf(follows.religion()),
@@ -140,16 +140,28 @@ export const getAdditionalData = (
     (unit: Missionary): UnitSpreads | null => unitSpreads(unit, game)
   ),
   // The religion it carries, which another player who sees it is sent too, by the renderer's half.
-  new AdditionalData(Missionary, 'religion', (unit: Missionary) =>
-    unitReligion(unit, game)
+  ...[Missionary, Inquisitor].map(
+    (Carrier) =>
+      new AdditionalData(Carrier, 'religion', (unit: Unit) =>
+        unitReligion(unit, game)
+      )
+  ),
+  // The religions an Inquisitor would remove from the city its order is for, those anyone there follows.
+  new AdditionalData(
+    RemoveHeresy as never,
+    'removes',
+    (order: RemoveHeresy): string[] =>
+      (stateOf(game)?.otherReligions(order.city(), order.religion()) ?? []).map(
+        (religion) => typeNameOf(religion.religion())
+      )
   ),
   // Which religion an order is for, by its class's name alone, so its button can say.
-  ...[SpreadReligion, EnhanceReligion].map(
+  ...[SpreadReligion, EnhanceReligion, RemoveHeresy, ExtinguishReligion].map(
     (Order) =>
       new AdditionalData(
         Order as never,
         'religion',
-        (order: SpreadReligion | EnhanceReligion): string =>
+        (order: { religion(): FoundedReligion }): string =>
           typeNameOf(order.religion().religion())
       )
   ),

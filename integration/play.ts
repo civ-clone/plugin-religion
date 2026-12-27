@@ -51,7 +51,7 @@ ReligionState.prototype.buy = function (
 };
 
 const [scenario, file] = process.argv.slice(2) as [string, string],
-  TURNS = Number(process.env.RELIGION_TURNS ?? 120),
+  TURNS = Number(process.env.RELIGION_TURNS ?? 160),
   SET = process.env.RELIGION_SET ?? pluginSets.default;
 
 let turns = 0;
@@ -87,6 +87,12 @@ const counted = {
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
   unconverted: [] as string[],
+  // The orders to remove other religions given and those extinguishing a holy city, the religions
+  //  left in a city by the first, and spreads in a city an Inquisitor of another religion guards.
+  removals: 0,
+  extinguishings: 0,
+  heresiesLeft: 0,
+  spreadsPast: 0,
   // Huts that offered anything, and of them, those that didn't offer faith among it; and huts that gave faith.
   hutsOffering: 0,
   hutsWithoutFaith: 0,
@@ -209,6 +215,32 @@ const count = async (): Promise<void> => {
     )
   );
 
+  const { RemoveHeresy } = await import('@civ-clone/religion/RemoveHeresy'),
+    { ExtinguishReligion } = await import(
+      '@civ-clone/religion/ExtinguishReligion'
+    ),
+    remove = RemoveHeresy.prototype.perform,
+    extinguish = ExtinguishReligion.prototype.perform;
+
+  RemoveHeresy.prototype.perform = function (
+    this: InstanceType<typeof RemoveHeresy>
+  ) {
+    remove.call(this);
+    counted.removals++;
+    counted.heresiesLeft += registry('core-religion:pressure').filter(
+      (pressure) =>
+        pressure.city() === this.city() &&
+        pressure.religion() !== this.religion()
+    ).length;
+  };
+
+  ExtinguishReligion.prototype.perform = function (
+    this: InstanceType<typeof ExtinguishReligion>
+  ) {
+    extinguish.call(this);
+    counted.extinguishings++;
+  };
+
   SpreadReligion.prototype.perform = function (
     this: typeof SpreadReligion.prototype
   ) {
@@ -240,6 +272,10 @@ const count = async (): Promise<void> => {
     // As many as its player may, worked out by the add-on before the spread: Wandering Teachers, Retold Tales, Prophets'
     //  Chorus and what the rules add.
     const allowed = stateOf(defaultGame)!.spreadsOf(this.unit());
+
+    if (stateOf(defaultGame)!.guarded(city, religion)) {
+      counted.spreadsPast++;
+    }
 
     spreading = true;
 
@@ -372,8 +408,12 @@ const shrineSamples = { wanted: 0, mismatched: 0 };
 // How many turns each player started holding a city, by id: one born late may not have gathered faith yet.
 const seated = new Map<string, number>();
 
+// What a scenario does as a turn starts, before any player has it.
+let onTurn: () => void = () => {};
+
 engine.on('turn:start', (): void => {
   turns++;
+  onTurn();
 
   if (turns % 10 === 0) {
     shrineRanking().forEach(({ offered, ranked, wanted }) => {
@@ -675,11 +715,15 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .entries()
       .filter(
         (unit) =>
-          ['Missionary', 'GreatProphet'].includes(
+          ['Missionary', 'GreatProphet', 'Inquisitor'].includes(
             typeNameOf(unit.constructor as never)
           ) && !unit.destroyed()
       )
       .map((unit) => String(unit.id()))
+      .sort(),
+    // The religions with no holy city any more.
+    extinguished: registry('religion:extinguished-holy-cities')
+      .map((ended) => typeNameOf(ended.religion().religion()))
       .sort(),
     spreadsUsed: registry('religion:missionary-spreads')
       .map((spreads) => `${spreads.unit().id()} ${spreads.used()}`)
@@ -913,17 +957,26 @@ const page = async (): Promise<void> => {
     receivers.get('setOption')!({ name: option, value })
   );
 
+  let startedBefore = 0;
+
+  // The person takes their own turns from turn 3, from the moment it starts: asked for once this saw that it had, a
+  //  slow machine's game played on with them automated, and they had founded a religion by then.
+  onTurn = () => {
+    if (turns !== 3) {
+      return;
+    }
+
+    startedBefore = sent.filter(
+      ({ channel }) => channel === 'turnStarted'
+    ).length;
+    receivers.get('setOption')!({ name: 'automateLocalPlayer', value: false });
+  };
+
   receivers.get('start')!(null);
 
   if (!(await until(() => turns >= 3))) {
     throw new Error('the game never reached turn 3');
   }
-
-  receivers.get('setOption')!({ name: 'automateLocalPlayer', value: false });
-
-  const startedBefore = sent.filter(
-    ({ channel }) => channel === 'turnStarted'
-  ).length;
 
   if (
     !(await until(
@@ -939,8 +992,7 @@ const page = async (): Promise<void> => {
     [person, ...others] = defaultGame.players
       .entries()
       .filter((player) => state.cities(player).length > 0),
-    // One who hasn't founded yet: the game may have played on past turn 3, as the person, automated, while the worker
-    //  was busy, and computer players may have founded by then.
+    // One who hasn't founded yet, as computer players may have.
     other = others.find((player) => state.founded().byFounder(player) === null),
     // The religions founded before these two, whoever founded them.
     religionsBefore = state.founded().entries().length,
@@ -976,7 +1028,7 @@ const page = async (): Promise<void> => {
     throw new Error('every other player had founded a religion by turn 3');
   }
 
-  // Nor been asked, as the automated person may have been while the game played on.
+  // Nor been asked, as the automated person may have been.
   asking
     .entries()
     .filter((asked: any) => asked.player() === person)
@@ -1507,6 +1559,23 @@ const page = async (): Promise<void> => {
       }),
       shrineSamples,
       turnsPlayed: turns,
+      inquisitors: {
+        bought: bought.filter(({ item }) => item === 'Inquisitor').length,
+        removals: counted.removals,
+        extinguishings: counted.extinguishings,
+        left: counted.heresiesLeft,
+        spreadsPast: counted.spreadsPast,
+        standing: stateOf(defaultGame)?.inquisitors().length ?? 0,
+        taken:
+          stateOf(defaultGame)
+            ?.founded()
+            .entries()
+            .filter((religion) => {
+              const city = stateOf(defaultGame)!.holyCityOf(religion);
+
+              return city !== null && city.player() !== religion.founder();
+            }).length ?? 0,
+      },
       seats: SEATS.length,
       players: defaultGame.players
         .entries()

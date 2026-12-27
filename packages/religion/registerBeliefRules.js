@@ -72,7 +72,7 @@ const registerBeliefRules = (game, state) => {
         return (_a = state
             .founded()
             .entries()
-            .find((founded) => founded.holyCity() === city &&
+            .find((founded) => state.holyCityOf(founded) === city &&
             founded.founder() === city.player() &&
             state.holds(founded, belief))) !== null && _a !== void 0 ? _a : null;
     }, 

@@ -280,6 +280,118 @@ const cloth =
   a.standing();
   a.save(f('greatprophet'));
 }
+{
+  // The Inquisitor: a robed figure in black with a white scapular and a broad hat, a torch in one hand and a book in the
+  //  other.
+  const a = new Art(64, 48);
+  a.poly(
+    [
+      [27, 17],
+      [37, 17],
+      [41, 42],
+      [24, 42],
+    ],
+    'dark',
+    cloth(2.5, 0.95, 0.6),
+    0.06
+  );
+  // the scapular, down the front
+  a.poly(
+    [
+      [30, 17],
+      [34, 17],
+      [35, 41],
+      [30, 41],
+    ],
+    'white',
+    cloth(0.8, 0.95, 0.5),
+    0.05
+  );
+  // the arm with the torch, and the one with the book
+  a.poly(
+    [
+      [27, 17],
+      [29, 21],
+      [24, 27],
+      [20, 24],
+      [23, 19],
+    ],
+    'dark',
+    (u) => 0.98 - u * 0.5,
+    0.05
+  );
+  a.poly(
+    [
+      [36, 17],
+      [40, 21],
+      [40, 28],
+      [35, 29],
+      [34, 26],
+      [36, 23],
+    ],
+    'dark',
+    (u) => 0.8 - u * 0.5,
+    0.05
+  );
+  a.line(26, 27, 38, 27, ['#ff4f3f', '#c71f0f', '#8b0f07']);
+  a.line(26, 28, 38, 28, ['#c71f0f', '#8b0f07', '#5b0700']);
+  a.ell(32, 12.5, 3.3, 4.2, 'skin', (u, v) => 0.8 - u * 0.42 - v * 0.12, 0.03);
+  a.rows(30, 12, { k: '#2b1b00', c: '#a75f23' }, ['k.k.', '....', '.cc.']);
+  // the hat: its crown, its band and its broad brim
+  a.poly(
+    [
+      [29, 4],
+      [35, 4],
+      [36, 9],
+      [28, 9],
+    ],
+    'dark',
+    (u) => 0.95 - u * 0.6,
+    0.05
+  );
+  a.line(28, 8, 36, 8, ['#ff4f3f', '#c71f0f', '#8b0f07']);
+  a.ell(32, 9.8, 8, 1.7, 'dark', (u, v) => 0.9 - u * 0.5 - v * 0.3, 0.05);
+  // the book
+  a.poly(
+    [
+      [34, 22],
+      [40, 23],
+      [40, 30],
+      [34, 29],
+    ],
+    'red',
+    (u) => 0.98 - u * 0.5,
+    0.04
+  );
+  a.line(34, 29, 39, 30, '#fff3cf');
+  a.px(39, 27, '#ebb38f').px(39, 28, '#cf9773').px(40, 27, '#c76f2b');
+  // the torch, its flame, and the hand on it
+  a.line(21, 13, 21, 31, ['#9f731f', '#6b3f13', '#8b5f17', '#4b2b0b']);
+  a.line(22, 13, 22, 30, '#2b1b00');
+  a.line(20, 13, 23, 13, ['#bf972f', '#4b2b0b']);
+  a.rows(19, 5, { r: '#c74f0f', o: '#ef9f07', y: '#ffff00', w: '#ffffff' }, [
+    '..r..',
+    '..or.',
+    '.royr',
+    '.oyyo',
+    'royyo',
+    'oywyo',
+    'oywyo',
+    '.oyo.',
+  ]);
+  a.rows(20, 23, { a: '#f7cbaf', b: '#ebb38f', c: '#c76f2b' }, [
+    'ab.',
+    'abc',
+    '.bc',
+  ]);
+  a.rows(27, 41, { a: '#6b3f13', b: '#4b2b0b', k: '#2b1b00' }, [
+    'aab.aab',
+    'kkkkkkkk',
+  ]);
+  a.shadow(30, 43, 11, 2);
+  a.standing();
+  a.save(f('inquisitor'));
+}
 const FAITH = {
   k: '#2b1b00',
   y: '#ffff00',

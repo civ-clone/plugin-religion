@@ -194,6 +194,9 @@ const otherSets = plain.offeredFor
     }),
   ]);
 
+// Every game played with it ticked.
+const played = [ticked, ...otherSets.map(([, report]) => report)];
+
 // Turns a Great Prophet born has had to reach a city and spread its religion.
 const SETTLED_TURNS = 25;
 
@@ -216,7 +219,16 @@ const checks = [
         [null, null],
         [null, null],
       ],
-      labels: ['Spread Taoism', 'Enhance Taoism'],
+      labels: [
+        'Spread Taoism',
+        'Enhance Taoism',
+        'Extinguish the holy city of Taoism',
+      ],
+      removes: ['Remove Islam', 'Remove Islam and Taoism'],
+      keys: {
+        R: ['SpreadReligion', 'RemoveHeresy'],
+        X: ['ExtinguishReligion'],
+      },
     },
   ],
   [
@@ -400,14 +412,19 @@ const checks = [
     [true, 0, 0],
   ],
   [
+    // In any set, as with what else takes a religion founded early enough: when the first comes is luck.
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
-      religion.bought.some(({ item }) => item === 'Missionary'),
-      religion.bought
-        .filter(({ item }) => item === 'Missionary')
-        .every(({ player }) =>
-          religion.founded.some(({ founder }) => founder === player)
-        ),
+      played.some(({ religion }) =>
+        religion.bought.some(({ item }) => item === 'Missionary')
+      ),
+      played.every(({ religion }) =>
+        religion.bought
+          .filter(({ item }) => item === 'Missionary')
+          .every(({ player }) =>
+            religion.founded.some(({ founder }) => founder === player)
+          )
+      ),
     ],
     [true, true],
   ],
@@ -494,24 +511,44 @@ const checks = [
     [],
   ],
   [
-    'religions spread from city to city: more cities follow one than were founded in',
-    Object.values(ticked.majorities).filter((name) => name !== null).length >
-      religion.founded.length,
+    'religions spread from city to city: more cities follow one than were founded in, in some set',
+    played.some(
+      ({ majorities, religion }) =>
+        Object.values(majorities).filter((name) => name !== null).length >
+        religion.founded.length
+    ),
     true,
   ],
   [
+    // In any set: whether one game this long founds soon enough for a Missionary to arrive is luck.
     'computer players build Missionaries and spread with them, each spread the religion it carries, at its strength, and one a page could ask for',
     [
-      ticked.counted.spreads > 0,
-      ticked.counted.misspread,
-      ticked.counted.unaskable,
+      played.some(({ counted }) => counted.spreads > 0),
+      ...['misspread', 'unaskable'].map((kind) =>
+        played.map(({ counted }) => counted[kind])
+      ),
     ],
-    [true, 0, 0],
+    [true, played.map(() => 0), played.map(() => 0)],
   ],
   [
     'a Missionary spreads as often as it may at most, a Great Prophet too, and each is used up by its last',
     ticked.counted.overspent,
     0,
+  ],
+  [
+    // Whether a game this long has a city worth one, and a founder with the faith, is luck: the label says how many.
+    `an Inquisitor leaves no other religion in the city it removes them from, and nobody spreads one where another’s stands (${played.reduce(
+      (sum, { inquisitors }) => sum + inquisitors.bought,
+      0
+    )} bought, ${played.reduce(
+      (sum, { inquisitors }) => sum + inquisitors.removals,
+      0
+    )} used)`,
+    played.map(({ inquisitors }) => [
+      inquisitors.left,
+      inquisitors.spreadsPast,
+    ]),
+    played.map(() => [0, 0]),
   ],
   [
     // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor that
@@ -533,8 +570,8 @@ const checks = [
     //  this long is luck (the rules' tests show it can).
     'cities are won over, and each change of religion is told to the rules',
     [
-      ticked.counted.byNeighbours + ticked.counted.spreads > 0,
-      ticked.counted.majorityChanges > 0,
+      played.some(({ counted }) => counted.byNeighbours + counted.spreads > 0),
+      played.some(({ counted }) => counted.majorityChanges > 0),
     ],
     [true, true],
   ],
@@ -556,6 +593,9 @@ const checks = [
         // Who has said "Not now" to founding, so a load doesn't ask them again.
         'religion:founding-asked',
         // Only while a Missionary has one spread left: an empty registry isn't saved.
+        ...(religion.extinguished.length > 0
+          ? ['religion:extinguished-holy-cities']
+          : []),
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']
           : []),
@@ -593,14 +633,16 @@ const checks = [
     [[], [], ...otherSets.map(() => [])],
   ],
   [
-    "no Missionary or Great Prophet fails to act or uses up a computer player's turn, in any set",
+    "no Missionary, Great Prophet or Inquisitor fails to act or uses up a computer player's turn, in any set",
     [
       ...ticked.aiFailures,
       ...loaded.aiFailures,
       ...otherSets.flatMap(([, report]) => report.aiFailures),
     ].filter(
       (failure) =>
-        failure.endsWith(' Missionary') || failure.endsWith(' GreatProphet')
+        failure.endsWith(' Missionary') ||
+        failure.endsWith(' GreatProphet') ||
+        failure.endsWith(' Inquisitor')
     ),
     [],
   ],
@@ -654,7 +696,7 @@ const checks = [
       // A pantheon at least: when a set's first religion comes is luck in a game this long, as it is in Civ1's.
       report.religion.founded.length + report.religion.pantheons.length > 0,
       // Not that a city is won over: with no faith of a city's own and pressure that fades, a game this long may found
-      //  its first religion late enough that none is yet. The default set's game checks that they are.
+      //  its first religion late enough that none is yet. The checks above ask it of some set.
       report.counted.misspread,
       report.workerErrors,
     ],

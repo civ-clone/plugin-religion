@@ -15,22 +15,30 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   harder, while part of that pressure fades. A city follows the religion its citizens mostly follow;
 - **the Missionary,** a unit any city following a religion can build, or buy with faith, whoever founded it. It carries that religion, shown on the map for every player's, and spreads it to a
   city it stands in or beside, any player's, where some citizens don't follow it yet, twice;
+- **the Inquisitor,** a unit only faith buys, in any city following an enhanced religion, which it carries. While it stands
+  in or beside one of its player's cities, no Missionary or Great Prophet of another religion can spread theirs there.
+  Used on one of those cities, it removes every other religion from it and is used up. A holy city its player has taken
+  stays one, and goes on pressing its own religion on itself;
+- **extinguishing:** a Great Prophet in or beside another religion's holy city that its player has taken, before it has
+  spread its own, ends it being one for good: those who followed that religion there follow the prophet's, and the
+  religion carries on elsewhere;
 - **a first benefit:** a city following any religion produces faith, as it doesn't otherwise;
 - **beliefs** that give a pantheon's player, a religion's founder or the cities following it more faith, food,
   shields, gold or research, or spread it further. A belief that needs a special a set hasn't, as Civ1 has no buffalo,
   isn't offered there;
-- **strategies** with which computer players found, build Missionaries and use them;
+- **strategies** with which computer players found, build Missionaries and use them, buy Inquisitors to remove other religions and guard their holy city, and
+  extinguish holy cities they've taken;
 - **a UI package,** with which a human player founds and enhances, choosing beliefs from a list, and which shows Faith
-  in the city screen and top bar, sprites for the Missionary, the Great Prophet and the Holy Site in each pixel-art pack
+  in the city screen and top bar, sprites for the Missionary, the Great Prophet, the Inquisitor and the Holy Site in each pixel-art pack
   (square, hexagonal and isometric) and Civilization's and Civilization II's imported sets, and Faith, Religion and each
   belief in the Civilopedia, a belief named in the city screen or the Religion report linking to its entry, with what it
   does in a tooltip;
-- **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and the religion each carries, and which buildings were bought with faith, each in a `defineExtension` registry, saved and
+- **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and the religion each carries, which holy cities have been extinguished, and which buildings were bought with faith, each in a `defineExtension` registry, saved and
   loaded with the game.
 
 Its numbers are Civilization V's (Brave New World, standard speed) where it has them, and are all in
 [`packages/religion/numbers.ts`](packages/religion/numbers.ts), which says where each comes from and where it
-simplifies. Inquisitors, and more beliefs and religious buildings, are still to come.
+simplifies. More beliefs and religious buildings are still to come.
 
 ## Packages
 
@@ -41,7 +49,7 @@ simplifies. Inquisitors, and more beliefs and religious buildings, are still to 
 | [`@civ-clone/base-religion-beliefs`](packages/base-religion-beliefs) | Religion beliefs of the plugin's own, each a founder, follower or enhancer belief: from Pilgrim Roads to Common Rites, Devotion to Gathering Halls, and Fervour to Zealous Ranks.                                                            |
 | [`@civ-clone/base-religion-world`](packages/base-religion-world)     | The world's religions, from Buddhism to Zoroastrianism.                                                                                                                                                                                      |
 | [`@civ-clone/base-yield-faith`](packages/base-yield-faith)           | Faith, and each player's store of it.                                                                                                                                                                                                        |
-| [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary, the Great Prophet, the Shrine and the strategies.                                                                                                                                               |
+| [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary, the Great Prophet, the Inquisitor, the Shrine and the strategies.                                                                                                                               |
 | [`@civ-clone/religion-civ1`](packages/religion-civ1)                 | Under Civilization's rules, what computer players pay in faith follows the difficulty level.                                                                                                                                                 |
 | [`@civ-clone/ui-religion`](packages/ui-religion)                     | What the renderer shows of it: founding and enhancing, Faith in the city screen and top bar, the Missionary's sprite, Civilopedia pages.                                                                                                     |
 

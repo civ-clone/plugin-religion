@@ -209,7 +209,10 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
     lastText = lastWindow.querySelector('.religion-window p')?.textContent;
 
   // A Missionary's religion on the map, in its details and on its orders' buttons, as the worker sends it by name.
-  const { unitReligionMark, unitReligionRow } = await import(
+  const { GameScope } = await import('@civ-clone/ui-platform/lib/registry'),
+    { default: startPage } = await import('@civ-clone/ui-religion/page'),
+    { keyToActions } = await import('@civ-clone/ui-client/lib/unitActionKeys'),
+    { unitReligionMark, unitReligionRow } = await import(
       '@civ-clone/ui-religion/unitReligion'
     ),
     { actionLabel } = await import('@civ-clone/ui-client/lib/unitActions'),
@@ -232,6 +235,11 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
 
   mark?.draw(canvas, { x: 0, y: 0, size: 12 });
 
+  // The whole of the page part, started as a game does: every key and button it registers is free.
+  const scope = new GameScope();
+
+  startPage(scope);
+
   process.stdout.write(
     `\n${JSON.stringify({
       unit: {
@@ -245,8 +253,18 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
             unitReligionRow.row(unit),
           ]
         ),
-        labels: ['SpreadReligion', 'EnhanceReligion'].map((_) =>
-          actionLabel({ _, religion: 'Taoism' } as any)
+        labels: ['SpreadReligion', 'EnhanceReligion', 'ExtinguishReligion'].map(
+          (_) => actionLabel({ _, religion: 'Taoism' } as any)
+        ),
+        removes: [['Islam'], ['Islam', 'Taoism']].map((removes) =>
+          actionLabel({ _: 'RemoveHeresy', religion: 'Shinto', removes } as any)
+        ),
+        keys: Object.fromEntries(
+          Object.entries(keyToActions()).filter(([, actions]) =>
+            actions.some((action) =>
+              ['RemoveHeresy', 'ExtinguishReligion'].includes(action)
+            )
+          )
         ),
       },
       windows: {

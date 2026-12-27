@@ -46,6 +46,18 @@ export declare const MISSIONARY_COST = 30;
  */
 export declare const MISSIONARY_FAITH_COST = 60;
 /**
+ * What an Inquisitor costs, which only faith buys: more than a Missionary, as one standing guard keeps every other
+ *  religion's out for as long as it lives. Civilization V's cost the same as each other.
+ */
+export declare const INQUISITOR_FAITH_COST = 100;
+/** How many Inquisitors a computer player has with somewhere to go before buying no more: idle ones aren't counted. */
+export declare const INQUISITORS_AT_ONCE = 2;
+/**
+ * How many of a city's citizens, in a hundred, must follow other religions for a computer player to use an Inquisitor on
+ *  it, where most of it follows no other: they'd spend 100 faith on one or two.
+ */
+export declare const HERESY_WORTH_PERCENT = 34;
+/**
  * What founding a pantheon costs, the first in a game and how much more each one after: Civilization V's
  *  (RELIGION_MIN_FAITH_FIRST_PANTHEON 10, RELIGION_GAME_FAITH_DELTA_NEXT_PANTHEON 5). A pantheon isn't needed to found a
  *  religion here, as it is in Civilization V: founding is as it was before pantheons.

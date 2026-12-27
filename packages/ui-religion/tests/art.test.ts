@@ -27,6 +27,7 @@ const page = fs.readFileSync(path.join(root, 'page.ts'), 'utf8'),
   sprites = [
     ['units/missionary', 'missionary', 'unit'],
     ['units/greatprophet', 'greatprophet', 'unit'],
+    ['units/inquisitor', 'inquisitor', 'unit'],
     ['improvements/holysite', 'holysite', 'tile'],
   ] as const;
 
@@ -74,7 +75,7 @@ describe('the religion’s map art', (): void => {
         is = (pixel: number[], key: number[]): boolean =>
           key.every((channel, i) => pixel[i] === channel);
 
-      ['missionary', 'greatprophet'].forEach((name) => {
+      ['missionary', 'greatprophet', 'inquisitor'].forEach((name) => {
         const rows = readSprite(fileOf(name)),
           figure: [number, number][] = [],
           // The badge's border is in the dark key, and its face in the light one or the figure's shadow in the dark;
@@ -106,7 +107,7 @@ describe('the religion’s map art', (): void => {
     });
 
     it(`draws ${pack}'s units nowhere the pack draws none of its own, so they never paint over a neighbouring tile`, (): void => {
-      ['missionary', 'greatprophet'].forEach((name) =>
+      ['missionary', 'greatprophet', 'inquisitor'].forEach((name) =>
         expect(
           drawnIn(fileOf(name)).filter(([x, y]) => !onUnit(frame, x, y)),
           name
@@ -149,12 +150,14 @@ describe('the religion’s art for the imported sets', (): void => {
       civ1: [
         ['units/missionary', 'missionary', 15, 15],
         ['units/greatprophet', 'greatprophet', 15, 15],
+        ['units/inquisitor', 'inquisitor', 15, 15],
         ['improvements/holysite', 'holysite', 16, 16],
         ['city/faith', 'faith', 7, 7],
       ],
       civ2: [
         ['units/missionary', 'missionary', 64, 48],
         ['units/greatprophet', 'greatprophet', 64, 48],
+        ['units/inquisitor', 'inquisitor', 64, 48],
         ['improvements/holysite', 'holysite', 64, 32],
         ['city/faith', 'faith-screen', 14, 14],
         ['icons/small/faith', 'faith', 10, 10],
@@ -209,7 +212,7 @@ describe('the religion’s art for the imported sets', (): void => {
       dark = [0x2c, 0x78, 0x00],
       white = [0xe8, 0xe8, 0xe8];
 
-    ['missionary', 'greatprophet'].forEach((name) => {
+    ['missionary', 'greatprophet', 'inquisitor'].forEach((name) => {
       const rows = readSprite(fileOf('civ1', name)),
         wrong = rows.flatMap((row, y) =>
           row.flatMap((pixel, x): string[] => {
@@ -238,7 +241,7 @@ describe('the religion’s art for the imported sets', (): void => {
       )
     ).to.deep.equal([]);
 
-    ['missionary', 'greatprophet'].forEach((name) => {
+    ['missionary', 'greatprophet', 'inquisitor'].forEach((name) => {
       const [, x, y] = (
           page.match(
             new RegExp(
