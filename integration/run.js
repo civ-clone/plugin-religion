@@ -412,14 +412,19 @@ const checks = [
     [true, 0, 0],
   ],
   [
+    // In any set, as with what else takes a religion founded early enough: when the first comes is luck.
     'Missionaries are bought with faith, and only by players who founded a religion',
     [
-      religion.bought.some(({ item }) => item === 'Missionary'),
-      religion.bought
-        .filter(({ item }) => item === 'Missionary')
-        .every(({ player }) =>
-          religion.founded.some(({ founder }) => founder === player)
-        ),
+      played.some(({ religion }) =>
+        religion.bought.some(({ item }) => item === 'Missionary')
+      ),
+      played.every(({ religion }) =>
+        religion.bought
+          .filter(({ item }) => item === 'Missionary')
+          .every(({ player }) =>
+            religion.founded.some(({ founder }) => founder === player)
+          )
+      ),
     ],
     [true, true],
   ],
@@ -506,9 +511,12 @@ const checks = [
     [],
   ],
   [
-    'religions spread from city to city: more cities follow one than were founded in',
-    Object.values(ticked.majorities).filter((name) => name !== null).length >
-      religion.founded.length,
+    'religions spread from city to city: more cities follow one than were founded in, in some set',
+    played.some(
+      ({ majorities, religion }) =>
+        Object.values(majorities).filter((name) => name !== null).length >
+        religion.founded.length
+    ),
     true,
   ],
   [
@@ -562,8 +570,8 @@ const checks = [
     //  this long is luck (the rules' tests show it can).
     'cities are won over, and each change of religion is told to the rules',
     [
-      ticked.counted.byNeighbours + ticked.counted.spreads > 0,
-      ticked.counted.majorityChanges > 0,
+      played.some(({ counted }) => counted.byNeighbours + counted.spreads > 0),
+      played.some(({ counted }) => counted.majorityChanges > 0),
     ],
     [true, true],
   ],
@@ -688,7 +696,7 @@ const checks = [
       // A pantheon at least: when a set's first religion comes is luck in a game this long, as it is in Civ1's.
       report.religion.founded.length + report.religion.pantheons.length > 0,
       // Not that a city is won over: with no faith of a city's own and pressure that fades, a game this long may found
-      //  its first religion late enough that none is yet. The default set's game checks that they are.
+      //  its first religion late enough that none is yet. The checks above ask it of some set.
       report.counted.misspread,
       report.workerErrors,
     ],

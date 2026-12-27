@@ -51,7 +51,7 @@ ReligionState.prototype.buy = function (
 };
 
 const [scenario, file] = process.argv.slice(2) as [string, string],
-  TURNS = Number(process.env.RELIGION_TURNS ?? 120),
+  TURNS = Number(process.env.RELIGION_TURNS ?? 160),
   SET = process.env.RELIGION_SET ?? pluginSets.default;
 
 let turns = 0;
