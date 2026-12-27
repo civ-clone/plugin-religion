@@ -216,7 +216,16 @@ const checks = [
         [null, null],
         [null, null],
       ],
-      labels: ['Spread Taoism', 'Enhance Taoism'],
+      labels: [
+        'Spread Taoism',
+        'Enhance Taoism',
+        'Extinguish the holy city of Taoism',
+      ],
+      removes: ['Remove Islam', 'Remove Islam and Taoism'],
+      keys: {
+        R: ['SpreadReligion', 'RemoveHeresy'],
+        X: ['ExtinguishReligion'],
+      },
     },
   ],
   [
@@ -514,6 +523,20 @@ const checks = [
     0,
   ],
   [
+    // Whether a game this long has a city worth one, and a founder with the faith, is luck: the label says how many.
+    `an Inquisitor leaves no other religion in the city it removes them from, and nobody spreads one where another’s stands (${[
+      ticked,
+      ...otherSets.map(([, report]) => report),
+    ].reduce((sum, { inquisitors }) => sum + inquisitors.bought, 0)} bought, ${[
+      ticked,
+      ...otherSets.map(([, report]) => report),
+    ].reduce((sum, { inquisitors }) => sum + inquisitors.removals, 0)} used)`,
+    [ticked, ...otherSets.map(([, report]) => report)].map(
+      ({ inquisitors }) => [inquisitors.left, inquisitors.spreadsPast]
+    ),
+    [ticked, ...otherSets].map(() => [0, 0]),
+  ],
+  [
     // Not that one is born: a founder's faith may not reach a prophet's in the turns played, as they spend it. Nor that
     //  every one spreads: one may be killed, or have no city left on its land to spread to.
     `no Great Prophet idles for ${SETTLED_TURNS} turns with a city on its land to spread to`,
@@ -556,6 +579,9 @@ const checks = [
         // Who has said "Not now" to founding, so a load doesn't ask them again.
         'religion:founding-asked',
         // Only while a Missionary has one spread left: an empty registry isn't saved.
+        ...(religion.extinguished.length > 0
+          ? ['religion:extinguished-holy-cities']
+          : []),
         ...(religion.spreadsUsed.length > 0
           ? ['religion:missionary-spreads']
           : []),
@@ -593,14 +619,16 @@ const checks = [
     [[], [], ...otherSets.map(() => [])],
   ],
   [
-    "no Missionary or Great Prophet fails to act or uses up a computer player's turn, in any set",
+    "no Missionary, Great Prophet or Inquisitor fails to act or uses up a computer player's turn, in any set",
     [
       ...ticked.aiFailures,
       ...loaded.aiFailures,
       ...otherSets.flatMap(([, report]) => report.aiFailures),
     ].filter(
       (failure) =>
-        failure.endsWith(' Missionary') || failure.endsWith(' GreatProphet')
+        failure.endsWith(' Missionary') ||
+        failure.endsWith(' GreatProphet') ||
+        failure.endsWith(' Inquisitor')
     ),
     [],
   ],

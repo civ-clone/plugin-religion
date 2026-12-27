@@ -31,6 +31,5 @@ export declare class EnhanceReligionNow extends Strategy {
   attempt(action: PlayerAction<Unit>): boolean;
   private plan;
   private wouldEnhance;
-  private towards;
 }
 export default EnhanceReligionNow;

@@ -28,7 +28,7 @@ export declare const unitSpreads: (
   unit: Missionary,
   game?: Game
 ) => UnitSpreads | null;
-/** The religion a Missionary or a Great Prophet carries, by its class's name: null for one with none, or another unit. */
+/** The religion a Missionary, a Great Prophet or an Inquisitor carries, by its class's name: null for one with none, or another unit. */
 export declare const unitReligion: (unit: Unit, game?: Game) => string | null;
 /**
  * One thing a city can buy with its player's faith now: the item by its class's name, the cost, and the offer's id,

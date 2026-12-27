@@ -86,6 +86,8 @@ import {
 } from '@civ-clone/base-pantheon-beliefs/Beliefs';
 import IgnoresZoneOfControl from '@civ-clone/base-unit-trait-ignores-zone-of-control/IgnoresZoneOfControl';
 import GreatProphet from './GreatProphet';
+import Inquisitor from './Inquisitor';
+import registerInquisitor from './registerInquisitor';
 import Missionary from './Missionary';
 import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import Player from '@civ-clone/core-player/Player';
@@ -184,7 +186,9 @@ export const register = (game: Game): void => {
 
       return city === null ||
         religion === null ||
-        state.followersOf(city, religion) >= state.size(city)
+        state.followersOf(city, religion) >= state.size(city) ||
+        // An Inquisitor of the city's player keeps it out.
+        state.guarded(city, religion)
         ? null
         : religion;
     },
@@ -198,7 +202,7 @@ export const register = (game: Game): void => {
         .entries()
         .find(
           (founded) =>
-            founded.holyCity() === city &&
+            state.holyCityOf(founded) === city &&
             founded.founder() === city.player() &&
             state.holds(founded, PilgrimRoadsBelief)
         ) ?? null,
@@ -229,7 +233,7 @@ export const register = (game: Game): void => {
     ): number =>
       Math.round(
         NEIGHBOUR_PRESSURE *
-          (religion.holyCity() === source
+          (state.holyCityOf(religion) === source
             ? state.holds(religion, ShiningSeatBelief)
               ? SHINING_SEAT_MULTIPLIER
               : HOLY_CITY_MULTIPLIER
@@ -257,7 +261,7 @@ export const register = (game: Game): void => {
 
       return (
         lasting.of(city, religion) +
-        (religion.holyCity() === city
+        (state.holyCityOf(religion) === city
           ? FOUNDING_PRESSURE +
             state.size(city) * PRESSURE_PER_CITIZEN +
             lasting
@@ -423,7 +427,7 @@ export const register = (game: Game): void => {
       ])
     ),
 
-    // Buying with faith: a Missionary, offered in each city following a religion; a Temple, then a
+    // Buying with faith: a Missionary, offered in each city following a religion, and an Inquisitor once it's enhanced; a Temple, then a
     //  Cathedral, in any of their cities following a religion holding Open Doors; and a Gathering Hall, in any following
     //  one holding Gathering Halls; while they have the faith.
     new PlayerActionRule(
@@ -551,9 +555,9 @@ export const register = (game: Game): void => {
           return;
         }
 
-        const holyCity = religion.holyCity(),
+        const holyCity = state.holyCityOf(religion),
           [city = null] =
-            holyCity.player() === player && !holyCity.destroyed()
+            holyCity !== null && holyCity.player() === player
               ? [holyCity]
               : state.cities(player);
 
@@ -616,23 +620,23 @@ export const register = (game: Game): void => {
 
           const follows = state.majority(city);
 
-          // A holy city presses on itself too, while it follows its religion, so it keeps it as it grows.
-          sources
-            .filter(
+          // A holy city presses its religion on itself too, whatever it follows, so it keeps it as it grows, and may
+          //  come back to it.
+          [
+            ...sources.filter(
               ([source, religion]) =>
-                (source !== city || religion.holyCity() === city) &&
+                source !== city &&
                 source.tile().distanceFrom(city.tile()) <=
                   state.neighbourDistance(religion)
-            )
-            .forEach(([source, religion]) =>
-              state
-                .pressures()
-                .add(
-                  city,
-                  religion,
-                  pressureOn(city, source, religion, follows)
-                )
-            );
+            ),
+            ...state
+              .holyTo(city)
+              .map((religion): [City, FoundedReligion] => [city, religion]),
+          ].forEach(([source, religion]) =>
+            state
+              .pressures()
+              .add(city, religion, pressureOn(city, source, religion, follows))
+          );
 
           // Against what it last followed: a city that grew or shrank since may have changed already.
           state.refresh(city);
@@ -665,12 +669,13 @@ export const register = (game: Game): void => {
       )
     ),
 
-    // A Missionary carries what its city follows as it's made. A Great Prophet's is its player's own (`religionOfUnit`).
+    // A Missionary, or an Inquisitor, carries what its city follows as it's made. A Great Prophet's is its player's own (`religionOfUnit`).
     new Created(
       'religion:unit/created/religion',
       new Criterion(
         (unit: Unit): boolean =>
-          unit instanceof Missionary && !(unit instanceof GreatProphet)
+          unit instanceof Inquisitor ||
+          (unit instanceof Missionary && !(unit instanceof GreatProphet))
       ),
       new Effect((unit: Unit): void => {
         const city = unit.city(),
@@ -996,10 +1001,13 @@ export const register = (game: Game): void => {
       })
     ),
 
-    // A Missionary destroyed, its spreads and its religion are forgotten.
+    // A Missionary or an Inquisitor destroyed, its spreads and its religion are forgotten.
     new UnitDestroyed(
       'religion:unit/destroyed',
-      new Criterion((unit: Unit): boolean => unit instanceof Missionary),
+      new Criterion(
+        (unit: Unit): boolean =>
+          unit instanceof Missionary || unit instanceof Inquisitor
+      ),
       new Effect((unit: Unit): void => {
         const spreads = game.extension(missionarySpreads);
 
@@ -1086,6 +1094,8 @@ export const register = (game: Game): void => {
     )
   );
   game.strategies.register(enhanceReligionNow);
+
+  registerInquisitor(game, state, STRATEGY_PRIORITY);
 
   // The Holy Site, and its strategy, after the Missionary's.
   registerHolySite(

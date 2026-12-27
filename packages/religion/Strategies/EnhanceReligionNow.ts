@@ -2,7 +2,6 @@ import ActiveUnit from '@civ-clone/base-player-action-active-unit/ActiveUnit';
 import GreatProphet from '../GreatProphet';
 import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
 import Move from '@civ-clone/base-unit-action-move/Move';
-import Path from '@civ-clone/core-world-path/Path';
 import { PathFinderRegistry } from '@civ-clone/core-world-path/PathFinderRegistry';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import ReligionState from '../lib/state';
@@ -11,6 +10,7 @@ import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
 import Turn from '@civ-clone/core-turn-based-game/Turn';
 import Unit from '@civ-clone/core-unit/Unit';
+import stepTowards from '../lib/stepTowards';
 
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
 const STEPS_A_TURN = 30;
@@ -154,9 +154,10 @@ export class EnhanceReligionNow extends Strategy {
     }
 
     if (taken < STEPS_A_TURN && this.wouldEnhance(unit)) {
-      plan.move = this.towards(
+      plan.move = stepTowards(
         unit,
-        this._state.religionOf(unit.player())!.holyCity().tile()
+        this._state.religionOf(unit.player())!.holyCity().tile(),
+        this._pathFinders
       );
     }
 
@@ -176,35 +177,14 @@ export class EnhanceReligionNow extends Strategy {
       return false;
     }
 
-    const holyCity = religion.holyCity();
+    const holyCity = this._state.holyCityOf(religion);
 
     return (
-      !holyCity.destroyed() &&
+      holyCity !== null &&
       holyCity.player() === unit.player() &&
       this._landMasses.getByTile(holyCity.tile()) ===
         this._landMasses.getByTile(unit.tile()) &&
       this._state.unspent(unit)
-    );
-  }
-
-  // The first step on a path to `site`.
-  private towards(unit: Unit, site: Tile): Move | null {
-    const path = Path.for(unit, unit.tile(), site, this._pathFinders);
-
-    if (!path) {
-      return null;
-    }
-
-    const [next] = path.entries().filter((tile) => tile !== unit.tile());
-
-    if (next === undefined || !next.isNeighbourOf(unit.tile())) {
-      return null;
-    }
-
-    return (
-      (unit.actions(next).find((action) => action.constructor === Move) as
-        | Move
-        | undefined) ?? null
     );
   }
 }

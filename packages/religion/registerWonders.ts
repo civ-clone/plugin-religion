@@ -124,10 +124,7 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
     // Whether `city` meets `target`: is a holy city, for `holyCity`, or its player has discovered the advance.
     holds = (city: City, target: Target): boolean =>
       target instanceof Condition && target.id === holyCity.id
-        ? state
-            .founded()
-            .entries()
-            .some((founded) => founded.holyCity() === city)
+        ? state.holyTo(city).length > 0
         : target instanceof Condition
         ? false
         : discovered(city, target),

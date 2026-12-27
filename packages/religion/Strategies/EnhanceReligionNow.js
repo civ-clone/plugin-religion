@@ -6,9 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EnhanceReligionNow = void 0;
 const ActiveUnit_1 = __importDefault(require("@civ-clone/base-player-action-active-unit/ActiveUnit"));
 const GreatProphet_1 = __importDefault(require("../GreatProphet"));
-const Move_1 = __importDefault(require("@civ-clone/base-unit-action-move/Move"));
-const Path_1 = __importDefault(require("@civ-clone/core-world-path/Path"));
 const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
+const stepTowards_1 = __importDefault(require("../lib/stepTowards"));
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
 const STEPS_A_TURN = 30;
 /**
@@ -87,7 +86,7 @@ class EnhanceReligionNow extends Strategy_1.default {
             return plan;
         }
         if (taken < STEPS_A_TURN && this.wouldEnhance(unit)) {
-            plan.move = this.towards(unit, this._state.religionOf(unit.player()).holyCity().tile());
+            plan.move = (0, stepTowards_1.default)(unit, this._state.religionOf(unit.player()).holyCity().tile(), this._pathFinders);
         }
         return plan;
     }
@@ -100,25 +99,12 @@ class EnhanceReligionNow extends Strategy_1.default {
             this._state.enhancing(unit.player()) !== null) {
             return false;
         }
-        const holyCity = religion.holyCity();
-        return (!holyCity.destroyed() &&
+        const holyCity = this._state.holyCityOf(religion);
+        return (holyCity !== null &&
             holyCity.player() === unit.player() &&
             this._landMasses.getByTile(holyCity.tile()) ===
                 this._landMasses.getByTile(unit.tile()) &&
             this._state.unspent(unit));
-    }
-    // The first step on a path to `site`.
-    towards(unit, site) {
-        var _a;
-        const path = Path_1.default.for(unit, unit.tile(), site, this._pathFinders);
-        if (!path) {
-            return null;
-        }
-        const [next] = path.entries().filter((tile) => tile !== unit.tile());
-        if (next === undefined || !next.isNeighbourOf(unit.tile())) {
-            return null;
-        }
-        return ((_a = unit.actions(next).find((action) => action.constructor === Move_1.default)) !== null && _a !== void 0 ? _a : null);
     }
 }
 exports.EnhanceReligionNow = EnhanceReligionNow;

@@ -87,6 +87,12 @@ const counted = {
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
   unconverted: [] as string[],
+  // The orders to remove other religions given and those extinguishing a holy city, the religions
+  //  left in a city by the first, and spreads in a city an Inquisitor of another religion guards.
+  removals: 0,
+  extinguishings: 0,
+  heresiesLeft: 0,
+  spreadsPast: 0,
   // Huts that offered anything, and of them, those that didn't offer faith among it; and huts that gave faith.
   hutsOffering: 0,
   hutsWithoutFaith: 0,
@@ -209,6 +215,32 @@ const count = async (): Promise<void> => {
     )
   );
 
+  const { RemoveHeresy } = await import('@civ-clone/religion/RemoveHeresy'),
+    { ExtinguishReligion } = await import(
+      '@civ-clone/religion/ExtinguishReligion'
+    ),
+    remove = RemoveHeresy.prototype.perform,
+    extinguish = ExtinguishReligion.prototype.perform;
+
+  RemoveHeresy.prototype.perform = function (
+    this: InstanceType<typeof RemoveHeresy>
+  ) {
+    remove.call(this);
+    counted.removals++;
+    counted.heresiesLeft += registry('core-religion:pressure').filter(
+      (pressure) =>
+        pressure.city() === this.city() &&
+        pressure.religion() !== this.religion()
+    ).length;
+  };
+
+  ExtinguishReligion.prototype.perform = function (
+    this: InstanceType<typeof ExtinguishReligion>
+  ) {
+    extinguish.call(this);
+    counted.extinguishings++;
+  };
+
   SpreadReligion.prototype.perform = function (
     this: typeof SpreadReligion.prototype
   ) {
@@ -240,6 +272,10 @@ const count = async (): Promise<void> => {
     // As many as its player may, worked out by the add-on before the spread: Wandering Teachers, Retold Tales, Prophets'
     //  Chorus and what the rules add.
     const allowed = stateOf(defaultGame)!.spreadsOf(this.unit());
+
+    if (stateOf(defaultGame)!.guarded(city, religion)) {
+      counted.spreadsPast++;
+    }
 
     spreading = true;
 
@@ -675,11 +711,15 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .entries()
       .filter(
         (unit) =>
-          ['Missionary', 'GreatProphet'].includes(
+          ['Missionary', 'GreatProphet', 'Inquisitor'].includes(
             typeNameOf(unit.constructor as never)
           ) && !unit.destroyed()
       )
       .map((unit) => String(unit.id()))
+      .sort(),
+    // The religions with no holy city any more.
+    extinguished: registry('religion:extinguished-holy-cities')
+      .map((ended) => typeNameOf(ended.religion().religion()))
       .sort(),
     spreadsUsed: registry('religion:missionary-spreads')
       .map((spreads) => `${spreads.unit().id()} ${spreads.used()}`)
@@ -1507,6 +1547,23 @@ const page = async (): Promise<void> => {
       }),
       shrineSamples,
       turnsPlayed: turns,
+      inquisitors: {
+        bought: bought.filter(({ item }) => item === 'Inquisitor').length,
+        removals: counted.removals,
+        extinguishings: counted.extinguishings,
+        left: counted.heresiesLeft,
+        spreadsPast: counted.spreadsPast,
+        standing: stateOf(defaultGame)?.inquisitors().length ?? 0,
+        taken:
+          stateOf(defaultGame)
+            ?.founded()
+            .entries()
+            .filter((religion) => {
+              const city = stateOf(defaultGame)!.holyCityOf(religion);
+
+              return city !== null && city.player() !== religion.founder();
+            }).length ?? 0,
+      },
       seats: SEATS.length,
       players: defaultGame.players
         .entries()

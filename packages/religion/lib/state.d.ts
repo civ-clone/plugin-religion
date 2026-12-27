@@ -109,8 +109,8 @@ export declare class ReligionState {
   religionOf(player: Player): FoundedReligion | null;
   unitReligions(): UnitReligionRegistry;
   /**
-   * The religion `unit` carries, which it spreads, if any: a Great Prophet its player's own; a Missionary what its city
-   *  followed when it was made, or, where that isn't known (one made where nothing was followed, or from a save from
+   * The religion `unit` carries, which it spreads, if any: a Great Prophet its player's own; a Missionary or an
+   *  Inquisitor what its city followed when it was made, or, where that isn't known (one made where nothing was followed, or from a save from
    *  before it was kept), its player's own.
    */
   religionOfUnit(unit: Unit): FoundedReligion | null;
@@ -120,14 +120,45 @@ export declare class ReligionState {
    */
   missionariesOf(player: Player, religion: FoundedReligion): number;
   /**
-   * Whether a computer player would have `religion` spread to `city`: one not following it, and, for a religion that
-   *  isn't their own, not following their own either.
+   * Whether a computer player would have `religion` spread to `city`: one not following it, nor guarded against it, and,
+   *  for a religion that isn't their own, not following their own either.
    */
   worthSpreading(
     player: Player,
     religion: FoundedReligion,
     city: City
   ): boolean;
+  /** Every player's Inquisitors, by the religion each is recorded as carrying. */
+  inquisitors(): Unit[];
+  /** The Inquisitors of `city`'s player standing in it or beside it. */
+  guards(city: City): Unit[];
+  /** Whether an Inquisitor of another religion keeps `religion` from being spread in `city`. */
+  guarded(city: City, religion: FoundedReligion): boolean;
+  /** The religions other than `religion` that any of `city`'s citizens follow, the most followed first. */
+  otherReligions(city: City, religion: FoundedReligion): FoundedReligion[];
+  private othersFollowed;
+  /**
+   * Whether a computer player would use an Inquisitor of `religion` on `city`: it follows another religion, or enough of
+   *  its citizens do (HERESY_WORTH_PERCENT).
+   */
+  heretical(city: City, religion: FoundedReligion): boolean;
+  /** Whether a Missionary or a Great Prophet has spread a religion other than `religion` in `city`. */
+  preachedTo(city: City, religion: FoundedReligion): boolean;
+  /** Every religion but `religion` loses all its hold on `city`, what lasts of it included. */
+  removeHeresy(city: City, religion: FoundedReligion): void;
+  /** `religion`'s holy city, while it is still one: not once extinguished (`extinguish`), nor destroyed. */
+  holyCityOf(religion: FoundedReligion): City | null;
+  /** The religions `city` is the holy city of. */
+  holyTo(city: City): FoundedReligion[];
+  /** The religion `city` is the holy city of that its player didn't found, if any. */
+  takenHolyCityOf(city: City): FoundedReligion | null;
+  /** `player`'s cities that are the holy city of a religion they didn't found, where they founded one themselves. */
+  extinguishable(player: Player): City[];
+  /**
+   * `city` is the holy city of `religion` no more, for good, and those in it who followed `religion` follow `by`: all its
+   *  hold there passes to `by`, and lasts, as what a Great Prophet spreads does. Elsewhere `religion` carries on.
+   */
+  extinguish(city: City, religion: FoundedReligion, by: FoundedReligion): void;
   /** Whether the religion `player` founded holds `belief`. */
   holdsFor(player: Player, belief: BeliefType): boolean;
   /** How near, in squares, cities following `religion` press it on other cities. */
@@ -139,6 +170,8 @@ export declare class ReligionState {
     player: Player,
     religion?: FoundedReligion | null
   ): number;
+  /** What an Inquisitor of `religion` costs `player`, which only faith buys. */
+  inquisitorFaithCost(player: Player, religion: FoundedReligion): number;
   prophetsBorn(): ProphetsBornRegistry;
   /**
    * A Great Prophet born in `city`, of its player's faith or given to them, counted, and given the next name no other in
@@ -204,7 +237,7 @@ export declare class ReligionState {
   holds(religion: FoundedReligion | null, belief: BeliefType): boolean;
   /**
    * What `city` can buy with its player's faith now, and for how much: a Missionary, in a city following a
-   *  religion, whoever founded it; in one following a religion holding Open Doors, the set's Temple, then its Cathedral,
+   *  religion, whoever founded it, and an Inquisitor too, once that religion is enhanced; in one following a religion holding Open Doors, the set's Temple, then its Cathedral,
    *  where the set lets the city build it and it has none; and with Gathering Halls, a Gathering Hall, where it has
    *  none. Each only while the player has the faith.
    */
@@ -218,7 +251,7 @@ export declare class ReligionState {
   private canBuild;
   /**
    * What `city` is offered to buy with its player's faith, each the same `FaithPurchase` for as long as its item, its
-   *  cost and whose the city is stay the same, and, for a Missionary, the religion it would carry, so a client can name
+   *  cost and whose the city is stay the same, and, for a Missionary or an Inquisitor, the religion it would carry, so a client can name
    *  it by its id, and buys what it was shown.
    */
   purchasesIn(city: City): FaithPurchase[];

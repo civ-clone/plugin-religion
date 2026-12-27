@@ -175,7 +175,8 @@ export const religionReport = (
           ownCities: followers.filter((city) => city.player() === player)
             .length,
           holyCity:
-            founded.founder() === player
+            // None once it's extinguished.
+            founded.founder() === player && state.holyCityOf(founded) !== null
               ? {
                   name: holy.name(),
                   civilization: civilizationOf(holy.originalPlayer()),

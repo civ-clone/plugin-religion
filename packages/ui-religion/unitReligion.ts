@@ -18,7 +18,7 @@ const asText = { interpolation: { escapeValue: false } };
 const religionName = (religion: string): string =>
   t(`Religion.name.${religion}`, { defaultValue: religion, ...asText });
 
-// The religion a Missionary or a Great Prophet carries, by its class's name (`religion`, which `religion` sends with
+// The religion a Missionary, a Great Prophet or an Inquisitor carries, by its class's name (`religion`, which `religion` sends with
 //  the player's own and `worker.ts` with everyone else's), or null for one with none, or another unit.
 const carriedBy = (unit: object): string | null => {
   const religion = (unit as { religion?: unknown }).religion;
@@ -84,7 +84,7 @@ const drawReligion = (
 };
 
 /**
- * Which religion a Missionary or a Great Prophet carries, on the map: any player's, as another's spreads theirs. The 3D
+ * Which religion a Missionary, a Great Prophet or an Inquisitor carries, on the map: any player's, as another's spreads theirs. The 3D
  *  map says its name on the unit's flag, as it has no room for a picture there.
  */
 export const unitReligionMark: UnitMark = {

@@ -37,6 +37,7 @@ import {
 import GreatProphet from '@civ-clone/religion/GreatProphet';
 import { HagiaSophia } from '@civ-clone/religion/Wonders';
 import HolySite from '@civ-clone/religion/HolySite';
+import Inquisitor from '@civ-clone/religion/Inquisitor';
 import Missionary from '@civ-clone/religion/Missionary';
 import Pantheon from '@civ-clone/core-religion/Pantheon';
 import Religion from '@civ-clone/core-religion/Religion';
@@ -78,7 +79,7 @@ const beliefLinks = new Map<BeliefType, (Function | string)[]>([
   [LayBrothersBelief, [Shrine]],
   [QuietRoomsBelief, [Shrine]],
   [GreatHallsBelief, ['Temple']],
-  [HumbleOrdersBelief, [Missionary]],
+  [HumbleOrdersBelief, [Missionary, Inquisitor]],
   [BurningZealBelief, [Missionary]],
   [ChosenVoiceBelief, [GreatProphet]],
   [RetoldTalesBelief, [Missionary]],
@@ -279,8 +280,8 @@ const foundPantheon = async (
 //    changed. A founding refused is told to them;
 //  - Faith, Pantheon and Religion are concepts in the Civilopedia, linked to each other, and Faith and Religion to the
 //    Missionary;
-//  - another player's city shows its religion, as last seen, as the player's own cities do, and their Missionaries and
-//    Great Prophets the religion they carry.
+//  - another player's city shows its religion, as last seen, as the player's own cities do, and their Missionaries,
+//    Great Prophets and Inquisitors the religion they carry.
 contribute('@civ-clone/ui-religion', {
   actionHandlers: [
     [
@@ -356,7 +357,7 @@ contribute('@civ-clone/ui-religion', {
     {
       Item: Religion,
       kind: 'concept',
-      links: [Faith, Pantheon, Missionary, GreatProphet],
+      links: [Faith, Pantheon, Missionary, GreatProphet, Inquisitor],
     },
     // The Holy Site has its page as a tile improvement, from the rules: its links are added to it.
     { Item: HolySite, kind: 'tileImprovement', links: [GreatProphet, Faith] },
@@ -366,6 +367,8 @@ contribute('@civ-clone/ui-religion', {
       kind: 'unit',
       links: [Religion, Faith, HolySite, HagiaSophia],
     },
+    // The Inquisitor, which only faith buys, likewise.
+    { Item: Inquisitor, kind: 'unit', links: [Religion, Faith, Missionary] },
     // The Gathering Hall, which only faith buys, so the rules' build list doesn't bring it.
     { Item: GatheringHall, kind: 'improvement', links: [Faith] },
     // Each belief, under its kind.

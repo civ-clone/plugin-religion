@@ -88,6 +88,21 @@ unit('greatprophet', [
   '...b.rrkrr...',
   'bbbbksskssdbb',
 ]);
+unit('inquisitor', [
+  '.y....rrr....',
+  '.y....ddd....',
+  'yOy.ddddddd..',
+  '.b...kskk....',
+  '.b...ssss....',
+  '.b.dddwwddd..',
+  '.sddddwwdddd.',
+  '.b.dddwwdrrd.',
+  '.b..ddwwdrrs.',
+  '....rrrrr....',
+  '....ddwwd....',
+  '...dddwwdd...',
+  'bbbbksskssdbb',
+]);
 put(
   'faith',
   ['...k...', '..kyk..', '..kyk..', '.kwwgk.', '.kwwgk.', '.kwwgk.', '.kyyyk.'],

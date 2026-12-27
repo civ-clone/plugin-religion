@@ -24,19 +24,24 @@ import greatProphet from './art/greatprophet.png';
 import holySite from './art/holysite.png';
 import hexGreatProphet from './art/hex/greatprophet.png';
 import hexHolySite from './art/hex/holysite.png';
+import hexInquisitor from './art/hex/inquisitor.png';
 import hexMissionary from './art/hex/missionary.png';
 import isoGreatProphet from './art/iso/greatprophet.png';
 import isoHolySite from './art/iso/holysite.png';
+import isoInquisitor from './art/iso/inquisitor.png';
 import isoMissionary from './art/iso/missionary.png';
+import inquisitor from './art/inquisitor.png';
 import missionary from './art/missionary.png';
 import civ1Faith from './art/civ1/faith.png';
 import civ1GreatProphet from './art/civ1/greatprophet.png';
 import civ1HolySite from './art/civ1/holysite.png';
+import civ1Inquisitor from './art/civ1/inquisitor.png';
 import civ1Missionary from './art/civ1/missionary.png';
 import civ2Faith from './art/civ2/faith.png';
 import civ2FaithScreen from './art/civ2/faith-screen.png';
 import civ2GreatProphet from './art/civ2/greatprophet.png';
 import civ2HolySite from './art/civ2/holysite.png';
+import civ2Inquisitor from './art/civ2/inquisitor.png';
 import civ2Missionary from './art/civ2/missionary.png';
 import borobudur from './art/wonders/borobudur.png';
 import gatheringHall from './art/buildings/gatheringhall.png';
@@ -53,7 +58,8 @@ import { unitDetailRows } from '@civ-clone/ui-client/lib/unitDetailRows';
 import { unitMarks } from '@civ-clone/ui-client/lib/unitMarks';
 import { unitActionIcons } from '@civ-clone/ui-assets/lib/unitActionIcon';
 import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
-import { t } from 'i18next';
+import i18next, { t } from 'i18next';
+import religionNames from './religionNames';
 import { yieldKinds } from '@civ-clone/ui-assets/lib/yieldKinds';
 
 // The faith the player has, and what their cities make a turn after it, as the treasury's pill has its gold: the
@@ -92,16 +98,19 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
   'civ1-pixelart': {
     'units/missionary': missionary,
     'units/greatprophet': greatProphet,
+    'units/inquisitor': inquisitor,
     'improvements/holysite': holySite,
   },
   'hex-pixelart': {
     'units/missionary': hexMissionary,
     'units/greatprophet': hexGreatProphet,
+    'units/inquisitor': hexInquisitor,
     'improvements/holysite': hexHolySite,
   },
   'iso-pixelart': {
     'units/missionary': isoMissionary,
     'units/greatprophet': isoGreatProphet,
+    'units/inquisitor': isoInquisitor,
     'improvements/holysite': isoHolySite,
   },
 };
@@ -114,12 +123,14 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
   civ1: {
     'units/missionary': civ1Missionary,
     'units/greatprophet': civ1GreatProphet,
+    'units/inquisitor': civ1Inquisitor,
     'improvements/holysite': civ1HolySite,
     'city/faith': civ1Faith,
   },
   civ2: {
     'units/missionary': civ2Missionary,
     'units/greatprophet': civ2GreatProphet,
+    'units/inquisitor': civ2Inquisitor,
     'improvements/holysite': civ2HolySite,
     'city/faith': civ2FaithScreen,
     'icons/small/faith': civ2Faith,
@@ -130,6 +141,7 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
 const civ2Anchors = {
   'units/missionary': { shield: { x: 42, y: 12 } },
   'units/greatprophet': { shield: { x: 42, y: 17 } },
+  'units/inquisitor': { shield: { x: 43, y: 12 } },
 };
 
 /**
@@ -149,12 +161,14 @@ const civ2Anchors = {
  *  - a Missionary spreads its religion with R, or its button, in the city it stands in or one beside it, choosing
  *    which where there are more. Moving it into a city beside it asks whether to spread there, rather than doing it
  *    without a word. Its button's picture is faith's own, and its details say how many spreads it has left;
- *  - each Missionary and Great Prophet, whoever's, has its religion's badge on the map, or its name on its flag on the 3D
+ *  - an Inquisitor removes other religions from the city it stands in, or one of its player's beside it, with R, or its
+ *    button, which names them; and a Great Prophet ends a holy city its player has taken being one with X;
+ *  - each Missionary, Great Prophet and Inquisitor, whoever's, has its religion's badge on the map, or its name on its flag on the 3D
  *    one, and its button and its details name it;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
- *  - Faith has its icon, a candle, and the Missionary, the Great Prophet and the Holy Site their sprites, in each of
+ *  - Faith has its icon, a candle, and the Missionary, the Great Prophet, the Inquisitor and the Holy Site their sprites, in each of
  *    the pixel-art packs, square, hexagonal and isometric, and in Civilization's and Civilization II's imported sets,
  *    drawn to stand among the player's own. The religions' icons are in each pixel-art pack and Civilization's
  *    imported set, which the interface draws its icons from; with any other interface art, a badge shows the religion's
@@ -221,11 +235,18 @@ export default (scope: GameScope): void => {
   // Bought from the city screen's Religion section, not from a panel.
   scope.register(playerActions, 'BuyWithFaith', { panel: 'elsewhere' });
   scope.register(unitActionKeys, 'SpreadReligion', { key: 'R' });
+  // No unit can do both.
+  scope.register(unitActionKeys, 'RemoveHeresy', { key: 'R' });
+  scope.register(unitActionKeys, 'ExtinguishReligion', { key: 'X' });
   scope.register(unitActionKeys, 'BuildHolySite', { key: 'H' });
   scope.register(unitActionKeys, 'EnhanceReligion', { key: 'E' });
   // Spread religion is offered beside a city, as the order towards its square: its own button and key, and moving into
   //  the city asks first, rather than spreading without a word. Its picture is faith's own.
   scope.register(neighbourOrders, 'SpreadReligion', true);
+  scope.register(neighbourOrders, 'RemoveHeresy', true);
+  scope.register(neighbourOrders, 'ExtinguishReligion', true);
+  // The religions an order names, more than one of them: "Islam and Taoism".
+  i18next.services.formatter?.add('religionNames', religionNames);
   scope.register(unitActionIcons, 'SpreadReligion', () => [
     { type: 'image', path: 'city/faith', interface: true },
   ]);
@@ -254,7 +275,7 @@ export default (scope: GameScope): void => {
         : null;
     },
   });
-  // On the 3D map, the Missionary and the Great Prophet are each one figure on foot, a pack and staff in hand, as the
+  // On the 3D map, the Missionary, the Great Prophet and the Inquisitor are each one figure on foot, a pack and staff in hand, as the
   //  Explorer is, where the model set has no model of its own for them; not a squad of spearmen.
   scope.register(unitLooks, 'Missionary', {
     shape: 'foot',
@@ -263,6 +284,12 @@ export default (scope: GameScope): void => {
     squad: 1,
   });
   scope.register(unitLooks, 'GreatProphet', {
+    shape: 'foot',
+    era: 'ancient',
+    gear: 'pack',
+    squad: 1,
+  });
+  scope.register(unitLooks, 'Inquisitor', {
     shape: 'foot',
     era: 'ancient',
     gear: 'pack',
