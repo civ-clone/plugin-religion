@@ -354,6 +354,8 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
       purchases,
       unit: {
         text: mark?.text,
+        // On the 3D map's flag, drawn rather than said: which religion's, and in which art.
+        flag: mark?.flag?.split(' ')[0],
         drawn: drawn.length,
         initial: drawn[drawn.length - 1],
         row: unitReligionRow.row(carrier),

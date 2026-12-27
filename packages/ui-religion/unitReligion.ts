@@ -26,6 +26,25 @@ const carriedBy = (unit: object): string | null => {
   return typeof religion === 'string' && religion !== '' ? religion : null;
 };
 
+// The interface's art, and its sprite of the religion's icon where that's loaded, or null.
+const iconOf = (religion: string) => {
+  const icon = religionIconName(religion),
+    art = interfaceArt(),
+    sprite = icon === undefined ? null : interfaceSpriteName(icon, art);
+
+  return {
+    art,
+    sprite: sprite !== null && hasPreloadedImage(sprite, art) ? sprite : null,
+  };
+};
+
+// What names how the disc looks, which changes as the art its icon is from does, or is loaded.
+const flagOf = (religion: string): string => {
+  const { art, sprite } = iconOf(religion);
+
+  return `${religion} ${art.id} ${sprite ?? ''}`;
+};
+
 // A disc in the religion's colour, as a city's plate has it, with the faith's symbol, or its initial where the art has
 //  no icon for it.
 const drawReligion = (
@@ -35,9 +54,7 @@ const drawReligion = (
 ): void => {
   const radius = size / 2,
     line = Math.max(1, Math.round(size / 12)),
-    icon = religionIconName(religion),
-    art = interfaceArt(),
-    sprite = icon === undefined ? null : interfaceSpriteName(icon, art);
+    { art, sprite } = iconOf(religion);
 
   context.beginPath();
   context.arc(x + radius, y + radius, radius - line / 2, 0, Math.PI * 2);
@@ -47,7 +64,7 @@ const drawReligion = (
   context.strokeStyle = '#000000';
   context.stroke();
 
-  if (sprite !== null && hasPreloadedImage(sprite, art)) {
+  if (sprite !== null) {
     const image = getPreloadedImage(sprite, art),
       [width, height] = imageSize(image);
 
@@ -85,7 +102,7 @@ const drawReligion = (
 
 /**
  * Which religion a Missionary, a Great Prophet or an Inquisitor carries, on the map: any player's, as another's spreads theirs. The 3D
- *  map says its name on the unit's flag, as it has no room for a picture there.
+ *  map has the same disc on the unit's flag: drawn afresh for each religion, and as the art its icon is from changes.
  */
 export const unitReligionMark: UnitMark = {
   order: 20,
@@ -97,6 +114,7 @@ export const unitReligionMark: UnitMark = {
       ? null
       : {
           text: religionName(religion),
+          flag: flagOf(religion),
           draw: (context, box) => drawReligion(context, box, religion),
         };
   },

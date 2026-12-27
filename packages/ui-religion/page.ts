@@ -163,8 +163,8 @@ const civ2Anchors = {
  *    without a word. Its button's picture is faith's own, and its details say how many spreads it has left;
  *  - an Inquisitor removes other religions from the city it stands in, or one of its player's beside it, with R, or its
  *    button, which names them; and a Great Prophet ends a holy city its player has taken being one with X;
- *  - each Missionary, Great Prophet and Inquisitor, whoever's, has its religion's badge on the map, or its name on its flag on the 3D
- *    one, and its button and its details name it;
+ *  - each Missionary, Great Prophet and Inquisitor, whoever's, has its religion's badge on the map, on its flag on the
+ *    3D one, and its button and its details name it;
  *  - a Great Prophet builds a Holy Site on the square it stands on with H;
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
