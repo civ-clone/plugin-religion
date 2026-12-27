@@ -23,7 +23,8 @@ let choices = 0;
 
 /**
  * Enter on a choice in `body` (a religion or a belief) does what the window's main button does, as Enter on that button
- *  does. Without it, Enter on a radio reaches the window, which only closes, leaving a question unanswered.
+ *  does. Without it, Enter on a radio reaches the window, which only closes, leaving a question unanswered. One held down
+ *  since before the window opened, or that ends what's being composed, answers nothing.
  */
 export const enterConfirms = (body: HTMLElement, confirm: () => void): void =>
   body.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -37,7 +38,9 @@ export const enterConfirms = (body: HTMLElement, confirm: () => void): void =>
     event.preventDefault();
     event.stopPropagation();
 
-    confirm();
+    if (!event.repeat && !event.isComposing) {
+      confirm();
+    }
   });
 
 /** The beliefs offered of `kind`, by their classes' names: those of no kind are those of none of the others. */

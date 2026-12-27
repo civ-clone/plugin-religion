@@ -75,6 +75,7 @@ import {
 import GatheringHall from '../GatheringHall';
 import { faithBought } from '../FaithBought';
 import Sell from '@civ-clone/core-treasury/Rules/Sell';
+import CityCost from '@civ-clone/core-city/Rules/Cost';
 import SpendCost from '@civ-clone/core-treasury/SpendCost';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import BuyWithFaith from '@civ-clone/core-religion/BuyWithFaith';
@@ -1093,6 +1094,13 @@ describe('the beliefs that change what a city makes', (): void => {
       expect(state.store(other).value()).to.equal(1000 - GATHERING_HALL_COST);
       expect(cityYield(Faith, theirs) - faith).to.equal(GATHERING_HALL_FAITH);
       expect(reduceYield(theirs.yields(), GatheringHallContent)).to.equal(-1);
+      // As the Civilopedia says it does, from the rule's own description.
+      expect(
+        game.rules
+          .get(CityCost)
+          .filter((rule) => rule.id() === 'religion:city/cost/gathering-hall')
+          .flatMap((rule) => rule.descriptions())
+      ).to.eql([{ type: 'content', subject: GatheringHall, value: 1 }]);
       // One a city.
       expect(
         state.purchasesIn(theirs).map((purchase) => purchase.item())
@@ -1174,7 +1182,7 @@ describe('the beliefs that change what a city makes', (): void => {
 
       // First, in the gold its owner's treasury is of, though the set's own rules come first.
       expect(sale(bought)[0]).to.eql([Gold, 0]);
-      expect(sale(built)).to.eql([
+      expect(sale(built as GatheringHall)).to.eql([
         [Faith, GATHERING_HALL_SHIELDS],
         [Gold, GATHERING_HALL_SHIELDS],
       ]);

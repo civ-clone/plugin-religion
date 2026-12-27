@@ -208,6 +208,89 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
     lastWindow = openWindow(['Shinto']),
     lastText = lastWindow.querySelector('.religion-window p')?.textContent;
 
+  // Every window that offers beliefs, in each interface, whose window has keys of its own: Enter on a choice does what
+  //  its main button does, once, and Enter held down since before it opened does nothing.
+  const { applyInterface, interfaces } = await import(
+      '@civ-clone/ui-platform/lib/interfaceMode'
+    ),
+    { FoundPantheonAction } = await import(
+      '@civ-clone/ui-religion/FoundPantheonAction'
+    ),
+    { EnhanceReligionAction } = await import(
+      '@civ-clone/ui-religion/EnhanceReligionAction'
+    ),
+    offered = {
+      id: 'action',
+      offer: 'offer',
+      value: { offer: 'offer' },
+      cost: 10,
+      religions: [{ _: 'Shinto' }],
+      religionType: { _: 'Shinto' },
+      beliefs: [{ _: 'HearthSpiritsBelief' }],
+      founderBeliefs: [{ _: 'AlmsBowlsBelief' }],
+      followerBeliefs: [{ _: 'FieldBlessingsBelief' }],
+      enhancerBeliefs: [{ _: 'FervourBelief' }],
+    },
+    entered: { [ui: string]: { [question: string]: unknown[] } } = {};
+
+  for (const { id } of interfaces()) {
+    applyInterface(id, null);
+    entered[id] = {};
+
+    for (const [question, Question, picks] of [
+      ['PantheonOffered', FoundPantheonAction, [null]],
+      ['ReligionOffered', FoundReligionAction, ['founder', 'follower']],
+      [
+        'ReligionEnhancementOffered',
+        EnhanceReligionAction,
+        ['follower', 'enhancer'],
+      ],
+    ] as [string, any, unknown[]][]) {
+      new Question(
+        { ...offered, _: question, picks },
+        windowTransport
+      ).activate();
+
+      const open = document.querySelectorAll<HTMLElement>('dialog.window'),
+        press = (init: object): void => {
+          const event = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+          });
+
+          // linkedom's events take neither from what they're made with.
+          Object.entries(init).forEach(([name, value]) =>
+            Object.defineProperty(event, name, { value })
+          );
+          radios(open[open.length - 1]!)[0]!.dispatchEvent(event);
+        };
+
+      press({ repeat: true });
+      press({ isComposing: true });
+
+      const held = actionsSent.splice(0).length;
+
+      press({});
+      entered[id]![question] = [
+        held,
+        ...actionsSent.splice(0).map(({ name, chosen }) => [name, chosen]),
+      ];
+    }
+  }
+
+  // The faith buildings' own pages say what they gather.
+  const { GATHERING_HALL_COST, GATHERING_HALL_FAITH } = await import(
+      '@civ-clone/religion/numbers'
+    ),
+    pageOf = (item: string): string =>
+      i18next.t(`Civilopedia.text.${item}`, { defaultValue: '' }),
+    buildingPages = [
+      pageOf('Shrine') !== '',
+      pageOf('GatheringHall').includes(`for ${GATHERING_HALL_COST},`),
+      pageOf('GatheringHall').includes(`gathers ${GATHERING_HALL_FAITH} `),
+    ];
+
   // A Missionary's religion on the map, in its details and on its orders' buttons, as the worker sends it by name.
   const { GameScope } = await import('@civ-clone/ui-platform/lib/registry'),
     { default: startPage } = await import('@civ-clone/ui-religion/page'),
@@ -267,6 +350,8 @@ const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms)),
           )
         ),
       },
+      entered,
+      buildingPages,
       windows: {
         byButton,
         byEnter,

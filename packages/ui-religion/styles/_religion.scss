@@ -25,6 +25,14 @@
     margin-inline: 1.5em 0;
   }
 
+  // A belief's name, a link in the midst of a line, takes only its words' room: not a window's button's own margins,
+  //  which put a gap before the comma after it.
+  button.entry-link {
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
   // The religions to choose from when founding one: each its icon and name beside its radio button, in as many columns
   //  as the window has room for, set in as the window's paragraphs are.
   .religion-choices {
