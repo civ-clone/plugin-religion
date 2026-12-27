@@ -108,14 +108,21 @@ export declare class ReligionState {
   holdsFor(player: Player, belief: BeliefType): boolean;
   /** How near, in squares, cities following `religion` press it on other cities. */
   neighbourDistance(religion: FoundedReligion): number;
+  /** What `player` pays in faith for `item`, whose listed price is `listed`: as the rules have it (`FaithPrice`). */
+  price(player: Player, item: Function, listed: number): number;
   /** What a Missionary costs `player` bought with faith. */
   missionaryFaithCost(player: Player): number;
   /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
   greatProphetFaith(player: Player): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
-  /** What founding the next pantheon costs: more for each founded by those who found them (`foundsReligions`). */
-  pantheonCost(): number;
+  /** What founding the next pantheon costs `player`. */
+  pantheonCost(player: Player): number;
+  /**
+   * The next pantheon's listed price, whoever founds it: more for each founded by those who found them
+   *  (`foundsReligions`).
+   */
+  listedPantheonCost(): number;
   /** Calls `listener` each time a pantheon is founded, or a religion founded or enhanced, so beliefs are held. */
   whenBeliefsChange(listener: () => void): void;
   private beliefsChanged;
@@ -227,8 +234,8 @@ export declare class ReligionState {
     offer: EnhancementOffer,
     beliefs: BeliefType[]
   ): Enhancement | null;
-  /** What founding the next religion costs: more for each founded by those who found them (`foundsReligions`). */
-  foundingCost(): number;
+  /** What founding the next religion costs `player`: more for each founded by those who found them (`foundsReligions`). */
+  foundingCost(player: Player): number;
   /**
    * What `player` is offered to found, if anything, as the same `FoundingOffer` for as long as its religions, cost and
    *  beliefs stay the same: a client tells an offer that has changed by its id.

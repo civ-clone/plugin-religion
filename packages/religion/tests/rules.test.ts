@@ -364,11 +364,11 @@ describe('religion rules', (): void => {
         before = faithOf(goodyHut, unit);
 
       expect(before.constructor).to.equal(FaithGoodyHut);
-      expect(before.amount()).to.equal(state.pantheonCost());
+      expect(before.amount()).to.equal(state.listedPantheonCost());
 
       before.perform();
 
-      expect(state.store(player).value()).to.equal(state.pantheonCost());
+      expect(state.store(player).value()).to.equal(state.listedPantheonCost());
 
       const holy = cityOf(player);
 
@@ -393,7 +393,7 @@ describe('religion rules', (): void => {
       after.perform();
 
       expect(state.store(player).value()).to.equal(
-        state.pantheonCost() + GOODY_HUT_FAITH
+        state.listedPantheonCost() + GOODY_HUT_FAITH
       );
     });
 

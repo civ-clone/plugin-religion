@@ -75,10 +75,10 @@ const religionReport = (player, state, game) => {
             return belief === null ? null : (0, DataObject_1.typeNameOf)(belief);
         })(),
         pantheonRefusal: state.pantheonRefusal(player),
-        pantheonCost: state.pantheonCost(),
+        pantheonCost: state.pantheonCost(player),
         pantheons: state.pantheons().length,
         foundingRefusal: state.foundingRefusal(player),
-        foundingCost: state.foundingCost(),
+        foundingCost: state.foundingCost(player),
         religionsAllowed: state.religionsAllowed(),
         religionsLeft: state.religionsLeft(),
         religions: state

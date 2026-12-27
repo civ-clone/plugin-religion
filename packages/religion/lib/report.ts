@@ -147,10 +147,10 @@ export const religionReport = (
       return belief === null ? null : typeNameOf(belief);
     })(),
     pantheonRefusal: state.pantheonRefusal(player),
-    pantheonCost: state.pantheonCost(),
+    pantheonCost: state.pantheonCost(player),
     pantheons: state.pantheons().length,
     foundingRefusal: state.foundingRefusal(player),
-    foundingCost: state.foundingCost(),
+    foundingCost: state.foundingCost(player),
     religionsAllowed: state.religionsAllowed(),
     religionsLeft: state.religionsLeft(),
     religions: state

@@ -486,7 +486,7 @@ const register = (game) => {
             askingOthers = false;
         }
     }), new Effect_1.default((goodyHut, unit) => state.founded().byFounder(unit.player()) === null
-        ? new GoodyHuts_1.FaithGoodyHut(goodyHut, unit, state, state.pantheonCost())
+        ? new GoodyHuts_1.FaithGoodyHut(goodyHut, unit, state, state.listedPantheonCost())
         : new GoodyHuts_1.ProphetRumoursGoodyHut(goodyHut, unit, state, numbers_1.GOODY_HUT_FAITH)));
     game.rules.register(hutFaith);
     // The religious Wonders.

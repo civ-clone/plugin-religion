@@ -11,6 +11,7 @@ import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import FoundedReligion from '@civ-clone/core-religion/FoundedReligion';
+import FaithPrice from '../Rules/FaithPrice';
 import FoundsReligions from '@civ-clone/core-religion/Rules/FoundsReligions';
 import Game from '@civ-clone/core-game/Game';
 import GreatProphet from '../GreatProphet';
@@ -105,6 +106,93 @@ const setUp = (faith: number) => {
 };
 
 describe('ReligionState', (): void => {
+  describe('price', (): void => {
+    // One player pays `ratio` of every price, as a computer player does by the difficulty.
+    const pays = (game: Game, payer: Player, ratio: number): void =>
+      game.rules.register(
+        new FaithPrice(
+          `test:faith-price/${++ids}`,
+          new Criterion(
+            (_: number, player: Player): boolean => player === payer
+          ),
+          new Effect((): number => ratio)
+        )
+      );
+
+    it('should be what’s listed with no rule, and for a player none is for', (): void => {
+      const { game, player, state } = setUp(0),
+        other = new Player(game.rules);
+
+      expect(state.price(player, Missionary, 60)).to.equal(60);
+
+      pays(game, other, 1.6);
+
+      expect(state.price(player, Missionary, 60)).to.equal(60);
+      expect(state.price(other, Missionary, 60)).to.equal(96);
+    });
+
+    it('should multiply by every rule’s, rounded to whole faith', (): void => {
+      const { game, player, state } = setUp(0);
+
+      pays(game, player, 1.4);
+      pays(game, player, 0.5);
+
+      expect(state.price(player, Missionary, 15)).to.equal(11);
+    });
+
+    it('should be every faith price’s, for that player alone', (): void => {
+      const { game, player, state } = setUp(0),
+        other = new Player(game.rules);
+
+      pays(game, player, 0.8);
+
+      expect([
+        state.pantheonCost(player),
+        state.foundingCost(player),
+        state.missionaryFaithCost(player),
+        state.greatProphetFaith(player),
+      ]).to.eql([8, 200, 48, 160]);
+      expect([
+        state.pantheonCost(other),
+        state.foundingCost(other),
+        state.missionaryFaithCost(other),
+        state.greatProphetFaith(other),
+      ]).to.eql([10, 250, 60, 200]);
+      // What a goody hut gives, whoever finds it.
+      expect(state.listedPantheonCost()).to.equal(10);
+    });
+
+    it('should offer, and charge, what a player can only afford at their own price', (): void => {
+      const { city, game, player, state } = setUp(48);
+
+      expect(state.purchase(city)).to.equal(null);
+
+      pays(game, player, 0.8);
+
+      const purchase = state.purchase(city);
+
+      expect(purchase?.cost()).to.equal(48);
+
+      Missionary.build = (() => ({})) as unknown as typeof Missionary.build;
+
+      try {
+        expect(state.buy(player, purchase!)).not.to.equal(null);
+      } finally {
+        delete (Missionary as { build?: unknown }).build;
+      }
+
+      expect(state.store(player).value()).to.equal(0);
+    });
+
+    it('should not offer what a player can only afford at the listed price', (): void => {
+      const { city, game, player, state } = setUp(MISSIONARY_FAITH_COST);
+
+      pays(game, player, 1.6);
+
+      expect(state.purchase(city)).to.equal(null);
+    });
+  });
+
   describe('purchase', (): void => {
     it('should offer a Missionary in a city following its player’s religion, the same offer while it stands', (): void => {
       const { city, state } = setUp(MISSIONARY_FAITH_COST),
@@ -401,17 +489,17 @@ describe('ReligionState', (): void => {
     it('should cost more for each pantheon founded in the world', (): void => {
       const { other, player, state } = pantheonsFor(10_000);
 
-      expect(state.pantheonCost()).to.equal(FIRST_PANTHEON_COST);
+      expect(state.pantheonCost(player)).to.equal(FIRST_PANTHEON_COST);
 
       state.foundPantheon(player, WanderingTeachersBelief);
 
-      expect(state.pantheonCost()).to.equal(
+      expect(state.pantheonCost(player)).to.equal(
         FIRST_PANTHEON_COST + NEXT_PANTHEON_COST
       );
 
       state.foundPantheon(other, HearthSpiritsBelief);
 
-      expect(state.pantheonCost()).to.equal(
+      expect(state.pantheonCost(player)).to.equal(
         FIRST_PANTHEON_COST + 2 * NEXT_PANTHEON_COST
       );
     });
@@ -500,7 +588,7 @@ describe('ReligionState', (): void => {
 
     it('should found with a founder and a follower belief left, holding them, spending the cost and converting the holy city', (): void => {
       const { holyCity, other, state } = founding(),
-        cost = state.foundingCost(),
+        cost = state.foundingCost(other),
         founded = state.found(other, OtherReligion, [
           PilgrimRoadsBelief,
           DevotionBelief,
@@ -631,7 +719,7 @@ describe('ReligionState', (): void => {
       expect(offer.religion()).to.equal(OtherReligion);
       expect(offer.religionNamed('FourthReligion')).to.equal(FourthReligion);
       expect(offer.religionNamed('TestReligion')).to.equal(null);
-      expect(offer.cost()).to.equal(state.foundingCost());
+      expect(offer.cost()).to.equal(state.foundingCost(other));
       // Not the enhancer, which comes with enhancing: a founder and a follower, one of each.
       expect(offer.beliefs()).to.eql([DevotionBelief, PilgrimRoadsBelief]);
       expect(offer.picks()).to.eql(['founder', 'follower']);
@@ -796,24 +884,24 @@ describe('ReligionState', (): void => {
       it('should leave the others their places where one founded a religion before the rule', (): void => {
         const { none, say, second, state, third } = world();
 
-        const cost = state.pantheonCost();
+        const cost = state.pantheonCost(second);
 
         expect(state.found(none[0], OtherReligion, null)).not.to.equal(null);
         expect(
           state.foundPantheon(none[0], WanderingTeachersBelief)
         ).not.to.equal(null);
-        expect(state.pantheonCost()).to.be.greaterThan(cost);
+        expect(state.pantheonCost(second)).to.be.greaterThan(cost);
 
         say();
 
-        expect(state.pantheonCost()).to.equal(cost);
+        expect(state.pantheonCost(second)).to.equal(cost);
 
         // Its religion stays, over and above the three civilizations' own.
         expect(state.founded().length).to.equal(2);
         expect(state.religionsAllowed()).to.equal(maxReligions(3) + 1);
         expect(state.religionsLeft()).to.equal(2);
         // Nor does it make the next dearer: one civilization has founded.
-        expect(state.foundingCost()).to.equal(
+        expect(state.foundingCost(second)).to.equal(
           FIRST_FOUNDING_COST + NEXT_FOUNDING_COST
         );
         expect(state.found(second, ThirdReligion, null)).not.to.equal(null);

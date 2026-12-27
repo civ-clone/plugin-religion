@@ -964,7 +964,7 @@ export const register = (game: Game): void => {
     new Effect(
       (goodyHut: GoodyHut, unit: Unit): FaithGoodyHut =>
         state.founded().byFounder(unit.player()) === null
-          ? new FaithGoodyHut(goodyHut, unit, state, state.pantheonCost())
+          ? new FaithGoodyHut(goodyHut, unit, state, state.listedPantheonCost())
           : new ProphetRumoursGoodyHut(goodyHut, unit, state, GOODY_HUT_FAITH)
     )
   );
