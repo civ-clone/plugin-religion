@@ -25,7 +25,7 @@ import {
   NEXT_PANTHEON_COST,
   PANTHEON_BELIEFS_EXCLUSIVE,
   PRESSURE_PER_CITIZEN,
-  PROPHETS_SAVED_FOR,
+  TURNS_SAVED_FOR_PROPHET,
   WANDERING_TEACHERS_SPREADS,
   greatProphetPrice,
   maxReligions,
@@ -166,6 +166,8 @@ export class ReligionState {
     [number, IBuildable | null]
   >();
   private _purchases = new WeakMap<City, Map<IBuildable, OfferMade>>();
+  // The holy cities a computer player has saved for the Prophet to end, and since which turn: not saved with the game.
+  private _savedFor = new WeakMap<City, { player: Player; since: number }>();
   private _pantheonOffers = new WeakMap<Player, PantheonOffer>();
   private _turn: () => number;
 
@@ -578,19 +580,28 @@ export class ReligionState {
    * Whether `player`, a computer one, spends no faith on Missionaries or Inquisitors, but keeps it for the Great Prophet
    *  that ends a holy city they've taken: one on the land it's born on, for it to walk to. That city presses its
    *  religion on itself and on their cities near it each turn, so there'd always be one more to buy, and never the faith
-   *  for the Prophet. Only for their first few (`PROPHETS_SAVED_FOR`), so they don't save for ever for one that can't get
-   *  there, or that costs thousands.
+   *  for the Prophet. For `TURNS_SAVED_FOR_PROPHET` turns from when they first save for each, and no longer.
    */
   savingForProphet(player: Player): boolean {
-    const religion = this.religionOf(player),
+    const taken = this.extinguishable(player),
+      religion = taken.length === 0 ? null : this.religionOf(player),
       born = religion === null ? null : this.prophetsCity(player, religion),
       landOf = (city: City) => this._game.landMasses.getByTile(city.tile()),
-      land = born === null ? null : landOf(born);
+      land = born === null ? null : landOf(born),
+      turn = this._game.turn.value();
 
     return (
       land !== null &&
-      this.prophetsBorn().ofFaith(player) < PROPHETS_SAVED_FOR &&
-      this.extinguishable(player).some((city) => landOf(city) === land)
+      taken
+        .filter((city) => landOf(city) === land)
+        .some((city) => {
+          const known = this._savedFor.get(city),
+            since = known?.player === player ? known.since : turn;
+
+          this._savedFor.set(city, { player, since });
+
+          return turn < since + TURNS_SAVED_FOR_PROPHET;
+        })
     );
   }
 

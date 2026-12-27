@@ -72,10 +72,11 @@ export const INQUISITOR_FAITH_COST = 100;
 export const INQUISITORS_AT_ONCE = 2;
 
 /**
- * How many Great Prophets, of those born of its faith, a computer player saves for to end a holy city it has taken: each
- *  costs much more than the last, so past these it spends its faith as it would otherwise.
+ * How many turns a computer player saves its faith for the Great Prophet that ends a holy city it has taken. By then it
+ *  has come, at 5 faith a turn or more for its first or second, or it can't: one that lives still keeps the next from
+ *  being born, or the way there is blocked.
  */
-export const PROPHETS_SAVED_FOR = 3;
+export const TURNS_SAVED_FOR_PROPHET = 60;
 
 /**
  * How many of a city's citizens, in a hundred, must follow other religions for a computer player to use an Inquisitor on
