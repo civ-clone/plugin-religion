@@ -1,3 +1,4 @@
+import { prophetsBorn } from '../ProphetsBorn';
 import {
   BOROBUDUR_MISSIONARIES,
   GREAT_MOSQUE_OF_DJENNE_SPREADS,
@@ -411,6 +412,11 @@ describe('religious Wonders', (): void => {
 
       expect(names()).to.eql(Array(HAGIA_SOPHIA_PROPHETS).fill('GreatProphet'));
       expect(made.every(([, where]) => where === city)).to.equal(true);
+      // Counted among those born, which names them, but not of the player's faith, so the next costs no more.
+      expect([
+        game.extension(prophetsBorn).total(),
+        game.extension(prophetsBorn).ofFaith(city.player()),
+      ]).to.eql([HAGIA_SOPHIA_PROPHETS, 0]);
 
       found();
       complete(game, city, HagiaSophia);

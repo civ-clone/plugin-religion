@@ -1,3 +1,4 @@
+import UseMissionary from '../Strategies/UseMissionary';
 import { Action as UnitActionRule } from '@civ-clone/core-unit/Rules/Action';
 import ActiveUnit from '@civ-clone/base-player-action-active-unit/ActiveUnit';
 import BuildHolySite from '../BuildHolySite';
@@ -316,6 +317,25 @@ describe('the Holy Site', (): void => {
 
       expect(strategy.handles(new ActiveUnit(player, prophet))).to.equal(false);
       expect(prophet.destroyed()).to.equal(false);
+    });
+
+    it('should spread to a lone city after all, with nowhere to build one', (): void => {
+      const { beyond, game, land, player, strategy } = setUp(),
+        action = new ActiveUnit(player, unitOf(game, player, land)),
+        useMissionary = game.strategies
+          .entries()
+          .find((other) => other instanceof UseMissionary)!;
+
+      addCity(game, cityOf(new Player(game.rules), beyond, []));
+
+      // Left to the Holy Site's while there's somewhere to build.
+      expect(useMissionary.handles(action)).to.equal(false);
+
+      new HolySite(land, game.rules);
+      game.turn.increment();
+
+      expect(strategy.handles(action)).to.equal(false);
+      expect(useMissionary.handles(action)).to.equal(true);
     });
 
     it('should leave a Missionary alone, were it offered one', (): void => {

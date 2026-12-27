@@ -7,6 +7,7 @@ import Missionary from '../Missionary';
 import Move from '@civ-clone/base-unit-action-move/Move';
 import Path from '@civ-clone/core-world-path/Path';
 import { PathFinderRegistry } from '@civ-clone/core-world-path/PathFinderRegistry';
+import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import ReligionState from '../lib/state';
 import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
@@ -28,8 +29,8 @@ const BLOCKED_TURNS = 5;
 //  spreads four times, and would be left with most of them and nothing to use them on.
 const TOO_FEW_CITIES = 1;
 
-// How many turns running a Great Prophet that has spread, and has nothing left to spread to, waits before it's let go:
-//  another is born only once it's gone, and a new city on its land may yet give it something to do.
+// How many turns running a Great Prophet that has spread waits, with nothing left to spread to or no way there, before
+//  it's let go: another is born only once it's gone, and a new city on its land may yet give it something to do.
 const IDLE_TURNS = 10;
 
 // The most steps it takes in a turn: on railroads a move may cost nothing, and a turn must still end.
@@ -64,8 +65,12 @@ const spreadFor = (unit: Unit, state: ReligionState): SpreadReligion | null =>
  */
 export class UseMissionary extends Strategy {
   private _cities: CityRegistry;
-  // Since which turn each Great Prophet that has spread has had nothing to do.
-  private _idle = new WeakMap<Unit, number>();
+  // Since which turn each Great Prophet that has spread has done nothing, the last it was asked, and whose it was: not
+  //  asked for a turn, or changing hands, it waits afresh.
+  private _idle = new WeakMap<
+    Unit,
+    { last: number; player: Player; since: number }
+  >();
   private _landMasses: LandMassRegistry;
   private _leaves: (unit: Unit) => boolean = () => false;
   private _pathFinders: PathFinderRegistry;
@@ -119,13 +124,10 @@ export class UseMissionary extends Strategy {
       return false;
     }
 
-    if (this.spread(unit) !== null || this.step(unit) !== null) {
-      this._idle.delete(unit);
+    // Asked first, so a turn whose spread or move doesn't happen counts too.
+    const done = this.done(unit);
 
-      return true;
-    }
-
-    return this.done(unit);
+    return this.spread(unit) !== null || this.step(unit) !== null || done;
   }
 
   // Whether `unit` is a Great Prophet better used otherwise, while it can be.
@@ -149,16 +151,21 @@ export class UseMissionary extends Strategy {
     );
   }
 
-  // Whether `unit` is a Great Prophet that can only spread, and has had nowhere to for long enough.
+  // Whether `unit` is a Great Prophet that can only spread, and hasn't, nor moved to, for long enough.
   private done(unit: Unit): boolean {
     if (!(unit instanceof GreatProphet) || this._state.unspent(unit)) {
       return false;
     }
 
     const turn = this._turn.value(),
-      since = this._idle.get(unit) ?? turn;
+      player = unit.player(),
+      known = this._idle.get(unit),
+      since =
+        known !== undefined && known.player === player && turn - known.last <= 1
+          ? known.since
+          : turn;
 
-    this._idle.set(unit, since);
+    this._idle.set(unit, { last: turn, player, since });
 
     return turn - since >= IDLE_TURNS;
   }
@@ -211,6 +218,7 @@ export class UseMissionary extends Strategy {
         return false;
       }
 
+      this._idle.delete(unit);
       this._routes.delete(unit);
 
       return true;
@@ -255,6 +263,8 @@ export class UseMissionary extends Strategy {
 
       return false;
     }
+
+    this._idle.delete(unit);
 
     if (known !== undefined) {
       known.taken++;

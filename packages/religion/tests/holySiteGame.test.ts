@@ -1,3 +1,4 @@
+import UseMissionary from '../Strategies/UseMissionary';
 import {
   builtRules,
   removedRules,
@@ -51,6 +52,7 @@ import EnhanceReligionNow from '../Strategies/EnhanceReligionNow';
 import HeldBelief from '@civ-clone/core-religion/HeldBelief';
 import ReligionEnhancementOffered from '@civ-clone/core-religion/ReligionEnhancementOffered';
 import { kindOf } from '@civ-clone/core-religion/Belief';
+import Missionary from '../Missionary';
 import { missionarySpreads } from '../MissionarySpreads';
 import registerReligionBeliefs from '@civ-clone/base-religion-beliefs/registerBeliefs';
 
@@ -392,6 +394,68 @@ describe('the Holy Site, in a game', (): void => {
 
       expect(prophet.destroyed()).to.equal(true);
       expect(holySiteOn(square)).to.equal(false);
+    });
+
+    it('should be let go when every move towards the last city is refused', async (): Promise<void> => {
+      const { addCity, game, moves, prophetAt, world } = await setUp(),
+        prophet = prophetAt(world.get(3, 2));
+
+      addCity(world.get(5, 5), new Player(game.rules));
+      moves.valid = false;
+      game.extension(missionarySpreads).forUnit(prophet).use();
+      await playTurns(game, prophet, 10);
+
+      expect(prophet.destroyed()).to.equal(false);
+
+      await playTurns(game, prophet, 3);
+
+      expect(prophet.destroyed()).to.equal(true);
+    });
+
+    it('should wait afresh once it changes hands, or after turns it isn’t asked', async (): Promise<void> => {
+      const { game, player, prophetAt, world } = await setUp(),
+        prophet = prophetAt(world.get(3, 2)),
+        rival = new Player(game.rules);
+
+      game.extension(missionarySpreads).forUnit(prophet).use();
+      await playTurns(game, prophet, 9);
+      prophet.transfer(rival);
+      await playTurns(game, prophet, 9);
+      prophet.transfer(player);
+      await playTurns(game, prophet, 9);
+      game.turn.increment();
+      game.turn.increment();
+      await playTurns(game, prophet, 10);
+
+      expect(prophet.destroyed()).to.equal(false);
+
+      await playTurns(game, prophet, 1);
+
+      expect(prophet.destroyed()).to.equal(true);
+    });
+
+    it('should leave alone a Missionary that has spread, and a Great Prophet that hasn’t, however long they wait', async (): Promise<void> => {
+      const { city, game, player, prophetAt, world } = await setUp(),
+        missionary = new Missionary(city, player, world.get(3, 2), game.rules),
+        useMissionary = game.strategies
+          .entries()
+          .find((strategy) => strategy instanceof UseMissionary)!,
+        // A Great Prophet at sea, or anywhere it can't build, with every city following its religion.
+        prophet = prophetAt(world.get(2, 2));
+
+      game.units.register(missionary);
+      game.extension(missionarySpreads).forUnit(missionary).use();
+
+      for (let turn = 0; turn < 20; turn++) {
+        game.turn.increment();
+        [missionary, prophet].forEach((unit) => {
+          unit.moves().set(1);
+
+          expect(useMissionary.handles(new ActiveUnit(player, unit))).to.equal(
+            false
+          );
+        });
+      }
     });
 
     it('should go on to a city that turns up meanwhile', async (): Promise<void> => {
