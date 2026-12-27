@@ -248,7 +248,7 @@ export const registerWonders = (game: Game, state: ReligionState): void => {
     ),
 
     // Borobudur: Missionaries appear in its city when it's completed. As with Hagia Sophia's Great Prophet, they're
-    //  given whether or not its player has founded a religion, and spread the one they found, once they have.
+    //  given whether or not its player has founded a religion, and each carries what its city follows, or, where it follows nothing, spreads the one they found, once they have.
     new BuildingComplete(
       'religion:city/building-complete/borobudur',
       new Criterion(

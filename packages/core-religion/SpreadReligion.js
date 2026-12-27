@@ -9,7 +9,7 @@ const Action_1 = __importDefault(require("@civ-clone/core-unit/Action"));
 const Moved_1 = __importDefault(require("@civ-clone/core-unit/Rules/Moved"));
 const Spread_1 = __importDefault(require("./Rules/Spread"));
 /**
- * A unit spreads its player's religion to the city it stands in. What that does (how much pressure, and whether the
+ * A unit spreads a religion, `religion`, to a city, `city`: which it carries, and where it may, is the rules package's. What that does (how much pressure, and whether the
  *  unit is used up) is the rules package's, as `Spread` rules.
  */
 class SpreadReligion extends Action_1.default {

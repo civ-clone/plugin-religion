@@ -57,7 +57,7 @@ export const MISSIONARY_SPREADS = 2;
 export const MISSIONARY_COST = 30;
 
 /**
- * What a Missionary costs bought with faith, in a city following its player's religion: Civilization V's is 200, but
+ * What a Missionary costs bought with faith, in a city following a religion: Civilization V's is 200, but
  *  faith comes slower here, a few a turn, where founding costs 200, so less.
  */
 export const MISSIONARY_FAITH_COST = 60;

@@ -236,8 +236,8 @@ const register = (game) => {
         new FoundPantheonNow_1.default(game.rules, state),
         new FoundReligionNow_1.default(game.rules, state),
         new AnswerFoundingQuestion_1.default(game.rules, state),
-        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
-        new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, game.cityBuilds, game.units, state),
+        new BuildMissionary_1.default(game.rules, game.cities, game.landMasses, game.units, state),
+        new BuyMissionary_1.default(game.rules, game.cities, game.landMasses, state),
         new BuildShrine_1.default(game.rules, game.cityGrowth, game.cityImprovements, game.units, state),
         new UseMissionary_1.default(game.rules, game.cities, game.landMasses, game.pathFinders, game.turn, state),
     ];
@@ -355,19 +355,35 @@ const register = (game) => {
     ...(0, UnitTraits_1.unitTraits)('religion:unit/trait', Missionary_1.default, NonCombatant_1.default, IgnoresZoneOfControl_1.default), new Build_1.default('religion:city/build/missionary-needs-a-religion', Missionary_1.default, new Criterion_1.default((city, BuildItem) => BuildItem === Missionary_1.default), new Effect_1.default((city) => new Criterion_1.default(() => state.majority(city) !== null))), 
     // A Missionary carries what its city follows as it's made. A Great Prophet's is its player's own (`religionOfUnit`).
     new Created_1.default('religion:unit/created/religion', new Criterion_1.default((unit) => unit instanceof Missionary_1.default && !(unit instanceof GreatProphet_1.default)), new Effect_1.default((unit) => {
-        const city = unit.city(), religion = city === null ? null : state.majority(city);
+        var _a;
+        const city = unit.city(), 
+        // A city can lose its majority as it grows and finish one in the same step, before its record is brought up
+        //  to date: the Missionary carries what it was made following, as recorded.
+        religion = city === null
+            ? null
+            : (_a = state.majority(city)) !== null && _a !== void 0 ? _a : game.extension(CityMajority_1.cityMajorities).forCity(city);
         if (religion !== null) {
             state.unitReligions().carry(unit, religion);
         }
     })), 
-    // A city that comes to follow nothing stops building one.
-    new MajorityChanged_1.default('religion:city/majority-changed/missionary-build', new Criterion_1.default((city, _, now) => now === null && !city.destroyed()), new Effect_1.default((city) => game.cityBuilds
+    // A city that comes to follow nothing stops building one, and one that comes to follow another religion pays what
+    //  that religion's cost.
+    new MajorityChanged_1.default('religion:city/majority-changed/missionary-build', new Criterion_1.default((city) => !city.destroyed()), new Effect_1.default((city, _, now) => game.cityBuilds
         .filter((cityBuild) => {
         var _a;
         return cityBuild.city() === city &&
             ((_a = cityBuild.building()) === null || _a === void 0 ? void 0 : _a.item()) === Missionary_1.default;
     })
-        .forEach((cityBuild) => cityBuild.revalidate()))), 
+        .forEach((cityBuild) => now === null ? cityBuild.revalidate() : cityBuild.reprice()))), 
+    // One made where nothing was followed has its player's own religion, which it keeps as it changes hands.
+    new Transferred_1.default('religion:unit/transferred/religion', new Criterion_1.default((unit) => unit instanceof Missionary_1.default &&
+        !(unit instanceof GreatProphet_1.default) &&
+        state.unitReligions().of(unit) === null), new Effect_1.default((unit, _, before) => {
+        const religion = state.religionOf(before);
+        if (religion !== null) {
+            state.unitReligions().carry(unit, religion);
+        }
+    })), 
     // The Shrine: any city can build it, as Civilization V's needs only Pottery, and it's the first faith a player has,
     //  as no city gathers any of its own; gathers faith in its city; lost whenever the city is taken, as Civ1's Temple
     //  is, retaken by its founder or not.

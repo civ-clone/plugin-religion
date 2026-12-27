@@ -30,6 +30,8 @@ import GreatProphet from '../GreatProphet';
 import HeldBelief from '@civ-clone/core-religion/HeldBelief';
 import LandMass from '@civ-clone/core-world/LandMass';
 import Missionary from '../Missionary';
+import Path from '@civ-clone/core-world-path/Path';
+import PathFinder from '@civ-clone/core-world-path/PathFinder';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Religion from '@civ-clone/core-religion/Religion';
@@ -39,6 +41,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import UnitCreated from '@civ-clone/core-unit/Rules/Created';
 import UnitDestroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
+import EnhanceReligion from '@civ-clone/core-religion/EnhanceReligion';
 import UseMissionary from '../Strategies/UseMissionary';
 import { expect } from 'chai';
 import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
@@ -277,7 +280,7 @@ describe('the religion a unit carries', (): void => {
   });
 
   it('should be named in what a client is sent of the unit and its order', (): void => {
-    const { addCity, city, game, missionaryFrom, stranger } = setUp(),
+    const { addCity, city, game, missionaryFrom, own, stranger } = setUp(),
       data = getAdditionalData(game),
       of = (Type: unknown, value: unknown): unknown =>
         data
@@ -289,6 +292,9 @@ describe('the religion a unit carries', (): void => {
     expect(
       of(SpreadReligion, spreads(game, missionary, addCity(stranger)))
     ).to.equal('OwnReligion');
+    expect(of(EnhanceReligion, { religion: () => own })).to.equal(
+      'OwnReligion'
+    );
     expect(of(Missionary, missionaryFrom(addCity(stranger)))).to.equal(null);
   });
 
@@ -340,7 +346,55 @@ describe('the religion a unit carries', (): void => {
   });
 });
 
+describe('a Missionary of no recorded religion', (): void => {
+  it('should keep its player’s own when it changes hands', (): void => {
+    const { addCity, missionaryFrom, other, own, player, state } = setUp(),
+      missionary = missionaryFrom(addCity(player));
+
+    expect(state.unitReligions().of(missionary)).to.equal(null);
+    missionary.transfer(other);
+    expect(state.religionOfUnit(missionary)).to.equal(own);
+  });
+});
+
 describe('who can have a Missionary', (): void => {
+  it('should carry what its city followed, though the city outgrew following it as it was made', (): void => {
+    const { addCity, foreign, game, missionaryFrom, player, state } = setUp(),
+      city = addCity(player);
+
+    state.pressures().add(city, foreign, 3000);
+    game.cityGrowth.getByCity(city).size = () => 2;
+    state.refresh(city);
+    expect(state.majority(city)).to.equal(foreign);
+
+    // Grown, its record isn't up to date until its turn's end.
+    game.cityGrowth.getByCity(city).size = () => 5;
+    expect(state.majority(city)).to.equal(null);
+    expect(state.religionOfUnit(missionaryFrom(city))).to.equal(foreign);
+
+    state.refresh(city);
+    expect(state.unitReligions().of(missionaryFrom(city))).to.equal(null);
+  });
+
+  it('should be priced again where its city converts while building it', (): void => {
+    const { addCity, follow, foreign, game, holds, own, stranger } = setUp(),
+      free = addCity(stranger),
+      cityBuild = new CityBuild(free, game.availableCityBuildItems, game.rules),
+      cost = (): number => cityBuild.building()!.cost().value();
+
+    game.cityBuilds.register(cityBuild);
+    holds(own, HumbleOrdersBelief);
+    follow(free, own);
+    cityBuild.build(Missionary);
+
+    const less = cost();
+
+    follow(free, foreign);
+
+    expect(cityBuild.building()?.item()).to.equal(Missionary);
+    expect(cost()).to.be.greaterThan(less);
+  });
+
   it('should be anyone with a city that follows a religion, bought with faith, and no city that follows none', (): void => {
     const { addCity, follow, own, state, stranger } = setUp(),
       free = addCity(stranger),
@@ -421,6 +475,73 @@ describe('a computer player’s Missionary of another’s religion', (): void =>
         .forCity(free)
         .map((pressure) => pressure.religion())
     ).to.eql([foreign]);
+  });
+
+  it('should take none of the places of their own', (): void => {
+    const context = setUp(),
+      { addCity, city, foreign, follow, game, missionaryFrom } = context,
+      { player, state, stranger } = context,
+      converted = addCity(player),
+      buys = game.strategies
+        .entries()
+        .find((strategy) => strategy instanceof BuyMissionary)!,
+      action = new BeforeTurn(player, null as never);
+
+    addCity(stranger);
+    follow(converted, foreign);
+    [city, converted].forEach((each) =>
+      game.cityBuilds.register(
+        new CityBuild(each, game.availableCityBuildItems, game.rules)
+      )
+    );
+    state.store(player).add(MISSIONARY_FAITH_COST);
+    [converted, converted].forEach((from) => missionaryFrom(from));
+
+    expect(buys.handles(action)).to.equal(true);
+
+    [city, city].forEach((from) => missionaryFrom(from));
+
+    expect(buys.handles(action)).to.equal(false);
+  });
+
+  it('should pass over a nearer city following their own for one farther that follows neither', (): void => {
+    const context = setUp(),
+      { addCity, city, follow, foreign, game, missionaryFrom } = context,
+      { player, stranger } = context,
+      converted = addCity(player),
+      strategy = game.strategies
+        .entries()
+        .find((strategy) => strategy instanceof UseMissionary) as UseMissionary,
+      far = addCity(stranger),
+      unit = missionaryFrom(converted),
+      here = unit.tile(),
+      sought: Tile[] = [];
+
+    follow(converted, foreign);
+    game.extension(unitReligions).carry(unit, foreign);
+
+    // Neither city's beside it, and its own player's is the nearer.
+    [city, converted, far].forEach((each, index) =>
+      Object.assign(each.tile(), {
+        distanceFrom: (): number => index + 2,
+        isNeighbourOf: (): boolean => false,
+      })
+    );
+    here.isNeighbourOf = () => false;
+
+    class SeekingPathFinder extends PathFinder {
+      generate(): Path {
+        sought.push(this.end());
+
+        return new Path(this.start(), this.end());
+      }
+    }
+
+    game.pathFinders.register(SeekingPathFinder);
+    game.turn.increment();
+    strategy.handles(new ActiveUnit(player, unit));
+
+    expect(sought).to.eql([far.tile()]);
   });
 
   it('should not be bought or built, though their own is', (): void => {

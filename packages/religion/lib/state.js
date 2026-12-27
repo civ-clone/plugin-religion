@@ -236,6 +236,23 @@ class ReligionState {
         return ((_a = (unit instanceof GreatProphet_1.default ? null : this.unitReligions().of(unit))) !== null && _a !== void 0 ? _a : this.religionOf(unit.player()));
     }
     /**
+     * How many Missionaries of `religion` `player` has, counting those their cities following it are building: not Great
+     *  Prophets, which come besides them, nor Missionaries of another religion, which take none of its places.
+     */
+    missionariesOf(player, religion) {
+        return (this._game.units
+            .getByPlayer(player)
+            .filter((unit) => unit instanceof Missionary_1.default &&
+            !(unit instanceof GreatProphet_1.default) &&
+            !unit.destroyed() &&
+            this.religionOfUnit(unit) === religion).length +
+            this.cities(player).filter((city) => {
+                var _a;
+                return ((_a = this._game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) ===
+                    Missionary_1.default && this.majority(city) === religion;
+            }).length);
+    }
+    /**
      * Whether a computer player would have `religion` spread to `city`: one not following it, and, for a religion that
      *  isn't their own, not following their own either.
      */

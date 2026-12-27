@@ -83,7 +83,7 @@ const counted = {
   // Spreads a page couldn't ask for: the renderer's worker finds an order among the unit's actions towards the tile
   //  the order is aimed at, so one there must spread to the same city.
   unaskable: 0,
-  // Spreads that didn't add exactly the Missionary's pressure for its own player's religion to the city it stood in.
+  // Spreads that didn't add exactly the Missionary's pressure for the religion it carries to the city it stood in.
   misspread: 0,
   // Religions whose holy city didn't follow them as they were founded.
   unconverted: [] as string[],
@@ -214,6 +214,7 @@ const count = async (): Promise<void> => {
   ) {
     const city = this.city(),
       religion = this.religion(),
+      carried = stateOf(defaultGame)!.religionOfUnit(this.unit()),
       before = pressureOn(city, religion),
       lastingBefore = lastingOn(city, religion);
 
@@ -269,7 +270,7 @@ const count = async (): Promise<void> => {
 
     // What it spreads lasts, as the rest of the city's pressure doesn't.
     if (
-      religion.founder() !== this.unit().player() ||
+      religion !== carried ||
       pressureOn(city, religion) - before !== spread ||
       lastingOn(city, religion) - lastingBefore !== spread
     ) {

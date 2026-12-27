@@ -500,7 +500,7 @@ const checks = [
     true,
   ],
   [
-    'computer players build Missionaries and spread with them, each spread its own religion, at its strength, and one a page could ask for',
+    'computer players build Missionaries and spread with them, each spread the religion it carries, at its strength, and one a page could ask for',
     [
       ticked.counted.spreads > 0,
       ticked.counted.misspread,
