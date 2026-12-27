@@ -122,7 +122,11 @@ const registerWonders = (game, state) => {
     //  has founded a religion. Without one it can't spread yet (`spreadableAt` and `UseMissionary` ask for the religion
     //  its player has founded when it would spread), and waits until they have; while it lives no Great Prophet is born
     //  of their faith, as only one is at a time.
-    new BulidingComplete_1.default('religion:city/building-complete/hagia-sophia', new Criterion_1.default((cityBuild, built) => built instanceof Wonders_1.HagiaSophia), new Effect_1.default((cityBuild) => give(cityBuild.city(), GreatProphet_1.default, numbers_1.HAGIA_SOPHIA_PROPHETS)), new Description_1.default({
+    new BulidingComplete_1.default('religion:city/building-complete/hagia-sophia', new Criterion_1.default((cityBuild, built) => built instanceof Wonders_1.HagiaSophia), new Effect_1.default((cityBuild) => {
+        for (let made = 0; made < numbers_1.HAGIA_SOPHIA_PROPHETS; made++) {
+            state.bearProphet(cityBuild.city(), false);
+        }
+    }), new Description_1.default({
         type: 'religion_free_units',
         subject: Wonders_1.HagiaSophia,
         unit: GreatProphet_1.default,

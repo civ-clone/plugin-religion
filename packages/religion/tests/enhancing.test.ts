@@ -1,6 +1,5 @@
 import {
   BURNING_ZEAL_PERCENT,
-  CHOSEN_VOICE_FAITH,
   CHOSEN_VOICE_PERCENT,
   GREAT_PROPHET_FAITH,
   GREAT_PROPHET_PRESSURE,
@@ -331,7 +330,7 @@ describe('the enhancer beliefs', (): void => {
 
     held.register(new HeldBelief(religion, ChosenVoiceBelief, held));
 
-    expect(state.greatProphetFaith(player)).to.equal(CHOSEN_VOICE_FAITH);
+    expect(state.greatProphetFaith(player)).to.equal(150);
     expect(state.pressureOf(prophet)).to.equal(
       (GREAT_PROPHET_PRESSURE * (100 + CHOSEN_VOICE_PERCENT)) / 100
     );

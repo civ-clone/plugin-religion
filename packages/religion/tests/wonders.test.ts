@@ -369,7 +369,8 @@ describe('religious Wonders', (): void => {
       GreatProphet.build = ((city: City) => {
         made.push(['GreatProphet', city]);
 
-        return null;
+        // As much of a unit as naming it asks for.
+        return { name: () => null, setName: () => {} };
       }) as unknown as typeof GreatProphet.build;
       Missionary.build = ((city: City) => {
         made.push(['Missionary', city]);

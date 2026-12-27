@@ -68,6 +68,9 @@ const numbers_2 = require("../numbers");
 const FoundingOffer_1 = __importDefault(require("@civ-clone/core-religion/FoundingOffer"));
 const ExtraSpreads_1 = __importDefault(require("../Rules/ExtraSpreads"));
 const FaithPrice_1 = __importDefault(require("../Rules/FaithPrice"));
+const GreatProphetPrice_1 = __importDefault(require("../Rules/GreatProphetPrice"));
+const prophetNames_1 = require("../prophetNames");
+const ProphetsBorn_1 = require("../ProphetsBorn");
 const GreatProphet_1 = __importDefault(require("../GreatProphet"));
 const Missionary_1 = __importDefault(require("../Missionary"));
 const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rules/MajorityChanged"));
@@ -238,11 +241,31 @@ class ReligionState {
                 ? 1 - numbers_1.HUMBLE_ORDERS_PERCENT / 100
                 : 1)));
     }
-    /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
+    prophetsBorn() {
+        return this._game.extension(ProphetsBorn_1.prophetsBorn);
+    }
+    /**
+     * A Great Prophet born in `city`, of its player's faith or given to them, counted, and given the next name no other in
+     *  the game has had, until they have all been given.
+     */
+    bearProphet(city, ofFaith) {
+        const born = this.prophetsBorn(), prophet = GreatProphet_1.default.build(city, this._game.rules), name = prophetNames_1.prophetNames[born.total()];
+        born.add(city.player(), ofFaith);
+        if (name !== undefined && prophet.name() === null) {
+            prophet.setName(name);
+        }
+        return prophet;
+    }
+    /**
+     * The faith at which a Great Prophet is born to `player`, the founder of a religion: dearer for each they've had born of
+     *  it (`GreatProphetPrice`), less a share with Chosen Voice, as they pay it (`price`).
+     */
     greatProphetFaith(player) {
-        return this.price(player, GreatProphet_1.default, this.holdsFor(player, Beliefs_1.ChosenVoiceBelief)
-            ? numbers_1.CHOSEN_VOICE_FAITH
-            : numbers_1.GREAT_PROPHET_FAITH);
+        const had = this.prophetsBorn().ofFaith(player), [listed = (0, numbers_1.greatProphetPrice)(had)] = this._game.rules.process(GreatProphetPrice_1.default, player, had);
+        return this.price(player, GreatProphet_1.default, Math.round(listed *
+            (this.holdsFor(player, Beliefs_1.ChosenVoiceBelief)
+                ? 1 - numbers_1.CHOSEN_VOICE_DISCOUNT_PERCENT / 100
+                : 1)));
     }
     /** How many times each of `player`'s Missionaries can spread their religion. */
     missionarySpreads(player) {

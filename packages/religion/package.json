@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/religion",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Religion for any civ-clone game, ticked in New Game's Rules section: Shrines, Temples and following cities produce faith, players found the world's religions with it, religions spread from city to city and by Missionaries, and computer players do all of it too.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-religion.git",
@@ -63,7 +63,7 @@
     "@civ-clone/core-tile-improvement": "^0.1.6",
     "@civ-clone/core-treasury": "^0.1.10",
     "@civ-clone/core-turn-based-game": "^0.1.10",
-    "@civ-clone/core-unit": "^0.1.33",
+    "@civ-clone/core-unit": "^0.1.37",
     "@civ-clone/core-wonder": "^0.1.5",
     "@civ-clone/core-world": "^0.1.26",
     "@civ-clone/core-world-path": "^0.1.3",

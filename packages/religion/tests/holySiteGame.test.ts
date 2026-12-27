@@ -342,7 +342,7 @@ describe('the Holy Site, in a game', (): void => {
       expect(prophet.destroyed()).to.equal(false);
     });
 
-    it('should build one rather than idle when the only city to spread to can’t be reached', async (): Promise<void> => {
+    it('should build one rather than idle when the only cities to spread to can’t be reached', async (): Promise<void> => {
       const {
           addCity,
           game,
@@ -356,8 +356,10 @@ describe('the Holy Site, in a game', (): void => {
         square = world.get(3, 2),
         prophet = prophetAt(square);
 
-      // A rival's city, which doesn't follow the religion, that the prophet can't walk to.
+      // A rival's cities, which don't follow the religion, that the prophet can't walk to: two, as for one alone it
+      //  would build at once.
       addCity(world.get(5, 5), new Player(game.rules));
+      addCity(world.get(5, 4), new Player(game.rules));
       moves.valid = false;
       game.turn.increment();
 
@@ -367,11 +369,43 @@ describe('the Holy Site, in a game', (): void => {
         await game.strategies.attempt(new ActiveUnit(player, prophet))
       ).to.equal(false);
 
-      // Next turn the Missionary's strategy leaves that city alone, and the prophet builds where it stands.
-      await playTurns(game, prophet, 1);
+      // Then the other. Once the Missionary's strategy leaves both alone, the prophet builds where it stands.
+      await playTurns(game, prophet, 2);
 
       expect(prophet.destroyed()).to.equal(true);
       expect(holySiteOn(square)).to.equal(true);
+    });
+  });
+
+  describe('a computer player’s Great Prophet that has spread its religion', (): void => {
+    it('should be let go once it has had nowhere to spread it for ten turns, so another can be born', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, world } = await setUp(),
+        square = world.get(3, 2),
+        prophet = prophetAt(square);
+
+      game.extension(missionarySpreads).forUnit(prophet).use();
+      await playTurns(game, prophet, 10);
+
+      expect(prophet.destroyed()).to.equal(false);
+
+      await playTurns(game, prophet, 1);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(holySiteOn(square)).to.equal(false);
+    });
+
+    it('should go on to a city that turns up meanwhile', async (): Promise<void> => {
+      const { addCity, game, prophetAt, world } = await setUp(),
+        prophet = prophetAt(world.get(3, 2)),
+        spreads = game.extension(missionarySpreads).forUnit(prophet);
+
+      spreads.use();
+      await playTurns(game, prophet, 8);
+      addCity(world.get(4, 3), new Player(game.rules));
+      await playTurns(game, prophet, 1);
+
+      expect(prophet.destroyed()).to.equal(false);
+      expect(spreads.used()).to.equal(2);
     });
   });
 

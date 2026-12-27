@@ -42,11 +42,15 @@ exports.holySiteAllowed = holySiteAllowed;
  */
 const registerHolySite = (game, state, priority, useMissionary) => {
     const allowed = (0, exports.holySiteAllowed)(game, state), strategy = new PlaceHolySite_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, game.workedTiles, state, allowed, (unit) => useMissionary.handles(new ActiveUnit_1.default(unit.player(), unit)));
+    // One with too few cities to spread to builds instead, as it can't once it has spread.
+    useMissionary.leaveTo((unit) => strategy.couldBuild(unit));
     game.classes.register(HolySite_1.default);
     // Its class, as a rule set's own are, so a save names it and the Civilopedia has a page for it. No `Available` rule
     //  offers it, so no other unit builds one.
     game.availableTileImprovements.register(HolySite_1.default);
-    game.rules.register(new Action_1.Action('religion:unit/action/build-holy-site', Action_1.hasMovesLeft, Action_1.isCurrentTile, new Criterion_1.default((unit) => unit instanceof GreatProphet_1.default), new Criterion_1.default((unit, to) => allowed(unit.player(), to)), new Effect_1.default((unit, to, from) => new BuildHolySite_1.default(from, to, unit, game.rules))), 
+    game.rules.register(new Action_1.Action('religion:unit/action/build-holy-site', Action_1.hasMovesLeft, Action_1.isCurrentTile, new Criterion_1.default((unit) => unit instanceof GreatProphet_1.default), 
+    // One that has spread its religion can only spread it.
+    new Criterion_1.default((unit) => state.unspent(unit)), new Criterion_1.default((unit, to) => allowed(unit.player(), to)), new Effect_1.default((unit, to, from) => new BuildHolySite_1.default(from, to, unit, game.rules))), 
     // Any player's city working it gathers its faith: one that takes the city, or works the square from another city,
     //  as well as its builder.
     new Yield_1.default('religion:tile/yield/holy-site', new Criterion_1.default((tile) => game.tileImprovements

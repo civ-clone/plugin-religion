@@ -26,10 +26,16 @@ import {
   SHRINE_PRIORITY,
   TEMPLE_FAITH,
   STEADFAST_HEARTS_PERCENT,
+  greatProphetPrice,
 } from './numbers';
 import FoundingAsked from './FoundingAsked';
 import MissionarySpreads, { missionarySpreads } from './MissionarySpreads';
 import LastingPressure, { lastingPressures } from './LastingPressure';
+import GreatProphetPrice from './Rules/GreatProphetPrice';
+import ProphetsBorn from './ProphetsBorn';
+import Transferred from '@civ-clone/core-unit/Rules/Transferred';
+import Low from '@civ-clone/core-rule/Priorities/Low';
+import { prophetNames } from './prophetNames';
 import { FaithGoodyHut, ProphetRumoursGoodyHut } from './GoodyHuts';
 import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
 import GoodyHutActionRule from '@civ-clone/core-goody-hut/Rules/Action';
@@ -342,6 +348,7 @@ export const register = (game: Game): void => {
     GatheringHall,
     MissionarySpreads,
     ProphetRumoursGoodyHut,
+    ProphetsBorn,
     Shrine
   );
   game.availableCityBuildItems.register(Missionary, Shrine);
@@ -534,9 +541,8 @@ export const register = (game: Game): void => {
       ])
     ),
 
-    // A Great Prophet is born to a religion's founder whose faith has reached GREAT_PROPHET_FAITH, or as their religion's
-    //  beliefs have it (`greatProphetFaith`), one living at a time:
-    //  in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
+    // A Great Prophet is born to a religion's founder whose faith has reached its price (`greatProphetFaith`), one living at a
+    //  time: in their holy city while it's theirs, or else their oldest city. Its faith is spent only once it's born.
     new TurnStart(
       'religion:player/turn-start/great-prophet',
       new Effect((player: Player): void => {
@@ -568,8 +574,35 @@ export const register = (game: Game): void => {
           return;
         }
 
-        GreatProphet.build(city, game.rules);
+        state.bearProphet(city, true);
       })
+    ),
+    // What each costs, listed. After any other's, so another rule set can price them its own way.
+    new GreatProphetPrice(
+      'religion:great-prophet/price',
+      new Low(),
+      new Effect((_: Player, had: number): number => greatProphetPrice(had))
+    ),
+    // A Great Prophet keeps its name when it changes hands: any other its old owner gave it is lost, as every unit's is.
+    new Transferred(
+      'religion:unit/transferred/great-prophet-name',
+      new Criterion((unit: Unit): boolean => unit instanceof GreatProphet),
+      new Effect(
+        (
+          unit: Unit,
+          _: Player,
+          __: Player,
+          previousName?: string | null
+        ): void => {
+          if (
+            typeof previousName === 'string' &&
+            unit.name() === null &&
+            prophetNames.includes(previousName)
+          ) {
+            unit.setName(previousName);
+          }
+        }
+      )
     ),
 
     // Each turn a player's cities feel the religions of the cities near them, as their own press on theirs; a holy
@@ -1004,7 +1037,9 @@ export const register = (game: Game): void => {
     game,
     state,
     STRATEGY_PRIORITY,
-    strategies.find((strategy) => strategy instanceof UseMissionary)!
+    strategies.find(
+      (strategy): strategy is UseMissionary => strategy instanceof UseMissionary
+    )!
   );
 };
 

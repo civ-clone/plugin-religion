@@ -120,10 +120,10 @@ export const HUMBLE_ORDERS_PERCENT = 30;
 export const BURNING_ZEAL_PERCENT = 25;
 
 /**
- * Chosen Voice: the faith at which the religion's founder's Great Prophets are born, rather than GREAT_PROPHET_FAITH,
- *  and how much harder, in percent, they press it.
+ * Chosen Voice: how much less faith, in percent, each of the religion's founder's Great Prophets costs, and how much
+ *  harder, in percent, they press it.
  */
-export const CHOSEN_VOICE_FAITH = 150;
+export const CHOSEN_VOICE_DISCOUNT_PERCENT = 25;
 export const CHOSEN_VOICE_PERCENT = 25;
 
 // What the beliefs that change a city's food, shields, gold, research or faith do (registerBeliefRules), from the
@@ -325,11 +325,13 @@ export const SHRINE_PRIORITY = 0.5;
 
 /**
  * The Great Prophet: born in a founder's holy city, or failing that their oldest city, at the start of their turn when
- *  their faith reaches GREAT_PROPHET_FAITH and they have none living, which spends it. Civilization V's first costs 200
- *  faith and each after more; here each costs the same, and one lives at a time. It spreads GREAT_PROPHET_SPREADS
+ *  their faith reaches its price and they have none living, which spends it: GREAT_PROPHET_FAITH for a player's first,
+ *  GREAT_PROPHET_NEXT_FAITH for their second, and for each after what the two before it cost together (200, 300, 500, 800,
+ *  1300). Civilization V's cost as much, but for the fifth's 1200. One lives at a time. It spreads GREAT_PROPHET_SPREADS
  *  times, each pressing GREAT_PROPHET_PRESSURE, as Civilization V's spreads 4 times, more strongly than a Missionary.
  */
 export const GREAT_PROPHET_FAITH = 200;
+export const GREAT_PROPHET_NEXT_FAITH = 300;
 export const GREAT_PROPHET_SPREADS = 4;
 export const GREAT_PROPHET_PRESSURE = 4000;
 
@@ -380,3 +382,15 @@ export const HOLY_SITE_FAITH = 6;
  *  One of the outcomes a hut picks from where the rule set's huts pick among them all, as Civ1's do.
  */
 export const GOODY_HUT_FAITH = 50;
+
+/** The listed price of a player's Great Prophet when they have had `had` born of their faith already. */
+export const greatProphetPrice = (had: number): number => {
+  let price = GREAT_PROPHET_FAITH,
+    next = GREAT_PROPHET_NEXT_FAITH;
+
+  for (let born = 0; born < had; born++) {
+    [price, next] = [next, price + next];
+  }
+
+  return price;
+};

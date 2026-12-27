@@ -1,7 +1,7 @@
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 import ReligionState from './lib/state';
-import Strategy from '@civ-clone/core-strategy/Strategy';
+import UseMissionary from './Strategies/UseMissionary';
 import Tile from '@civ-clone/core-world/Tile';
 /**
  * Whether `player` may have a Holy Site built on `tile` in `game`: a land square one of their cities can work, not a
@@ -23,6 +23,6 @@ export declare const registerHolySite: (
   game: Game,
   state: ReligionState,
   priority: number,
-  useMissionary: Strategy
+  useMissionary: UseMissionary
 ) => void;
 export default registerHolySite;

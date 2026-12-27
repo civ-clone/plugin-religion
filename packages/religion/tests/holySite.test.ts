@@ -14,6 +14,7 @@ import HolySite from '../HolySite';
 import { Land } from '@civ-clone/core-terrain/Types';
 import LandMass from '@civ-clone/core-world/LandMass';
 import Missionary from '../Missionary';
+import { missionarySpreads } from '../MissionarySpreads';
 import PlaceHolySite from '../Strategies/PlaceHolySite';
 import Player from '@civ-clone/core-player/Player';
 import Religion from '@civ-clone/core-religion/Religion';
@@ -260,7 +261,32 @@ describe('the Holy Site', (): void => {
     expect(game.availableTileImprovements.entries()).to.include(HolySite);
   });
 
+  it('should not be offered to a Great Prophet that has spread its religion', (): void => {
+    const { game, land, player } = setUp(),
+      prophet = unitOf(game, player, land);
+
+    expect(buildFor(prophet)).not.to.equal(undefined);
+
+    game.extension(missionarySpreads).forUnit(prophet).use();
+
+    expect(buildFor(prophet)).to.equal(undefined);
+  });
+
   describe('a computer player’s Great Prophet', (): void => {
+    it('should not set out to build one once it has spread', (): void => {
+      const { centre, game, land, player, strategy } = setUp(),
+        action = (tile: Tile): ActiveUnit => {
+          const prophet = unitOf(game, player, tile);
+
+          game.extension(missionarySpreads).forUnit(prophet).use();
+
+          return new ActiveUnit(player, prophet);
+        };
+
+      expect(strategy.handles(action(land))).to.equal(false);
+      expect(strategy.handles(action(centre))).to.equal(false);
+    });
+
     it('should build one where it stands, with no city left to spread its religion to', (): void => {
       const { game, land, player, strategy } = setUp(),
         prophet = unitOf(game, player, land),
@@ -276,12 +302,17 @@ describe('the Holy Site', (): void => {
       ).to.equal(true);
     });
 
-    it('should spread its religion instead, while a city on its land doesn’t follow it', (): void => {
+    it('should spread its religion instead, while two cities on its land don’t follow it, and build with one', (): void => {
       const { beyond, game, land, player, strategy } = setUp(),
-        other = cityOf(new Player(game.rules), beyond, []),
+        rival = new Player(game.rules),
         prophet = unitOf(game, player, land);
 
-      addCity(game, other);
+      addCity(game, cityOf(rival, beyond, []));
+
+      // One spread of its four would be all it had a use for, and it couldn't build after.
+      expect(strategy.handles(new ActiveUnit(player, prophet))).to.equal(true);
+
+      addCity(game, cityOf(rival, beyond, []));
 
       expect(strategy.handles(new ActiveUnit(player, prophet))).to.equal(false);
       expect(prophet.destroyed()).to.equal(false);

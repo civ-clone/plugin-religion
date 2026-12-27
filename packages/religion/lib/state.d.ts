@@ -16,6 +16,8 @@ import { FaithStore } from '@civ-clone/base-yield-faith/FaithStore';
 import FaithPurchase from '@civ-clone/core-religion/FaithPurchase';
 import { BuildableInstance } from '@civ-clone/core-city-build/Buildable';
 import FoundingOffer from '@civ-clone/core-religion/FoundingOffer';
+import { ProphetsBornRegistry } from '../ProphetsBorn';
+import GreatProphet from '../GreatProphet';
 import Missionary from '../Missionary';
 import Unit from '@civ-clone/core-unit/Unit';
 import Game from '@civ-clone/core-game/Game';
@@ -112,7 +114,16 @@ export declare class ReligionState {
   price(player: Player, item: Function, listed: number): number;
   /** What a Missionary costs `player` bought with faith. */
   missionaryFaithCost(player: Player): number;
-  /** The faith at which a Great Prophet is born to `player`, the founder of a religion. */
+  prophetsBorn(): ProphetsBornRegistry;
+  /**
+   * A Great Prophet born in `city`, of its player's faith or given to them, counted, and given the next name no other in
+   *  the game has had, until they have all been given.
+   */
+  bearProphet(city: City, ofFaith: boolean): GreatProphet;
+  /**
+   * The faith at which a Great Prophet is born to `player`, the founder of a religion: dearer for each they've had born of
+   *  it (`GreatProphetPrice`), less a share with Chosen Voice, as they pay it (`price`).
+   */
   greatProphetFaith(player: Player): number;
   /** How many times each of `player`'s Missionaries can spread their religion. */
   missionarySpreads(player: Player): number;
