@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProphetRumoursGoodyHut = exports.FaithGoodyHut = void 0;
 const Action_1 = __importDefault(require("@civ-clone/core-goody-hut/Action"));
 /**
- * A hut's faith: as much as the world's next pantheon costs (`ReligionState#pantheonCost`), until the unit's player has
+ * A hut's faith: as much as the world's next pantheon is listed at (`ReligionState#listedPantheonCost`), until the unit's player has
  *  founded a religion. Its notice is keyed by its class's name (`GoodyHut.action-performed.FaithGoodyHut`), and it is
  *  tagged as the base goody huts' outcomes are, `FaithGoodyHut` apart from base-yield-faith's yield, `Faith`.
  */

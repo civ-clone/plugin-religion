@@ -4,7 +4,7 @@ import ReligionState from './lib/state';
 import Unit from '@civ-clone/core-unit/Unit';
 
 /**
- * A hut's faith: as much as the world's next pantheon costs (`ReligionState#pantheonCost`), until the unit's player has
+ * A hut's faith: as much as the world's next pantheon is listed at (`ReligionState#listedPantheonCost`), until the unit's player has
  *  founded a religion. Its notice is keyed by its class's name (`GoodyHut.action-performed.FaithGoodyHut`), and it is
  *  tagged as the base goody huts' outcomes are, `FaithGoodyHut` apart from base-yield-faith's yield, `Faith`.
  */
