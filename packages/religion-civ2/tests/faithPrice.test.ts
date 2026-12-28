@@ -14,7 +14,9 @@ import Player from '@civ-clone/core-player/Player';
 import Rank from '@civ-clone/core-power/Rules/Rank';
 import ReligionState from '@civ-clone/religion/lib/state';
 import { expect } from 'chai';
+import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import registerFaithPrice from '../registerFaithPrice';
+import '../index';
 
 describe('What faith buys by difficulty, with Civilization II’s rules', (): void => {
   // A pantheon, a religion, a Missionary and a Great Prophet: 10, 150, 60 and 200 as listed.
@@ -56,6 +58,11 @@ describe('What faith buys by difficulty, with Civilization II’s rules', (): vo
         state.greatProphetFaith(player),
       ];
     };
+
+  it('should be in the default game once the package is loaded', (): void =>
+    expect(
+      defaultGame.rules.getById('religion-civ2:faith-price/difficulty')
+    ).to.not.equal(null));
 
   it('should be more for a computer player below King, and less above it', (): void => {
     expect(prices(Chieftain)).to.eql([15, 225, 90, 300]);
