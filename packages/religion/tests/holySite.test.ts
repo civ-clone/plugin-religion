@@ -25,6 +25,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import TileYield from '@civ-clone/core-world/Rules/Yield';
 import Unit from '@civ-clone/core-unit/Unit';
+import TileOwner, { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import register from '../registerRules';
@@ -205,6 +206,26 @@ describe('the Holy Site', (): void => {
     new HolySite(land, game.rules);
 
     expect(on(land)).to.equal(false);
+  });
+
+  it('should be offered only within its player’s borders, in a game that has them', (): void => {
+    const { game, land, player } = setUp(),
+      owners = game.extension(tileOwners),
+      [city] = game.cities.entries(),
+      offered = (): boolean =>
+        buildFor(unitOf(game, player, land)) !== undefined,
+      hold = (tile: Tile, holder: City): void =>
+        owners.register(new TileOwner(tile, holder));
+
+    expect(offered()).to.equal(true);
+    // Nobody holds the land yet.
+    hold(city.tile(), city);
+    expect(offered()).to.equal(false);
+    hold(land, cityOf(new Player(game.rules), tileOf(), []));
+    expect(offered()).to.equal(false);
+    owners.release(land);
+    hold(land, city);
+    expect(offered()).to.equal(true);
   });
 
   it('should be offered only for the square the Great Prophet stands on', (): void => {

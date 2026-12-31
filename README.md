@@ -30,7 +30,7 @@ As an add-on ticked in New Game's Rules section, for any set, it adds:
   extinguish holy cities they've taken;
 - **a UI package,** with which a human player founds and enhances, choosing beliefs from a list, and which shows Faith
   in the city screen and top bar, sprites for the Missionary, the Great Prophet, the Inquisitor and the Holy Site in each pixel-art pack
-  (square, hexagonal and isometric) and Civilization's and Civilization II's imported sets, and Faith, Religion and each
+  (square, hexagonal and isometric) and Civilization's, Civilization II's and Civilization III's imported sets, and Faith, Religion and each
   belief in the Civilopedia, a belief named in the city screen or the Religion report linking to its entry, with what it
   does in a tooltip;
 - **saved state:** faith, religions, pressure, what of it lasts, Missionaries' spreads and the religion each carries, which holy cities have been extinguished, and which buildings were bought with faith, each in a `defineExtension` registry, saved and
@@ -52,6 +52,7 @@ simplifies. More beliefs and religious buildings are still to come.
 | [`@civ-clone/religion`](packages/religion)                           | The add-on: the rules above, the Missionary, the Great Prophet, the Inquisitor, the Shrine and the strategies.                                                                                                                               |
 | [`@civ-clone/religion-civ1`](packages/religion-civ1)                 | Under Civilization's rules, what computer players pay in faith follows the difficulty level.                                                                                                                                                 |
 | [`@civ-clone/religion-civ2`](packages/religion-civ2)                 | Under Civilization II's rules, the same, by that game's own levels.                                                                                                                                                                          |
+| [`@civ-clone/religion-civ3`](packages/religion-civ3)                 | Under Civilization III's rules, the same, by that game's own levels.                                                                                                                                                                         |
 | [`@civ-clone/ui-religion`](packages/ui-religion)                     | What the renderer shows of it: founding and enhancing, Faith in the city screen and top bar, the Missionary's sprite, Civilopedia pages.                                                                                                     |
 
 The engine packages it builds on are peer dependencies, so a game has one copy of each.

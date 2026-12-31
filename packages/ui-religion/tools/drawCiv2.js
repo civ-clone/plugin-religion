@@ -1,21 +1,24 @@
 // Draws this package's sprites for Civilization II's imported set, as its own are drawn: units 64 by 48, tiles 64 by 32, and icons 10 by 10 on the map and 14 by 14 in the screens,
 //  shaded with the grain its art has (`shading.js`). Original art, drawn here in code, MIT licensed with the package;
-//  nothing is taken from the game's. Run it with node from anywhere; it writes `art/civ2`.
+//  nothing is taken from the game's. Run it with node from anywhere; it writes `art/civ2`, and, from the same drawings
+//  made finer (`fine.js`), `art/civ3` for Civilization III's: units 128 by 104, and a tile 128 by 64.
 const fs = require('fs'),
   path = require('path');
-const { Art } = require('./shading');
-const out = path.join(__dirname, '..', 'art', 'civ2');
-fs.mkdirSync(out, { recursive: true });
-const f = (n) => path.join(out, n + '.png');
+const { Art } = require('./shading'),
+  FineArt = require('./fine');
 // Cloth: lit from the left, with folds down it.
 const cloth =
   (folds, base = 0.78, fall = 0.55) =>
   (u, y) =>
     base - u * fall + Math.sin(u * Math.PI * 2 * folds + y * 0.06) * 0.2;
 
+const draw = (set, Canvas) => {
+  const out = path.join(__dirname, '..', 'art', set),
+    f = (n) => path.join(out, n + '.png');
+  fs.mkdirSync(out, { recursive: true });
 {
   // The Missionary: a friar in a brown habit, with a book and a staff.
-  const a = new Art(64, 48);
+  const a = new Canvas(64, 48);
   a.poly(
     [
       [27, 23],
@@ -142,7 +145,7 @@ const cloth =
 }
 {
   // The Great Prophet: an old man, white-bearded, a blue mantle over white, a crook in one hand and the other raised.
-  const a = new Art(64, 48);
+  const a = new Canvas(64, 48);
   a.poly(
     [
       [28, 16],
@@ -283,7 +286,7 @@ const cloth =
 {
   // The Inquisitor: a robed figure in black with a white scapular and a broad hat, a torch in one hand and a book in the
   //  other.
-  const a = new Art(64, 48);
+  const a = new Canvas(64, 48);
   a.poly(
     [
       [27, 17],
@@ -392,57 +395,9 @@ const cloth =
   a.standing();
   a.save(f('inquisitor'));
 }
-const FAITH = {
-  k: '#2b1b00',
-  y: '#ffff00',
-  o: '#eb830b',
-  w: '#ffffff',
-  l: '#b7dff7',
-  p: '#7f8bd7',
-  b: '#f3b707',
-  B: '#9f731f',
-};
-{
-  // Faith, 10 by 10: a candle in a brass holder.
-  const a = new Art(10, 10);
-  a.rows(0, 0, FAITH, [
-    '....kk....',
-    '...koyk...',
-    '...koyk...',
-    '....kk....',
-    '..kwwlpk..',
-    '..kwwlpk..',
-    '..kwwlpk..',
-    '.kkwwlpkk.',
-    '.kbbbbBBk.',
-    '..kkkkkk..',
-  ]);
-  a.save(f('faith'));
-}
-{
-  // And for the screens, 14 by 14.
-  const a = new Art(14, 14);
-  a.rows(0, 0, FAITH, [
-    '......kk......',
-    '.....kyok.....',
-    '....koyyok....',
-    '....kowyok....',
-    '.....kook.....',
-    '......kk......',
-    '....kwwlpk....',
-    '....kwwlpk....',
-    '....kwwlpk....',
-    '....kwwlpk....',
-    '....kwwlpk....',
-    '..kkkwwlpkkk..',
-    '.kbbbbbbbBBBk.',
-    '..kkkkkkkkkk..',
-  ]);
-  a.save(path.join(out, 'faith-screen.png'));
-}
 {
   // A Holy Site: a small domed shrine in a paved court.
-  const a = new Art(64, 32);
+  const a = new Canvas(64, 32);
   a.poly(
     [
       [32, 17],
@@ -516,4 +471,57 @@ const FAITH = {
   a.line(32, 3, 32, 7, ['#fbe700', '#9f731f']);
   a.diamond();
   a.save(f('holysite'));
+}
+};
+draw('civ2', Art);
+draw('civ3', FineArt);
+// Its icons, which Civilization III's screens have none of a size for: they use the interface's own.
+const f = (n) => path.join(__dirname, '..', 'art', 'civ2', n + '.png');
+const FAITH = {
+  k: '#2b1b00',
+  y: '#ffff00',
+  o: '#eb830b',
+  w: '#ffffff',
+  l: '#b7dff7',
+  p: '#7f8bd7',
+  b: '#f3b707',
+  B: '#9f731f',
+};
+{
+  // Faith, 10 by 10: a candle in a brass holder.
+  const a = new Art(10, 10);
+  a.rows(0, 0, FAITH, [
+    '....kk....',
+    '...koyk...',
+    '...koyk...',
+    '....kk....',
+    '..kwwlpk..',
+    '..kwwlpk..',
+    '..kwwlpk..',
+    '.kkwwlpkk.',
+    '.kbbbbBBk.',
+    '..kkkkkk..',
+  ]);
+  a.save(f('faith'));
+}
+{
+  // And for the screens, 14 by 14.
+  const a = new Art(14, 14);
+  a.rows(0, 0, FAITH, [
+    '......kk......',
+    '.....kyok.....',
+    '....koyyok....',
+    '....kowyok....',
+    '.....kook.....',
+    '......kk......',
+    '....kwwlpk....',
+    '....kwwlpk....',
+    '....kwwlpk....',
+    '....kwwlpk....',
+    '....kwwlpk....',
+    '..kkkwwlpkkk..',
+    '.kbbbbbbbBBBk.',
+    '..kkkkkkkkkk..',
+  ]);
+  a.save(f('faith-screen'));
 }

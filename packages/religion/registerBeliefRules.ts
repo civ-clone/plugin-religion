@@ -166,6 +166,9 @@ import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 type YieldType = typeof Yield;
 
+// What is sea in one set or another: Civilization III has three kinds where Civ1 and Civ2 have Ocean alone.
+const SEA = ['Coast', 'Sea', 'Ocean'];
+
 // The name of a class, or of an instance's class, as a save names it.
 const nameOf = (value: object): string =>
   typeNameOf(value.constructor as never);
@@ -507,13 +510,13 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
       terrains: ['Desert'],
     }),
     ...terrainBelief(TideCallersBelief, 'pantheon', Production, {
-      terrains: ['Ocean'],
+      terrains: SEA,
     }),
     ...terrainBelief(HuntersMoonBelief, 'pantheon', Food, {
       features: ['Game', 'Furs', 'Ivory', 'Pheasant'],
     }),
     ...terrainBelief(HerdWatchersBelief, 'pantheon', Faith, {
-      features: ['Horse', 'Buffalo'],
+      features: ['Horse', 'Buffalo', 'Cattle'],
     }),
     ...terrainBelief(MarshLanternsBelief, 'pantheon', Faith, {
       terrains: ['Swamp', 'Jungle'],
@@ -701,7 +704,7 @@ export const registerBeliefRules = (game: Game, state: ReligionState): void => {
     ),
     buildingBelief(TempleScribesBelief, Temple, Research),
     ...terrainBelief(FishersChapelsBelief, 'following', Food, {
-      terrains: ['Ocean'],
+      terrains: SEA,
     }),
     ...terrainBelief(WoodwrightsRiteBelief, 'following', Production, {
       terrains: ['Forest'],

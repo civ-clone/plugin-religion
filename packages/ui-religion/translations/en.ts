@@ -120,7 +120,7 @@ i18next.addResources('en', 'default', {
   'Belief.name.TideCallersBelief': 'Tide Callers',
   'Belief.text.TideCallersBelief': `Your cities make 1 more ${yieldMark(
     'Production'
-  )}shield from each Ocean tile they work.`,
+  )}shield from each tile of sea they work.`,
   'Belief.name.HuntersMoonBelief': 'Hunter’s Moon',
   'Belief.text.HuntersMoonBelief': `Your cities gather 1 more ${yieldMark(
     'Food'
@@ -128,7 +128,7 @@ i18next.addResources('en', 'default', {
   'Belief.name.HerdWatchersBelief': 'Herd Watchers',
   'Belief.text.HerdWatchersBelief': `Your cities gather 1 more ${yieldMark(
     'Faith'
-  )}faith from each tile of horses or buffalo they work.`,
+  )}faith from each tile of horses, cattle or buffalo they work.`,
   'Belief.name.SeedMothersBelief': 'Seed Mothers',
   'Belief.text.SeedMothersBelief': `Each of your cities gathers 1 more ${yieldMark(
     'Food'
@@ -323,7 +323,7 @@ i18next.addResources('en', 'default', {
   'Belief.name.FishersChapelsBelief': 'Fishers’ Chapels',
   'Belief.text.FishersChapelsBelief': `A city following the religion gathers 1 more ${yieldMark(
     'Food'
-  )}food from each Ocean tile it works.`,
+  )}food from each tile of sea it works.`,
   'Belief.name.WoodwrightsRiteBelief': 'Woodwrights’ Rite',
   'Belief.text.WoodwrightsRiteBelief': `A city following the religion makes 1 more ${yieldMark(
     'Production'
@@ -482,7 +482,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.text.Shrine': `A small place of worship, which any city can build: for most players, where their first ${yieldMark(
     'Faith'
   )}faith comes from. It is lost whenever its city is taken.`,
-  'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 ${yieldMark(
+  'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and within your borders where there are any, and doing so uses it up. The tile gathers 6 ${yieldMark(
     'Faith'
   )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,
   'Civilopedia.text.Inquisitor': `No city can build an Inquisitor: only ${yieldMark(

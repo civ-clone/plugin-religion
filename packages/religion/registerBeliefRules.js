@@ -38,6 +38,8 @@ const MajorityChanged_1 = __importDefault(require("@civ-clone/core-religion/Rule
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
 const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
+// What is sea in one set or another: Civilization III has three kinds where Civ1 and Civ2 have Ocean alone.
+const SEA = ['Coast', 'Sea', 'Ocean'];
 // The name of a class, or of an instance's class, as a save names it.
 const nameOf = (value) => (0, DataObject_1.typeNameOf)(value.constructor);
 /**
@@ -226,11 +228,11 @@ const registerBeliefRules = (game, state) => {
     }), ...terrainBelief(Beliefs_2.DuneSongsBelief, 'pantheon', Faith_1.default, {
         terrains: ['Desert'],
     }), ...terrainBelief(Beliefs_2.TideCallersBelief, 'pantheon', Production_1.default, {
-        terrains: ['Ocean'],
+        terrains: SEA,
     }), ...terrainBelief(Beliefs_2.HuntersMoonBelief, 'pantheon', Food_1.default, {
         features: ['Game', 'Furs', 'Ivory', 'Pheasant'],
     }), ...terrainBelief(Beliefs_2.HerdWatchersBelief, 'pantheon', Faith_1.default, {
-        features: ['Horse', 'Buffalo'],
+        features: ['Horse', 'Buffalo', 'Cattle'],
     }), ...terrainBelief(Beliefs_2.MarshLanternsBelief, 'pantheon', Faith_1.default, {
         terrains: ['Swamp', 'Jungle'],
     }), ...terrainBelief(Beliefs_2.SnowWatchersBelief, 'pantheon', Faith_1.default, {
@@ -292,7 +294,7 @@ const registerBeliefRules = (game, state) => {
     buildingBelief(Beliefs_1.ShrineKeepersBelief, Shrine_1.default, Faith_1.default), buildingBelief(Beliefs_1.CommonTableBelief, Shrine_1.default, Food_1.default), buildingBelief(Beliefs_1.CommonTableBelief, Temple_1.default, Food_1.default), cityBelief(Beliefs_1.WorkingFaithBelief, following(Beliefs_1.WorkingFaithBelief), Production_1.default, perFollowers(numbers_1.WORKING_FAITH_CITIZENS)), cityBelief(Beliefs_1.MarvelHymnsBelief, following(Beliefs_1.MarvelHymnsBelief), Faith_1.default, (city) => numbers_1.MARVEL_HYMNS_FAITH *
         game.wonders.getByCity(city).filter((wonder) => !wonder.destroyed())
             .length), buildingBelief(Beliefs_1.TempleScribesBelief, Temple_1.default, Research_1.default), ...terrainBelief(Beliefs_1.FishersChapelsBelief, 'following', Food_1.default, {
-        terrains: ['Ocean'],
+        terrains: SEA,
     }), ...terrainBelief(Beliefs_1.WoodwrightsRiteBelief, 'following', Production_1.default, {
         terrains: ['Forest'],
     }), ...terrainBelief(Beliefs_1.TerracePsalmsBelief, 'following', Food_1.default, {
