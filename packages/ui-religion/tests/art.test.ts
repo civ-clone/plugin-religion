@@ -162,6 +162,12 @@ describe('the religion’s art for the imported sets', (): void => {
         ['city/faith', 'faith-screen', 14, 14],
         ['icons/small/faith', 'faith', 10, 10],
       ],
+      civ3: [
+        ['units/missionary', 'missionary', 128, 104],
+        ['units/greatprophet', 'greatprophet', 128, 104],
+        ['units/inquisitor', 'inquisitor', 128, 104],
+        ['improvements/holysite', 'holysite', 128, 64],
+      ],
     } as const,
     fileOf = (set: string, name: string): string =>
       path.join(root, 'art', set, `${name}.png`),
@@ -179,6 +185,12 @@ describe('the religion’s art for the imported sets', (): void => {
           ).matchAll(/'([\w/]+)': (\w+),/g),
         ].map(([, name, image]) => [name, image])
       );
+
+      // Civilization III's faith icon is the interface's own.
+      if (set === 'civ3') {
+        expect(images['city/faith']).to.equal('faith');
+        delete images['city/faith'];
+      }
 
       expect(Object.keys(images).sort()).to.deep.equal(
         sprites.map(([name]) => name).sort()
@@ -204,6 +216,9 @@ describe('the religion’s art for the imported sets', (): void => {
     );
     expect(page).to.match(
       /packs: \['civ2'\],\s*sprites: importedArt\.civ2,\s*anchors: civ2Anchors,\s*\}/
+    );
+    expect(page).to.match(
+      /packs: \['civ3'\],\s*sprites: importedArt\.civ3,\s*\}/
     );
   });
 
@@ -261,6 +276,52 @@ describe('the religion’s art for the imported sets', (): void => {
       expect(x, name).to.be.at.least(40);
     });
   });
+});
+
+describe('the religion’s art for Civilization III', (): void => {
+  const at = (name: string): number[][][] =>
+    readSprite(path.join(root, 'art', 'civ3', `${name}.png`));
+
+  it('keeps to its tile below the tile’s middle, so it never paints over the one beside it', (): void =>
+    [
+      ['missionary', 40],
+      ['greatprophet', 40],
+      ['inquisitor', 40],
+      ['holysite', 0],
+    ].forEach(([name, above]) =>
+      expect(
+        at(name as string).flatMap((row, y) =>
+          row.flatMap((pixel, x): string[] => {
+            const down = (y + 0.5 - (above as number) - 32) / 32,
+              across = Math.abs(x + 0.5 - 64) / 64;
+
+            return pixel[3] > 0 &&
+              (down > 0 || above === 0) &&
+              across + Math.abs(down) > 1.03
+              ? [`${x},${y}`]
+              : [];
+          })
+        ),
+        name as string
+      ).to.deep.equal([])
+    ));
+
+  it('gives each unit something in the reds the set swaps for its owner’s colour', (): void =>
+    ['missionary', 'greatprophet', 'inquisitor'].forEach((name) =>
+      expect(
+        at(name)
+          .flat()
+          .filter(
+            ([red, green, blue, alpha]) =>
+              alpha > 0 &&
+              red === 255 &&
+              green === 0 &&
+              blue <= 60 &&
+              blue % 4 === 0
+          ).length,
+        name
+      ).to.be.above(20)
+    ));
 });
 
 describe('the religions’ icons', (): void => {

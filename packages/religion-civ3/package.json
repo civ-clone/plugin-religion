@@ -1,0 +1,27 @@
+{
+  "name": "@civ-clone/religion-civ3",
+  "version": "0.1.0",
+  "description": "What Civilization III's rules need of the Religion add-on: computer players pay for what they buy with faith by the difficulty level, as they do for what their cities build.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-religion.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "when": [
+      "@civ-clone/religion",
+      "@civ-clone/civ3"
+    ]
+  },
+  "peerDependencies": {
+    "@civ-clone/civ3": "*",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-rule": "^0.1.11",
+    "@civ-clone/religion": "^0.1.10"
+  }
+}

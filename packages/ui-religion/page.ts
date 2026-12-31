@@ -43,6 +43,10 @@ import civ2GreatProphet from './art/civ2/greatprophet.png';
 import civ2HolySite from './art/civ2/holysite.png';
 import civ2Inquisitor from './art/civ2/inquisitor.png';
 import civ2Missionary from './art/civ2/missionary.png';
+import civ3GreatProphet from './art/civ3/greatprophet.png';
+import civ3HolySite from './art/civ3/holysite.png';
+import civ3Inquisitor from './art/civ3/inquisitor.png';
+import civ3Missionary from './art/civ3/missionary.png';
 import borobudur from './art/wonders/borobudur.png';
 import gatheringHall from './art/buildings/gatheringhall.png';
 import greatMosqueOfDjenne from './art/wonders/greatmosqueofdjenne.png';
@@ -115,7 +119,7 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
   },
 };
 
-// The same for Civilization's and Civilization II's imported sets, drawn to stand among the player's own
+// The same for Civilization's, Civilization II's and Civilization III's imported sets, drawn to stand among the player's own
 //  (`tools/drawCiv1.js`, `tools/drawCiv2.js`), each with its own faith icon: Civilization's is the interface's, which its
 //  map shares; Civilization II's has one for its map, by the name that set's own yields have there, and one for its
 //  screens.
@@ -134,6 +138,14 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
     'improvements/holysite': civ2HolySite,
     'city/faith': civ2FaithScreen,
     'icons/small/faith': civ2Faith,
+  },
+  // Its faith icon is the interface's own, as it has none that size.
+  civ3: {
+    'units/missionary': civ3Missionary,
+    'units/greatprophet': civ3GreatProphet,
+    'units/inquisitor': civ3Inquisitor,
+    'improvements/holysite': civ3HolySite,
+    'city/faith': faith,
   },
 };
 
@@ -169,7 +181,7 @@ const civ2Anchors = {
  *  - on the 3D map, a city's Shrine stands among its houses as a small temple, and a Gathering Hall as a larger one;
  *  - on the 3D map, a Holy Site is a small temple on its square;
  *  - Faith has its icon, a candle, and the Missionary, the Great Prophet, the Inquisitor and the Holy Site their sprites, in each of
- *    the pixel-art packs, square, hexagonal and isometric, and in Civilization's and Civilization II's imported sets,
+ *    the pixel-art packs, square, hexagonal and isometric, and in Civilization's, Civilization II's and Civilization III's imported sets,
  *    drawn to stand among the player's own. The religions' icons are in each pixel-art pack and Civilization's
  *    imported set, which the interface draws its icons from; with any other interface art, a badge shows the religion's
  *    initial. On the 3D map, Faith's candle is drawn in code, as the map's own yields are (`drawFaith.ts`).
@@ -346,5 +358,9 @@ export default (scope: GameScope): void => {
     packs: ['civ2'],
     sprites: importedArt.civ2,
     anchors: civ2Anchors,
+  });
+  scope.register(pluginArt, 'religion-civ3', {
+    packs: ['civ3'],
+    sprites: importedArt.civ3,
   });
 };
