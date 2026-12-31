@@ -163,6 +163,8 @@ class OtherReligion extends Religion {}
 class Plains extends Land {}
 class Forest extends Land {}
 class Ocean extends Water {}
+class Coast extends Water {}
+class Sea extends Water {}
 class River extends Land {}
 
 // A world of plains, with a Forest at (1, 0) and an Ocean at (2, 0).
@@ -323,6 +325,31 @@ describe('the beliefs that change what a city makes', (): void => {
     follows(city, 2);
 
     expect(tileYield(ocean, Food)).to.equal(before + TERRAIN_BELIEF_BONUS);
+  });
+
+  it('should count the coast and the open sea as it does the ocean, where a set tells them apart', async (): Promise<void> => {
+    const { follows, holds, city, tileYield, world } = await setUp(),
+      tile = world.get(2, 0);
+
+    follows(city, 2);
+
+    [Coast, Sea].forEach((SeaType) => {
+      Object.assign(tile, { _terrain: new SeaType() });
+      tile.clearYieldCache(null);
+      expect(tile.terrain().constructor).to.equal(SeaType);
+    });
+
+    const before = tileYield(tile, Food);
+
+    holds(FishersChapelsBelief);
+
+    [Coast, Sea].forEach((SeaType) => {
+      Object.assign(tile, { _terrain: new SeaType() });
+      tile.clearYieldCache(null);
+      expect(tileYield(tile, Food), SeaType.name).to.equal(
+        before + TERRAIN_BELIEF_BONUS
+      );
+    });
   });
 
   it('should give a following city’s Shrine more with Shrine Keepers, and its followers shields with Working Faith', async (): Promise<void> => {

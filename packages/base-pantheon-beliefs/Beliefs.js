@@ -40,7 +40,7 @@ exports.MountainOraclesBelief = MountainOraclesBelief;
 class DuneSongsBelief extends Belief_1.default {
 }
 exports.DuneSongsBelief = DuneSongsBelief;
-/** The player's cities gather more shields from the Ocean tiles they work. */
+/** The player's cities gather more shields from the tiles of sea they work. */
 class TideCallersBelief extends Belief_1.default {
 }
 exports.TideCallersBelief = TideCallersBelief;

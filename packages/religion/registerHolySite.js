@@ -25,17 +25,16 @@ const Yield_1 = __importDefault(require("@civ-clone/core-world/Rules/Yield"));
 /**
  * Whether `player` may have a Holy Site built on `tile` in `game`: a land square one of their cities can work, not a
  *  city's own square, with no Holy Site on it yet. In a game with borders it's within the player's, as Civilization V's;
- *  in one without, a city's squares stand in for those lands. What else is on the square stays (a Mine, Irrigation, a Road): which of a rule set's improvements a Holy
- *  Site would take the place of, as Civilization V's does a farm or a mine, is the rule set's to say, and none says.
+ *  in one without, a city's squares stand in for those lands. What else is on the square stays (a Mine, Irrigation, a
+ *  Road): which of a rule set's improvements a Holy Site would take the place of, as Civilization V's does a farm or a
+ *  mine, is the rule set's to say, and none says.
  */
 const holySiteAllowed = (game, state) => (player, tile) => tile.isLand() &&
     game.cities.getByTile(tile) === null &&
     game.tileImprovements
         .getByTile(tile)
         .every((improvement) => !(improvement instanceof HolySite_1.default)) &&
-    state
-        .cities(player)
-        .some((city) => city.tiles().includes(tile) &&
+    state.cities(player).some((city) => city.tiles().includes(tile) &&
         // In a game with borders, a city works only what its player holds.
         ((0, TileOwner_1.heldBy)(city) === null || (0, TileOwner_1.holderOf)(tile) === player));
 exports.holySiteAllowed = holySiteAllowed;

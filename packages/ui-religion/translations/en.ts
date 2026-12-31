@@ -482,7 +482,7 @@ i18next.addResources('en', 'default', {
   'Civilopedia.text.Shrine': `A small place of worship, which any city can build: for most players, where their first ${yieldMark(
     'Faith'
   )}faith comes from. It is lost whenever its city is taken.`,
-  'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and doing so uses it up. The tile gathers 6 ${yieldMark(
+  'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and within your borders where there are any, and doing so uses it up. The tile gathers 6 ${yieldMark(
     'Faith'
   )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,
   'Civilopedia.text.Inquisitor': `No city can build an Inquisitor: only ${yieldMark(

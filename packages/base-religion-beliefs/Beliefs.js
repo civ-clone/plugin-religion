@@ -95,7 +95,7 @@ exports.MarvelHymnsBelief = MarvelHymnsBelief;
 class TempleScribesBelief extends Belief_1.FollowerBelief {
 }
 exports.TempleScribesBelief = TempleScribesBelief;
-/** A city following the religion gathers more food from the Ocean tiles it works. */
+/** A city following the religion gathers more food from the tiles of sea it works. */
 class FishersChapelsBelief extends Belief_1.FollowerBelief {
 }
 exports.FishersChapelsBelief = FishersChapelsBelief;

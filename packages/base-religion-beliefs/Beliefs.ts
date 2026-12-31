@@ -81,7 +81,7 @@ export class MarvelHymnsBelief extends FollowerBelief {}
 /** A Temple in a city following the religion makes research. */
 export class TempleScribesBelief extends FollowerBelief {}
 
-/** A city following the religion gathers more food from the Ocean tiles it works. */
+/** A city following the religion gathers more food from the tiles of sea it works. */
 export class FishersChapelsBelief extends FollowerBelief {}
 
 /** A city following the religion gathers more shields from the Forest tiles it works. */

@@ -21,7 +21,7 @@ export declare class GroveKeepersBelief extends Belief {}
 export declare class MountainOraclesBelief extends Belief {}
 /** The player's cities gather more faith from the Desert tiles they work. */
 export declare class DuneSongsBelief extends Belief {}
-/** The player's cities gather more shields from the Ocean tiles they work. */
+/** The player's cities gather more shields from the tiles of sea they work. */
 export declare class TideCallersBelief extends Belief {}
 /** The player's cities gather more food from the game, furs, ivory and pheasant they work. */
 export declare class HuntersMoonBelief extends Belief {}
