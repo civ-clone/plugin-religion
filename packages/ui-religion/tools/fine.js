@@ -6,7 +6,7 @@ const { Art, R, rgb, hash } = require('./shading'),
 const CUT = 8;
 
 // How large a unit is on a tile of 128 by 64, whose own stand about 50 high, and what's above the tile in its sprite.
-const UNIT = 1.4,
+const UNIT = 1.2,
   TILE = 2,
   ABOVE = 40;
 
