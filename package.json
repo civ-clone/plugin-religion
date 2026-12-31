@@ -39,7 +39,7 @@
     "@civ-clone/civ1-difficulty": "github:civ-clone/civ1-difficulty#f46e4e366315ea8400da587a93992e1c139550b2",
     "@civ-clone/civ2-civilization": "github:civ-clone/civ2-civilization#a0ecfa33034a666c61ad740c711d303d1168e691",
     "@civ-clone/civ2-difficulty": "github:civ-clone/civ2-difficulty#7754458b06cf1d2bcbcb224a7dfba5c8af0365c4",
-    "@civ-clone/civ3": "github:civ-clone/civ3#cbcc0b60d0da32ccc5448e424a3f34b6ff16b98d",
+    "@civ-clone/civ3": "github:civ-clone/civ3#c46f70f7a1e0c66c190d9c67713f65d36999accd",
     "@civ-clone/core-ai-client": "^0.1.0",
     "@civ-clone/core-city": "^0.1.27",
     "@civ-clone/core-city-build": "^0.1.26",
