@@ -120,7 +120,7 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
 };
 
 // The same for Civilization's, Civilization II's and Civilization III's imported sets, drawn to stand among the player's own
-//  (`tools/drawCiv1.js`, `tools/drawCiv2.js`), each with its own faith icon: Civilization's is the interface's, which its
+//  (`tools/drawCiv1.js`, and `tools/drawCiv2.js` for the other two), each with its own faith icon: Civilization's is the interface's, which its
 //  map shares; Civilization II's has one for its map, by the name that set's own yields have there, and one for its
 //  screens.
 const importedArt: { [pack: string]: { [sprite: string]: string } } = {

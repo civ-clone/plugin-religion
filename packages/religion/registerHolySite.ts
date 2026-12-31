@@ -25,6 +25,7 @@ import ReligionState from './lib/state';
 import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import UseMissionary from './Strategies/UseMissionary';
+import { heldBy, holderOf } from '@civ-clone/core-territory/TileOwner';
 import Tile from '@civ-clone/core-world/Tile';
 import TileYield from '@civ-clone/core-world/Rules/Yield';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -32,8 +33,8 @@ import Yield from '@civ-clone/core-yield/Yield';
 
 /**
  * Whether `player` may have a Holy Site built on `tile` in `game`: a land square one of their cities can work, not a
- *  city's own square, with no Holy Site on it yet. Civ1 has no borders, so a city's squares stand in for Civilization
- *  V's lands. What else is on the square stays (a Mine, Irrigation, a Road): which of a rule set's improvements a Holy
+ *  city's own square, with no Holy Site on it yet. In a game with borders it's within the player's, as Civilization V's;
+ *  in one without, a city's squares stand in for those lands. What else is on the square stays (a Mine, Irrigation, a Road): which of a rule set's improvements a Holy
  *  Site would take the place of, as Civilization V's does a farm or a mine, is the rule set's to say, and none says.
  */
 export const holySiteAllowed =
@@ -44,7 +45,12 @@ export const holySiteAllowed =
     game.tileImprovements
       .getByTile(tile)
       .every((improvement): boolean => !(improvement instanceof HolySite)) &&
-    state.cities(player).some((city): boolean => city.tiles().includes(tile));
+    state.cities(player).some(
+      (city): boolean =>
+        city.tiles().includes(tile) &&
+        // In a game with borders, a city works only what its player holds.
+        (heldBy(city) === null || holderOf(tile) === player)
+    );
 
 /**
  * The Holy Site in `game`: a Great Prophet standing on a square its player may have one on can build it there, at once,
