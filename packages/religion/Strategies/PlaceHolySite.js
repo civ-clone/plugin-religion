@@ -17,7 +17,7 @@ const STEPS_A_TURN = 30;
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
  *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, and then the nearest. While it has cities enough to spread its religion to, and a way there,
+ *  the faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to spread its religion to, and a way there,
  *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
  *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
  *  idles. One that has spread can't build, so this has nothing for it.
@@ -27,11 +27,12 @@ const STEPS_A_TURN = 30;
  *  the rest of the turn there.
  */
 class PlaceHolySite extends Strategy_1.default {
-    constructor(ruleRegistry, landMasses, pathFinders, turn, workedTiles, state, allowed, spreads) {
+    constructor(ruleRegistry, landMasses, pathFinders, turn, workedTiles, state, allowed, spreads, losesNothing) {
         super(ruleRegistry);
         this._plans = new WeakMap();
         this._allowed = allowed;
         this._landMasses = landMasses;
+        this._losesNothing = losesNothing;
         this._pathFinders = pathFinders;
         this._spreads = spreads;
         this._state = state;
@@ -94,11 +95,15 @@ class PlaceHolySite extends Strategy_1.default {
         if (this._state.unspent(unit)) {
             const here = (_a = unit
                 .actions(unit.tile())
-                .find((action) => action instanceof BuildHolySite_1.default)) !== null && _a !== void 0 ? _a : null, better = this.sites(unit).find((site) => this.worked(unit, site));
-            // Here, unless a worked square is better and this isn't one.
+                .find((action) => action instanceof BuildHolySite_1.default)) !== null && _a !== void 0 ? _a : null, 
+            // The best there is, if a city works it.
+            better = this.sites(unit).find((site) => this.worked(unit, site));
+            // Here, unless a worked square is better: as this isn't one, or has a Mine or Irrigation that one hasn't.
             plan.build =
                 here !== null &&
-                    (better === undefined || this.worked(unit, unit.tile()))
+                    (better === undefined ||
+                        (this.worked(unit, unit.tile()) &&
+                            (this._losesNothing(unit.tile()) || !this._losesNothing(better))))
                     ? here
                     : null;
             // Allowed here, it walks only to a square a city works.
@@ -134,9 +139,12 @@ class PlaceHolySite extends Strategy_1.default {
             .map((tile) => [
             tile,
             this.worked(unit, tile),
+            this._losesNothing(tile),
             tile.distanceFrom(unit.tile()),
         ])
-            .sort(([, aWorked, a], [, bWorked, b]) => Number(bWorked) - Number(aWorked) || a - b)
+            .sort(([, aWorked, aFree, a], [, bWorked, bFree, b]) => Number(bWorked) - Number(aWorked) ||
+            Number(bFree) - Number(aFree) ||
+            a - b)
             .map(([tile]) => tile);
     }
     // The first step towards the best square it can reach, of those a city works when `workedOnly`, or null.

@@ -4,11 +4,10 @@ import ReligionState from './lib/state';
 import UseMissionary from './Strategies/UseMissionary';
 import Tile from '@civ-clone/core-world/Tile';
 /**
- * Whether `player` may have a Holy Site built on `tile` in `game`: a land square one of their cities can work, not a
- *  city's own square, with no Holy Site on it yet. In a game with borders it's within the player's, as Civilization V's;
- *  in one without, a city's squares stand in for those lands. What else is on the square stays (a Mine, Irrigation, a
- *  Road): which of a rule set's improvements a Holy Site would take the place of, as Civilization V's does a farm or a
- *  mine, is the rule set's to say, and none says.
+ * Whether `player` may have a Holy Site built on `tile` in `game`: a land tile one of their cities can work, not a
+ *  city's own, with no Holy Site or great improvement (an Academy, say) on it yet. In a game with borders it's within
+ *  the player's, as Civilization V's; in one without, a city's tiles stand in for those lands. It takes the place of any
+ *  farming or mining there, as Civilization V's does; roads stay.
  */
 export declare const holySiteAllowed: (
   game: Game,

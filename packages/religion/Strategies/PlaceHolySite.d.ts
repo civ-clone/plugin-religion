@@ -12,7 +12,7 @@ import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
  *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, and then the nearest. While it has cities enough to spread its religion to, and a way there,
+ *  the faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to spread its religion to, and a way there,
  *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
  *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
  *  idles. One that has spread can't build, so this has nothing for it.
@@ -24,6 +24,7 @@ import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
 export declare class PlaceHolySite extends Strategy {
   private _allowed;
   private _landMasses;
+  private _losesNothing;
   private _pathFinders;
   private _plans;
   private _spreads;
@@ -38,7 +39,8 @@ export declare class PlaceHolySite extends Strategy {
     workedTiles: WorkedTileRegistry,
     state: ReligionState,
     allowed: (player: Player, tile: Tile) => boolean,
-    spreads: (unit: Unit) => boolean
+    spreads: (unit: Unit) => boolean,
+    losesNothing: (tile: Tile) => boolean
   );
   handles(action: PlayerAction): boolean;
   /** Whether `unit` has a square to build on, here or a step towards one, whatever else it could do. */

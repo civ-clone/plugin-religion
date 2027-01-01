@@ -43,6 +43,13 @@ import ValidateMove from '@civ-clone/core-unit/Rules/ValidateMove';
 import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
+import { Academy } from '@civ-clone/base-great-improvement/Improvements';
+import { CanImprove } from '@civ-clone/base-unit-action-rules/lib/CanImprove';
+import Irrigation from '@civ-clone/base-tile-improvement-irrigation/Irrigation';
+import Mine from '@civ-clone/base-tile-improvement-mine/Mine';
+import Pillageable from '@civ-clone/base-unit-action-pillage/Rules/Pillageable';
+import Road from '@civ-clone/base-tile-improvement-road/Road';
+import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
@@ -301,7 +308,103 @@ describe('the Holy Site, in a game', (): void => {
       .be.false;
   });
 
+  describe('and what else is on its tile', (): void => {
+    const on = (game: Game, tile: Tile): string[] =>
+      game.tileImprovements
+        .getByTile(tile)
+        .map((improvement) => improvement.constructor.name)
+        .sort();
+
+    it('should take the place of a Mine or Irrigation, and leave a Road', async (): Promise<void> => {
+      for (const Replaced of [Mine, Irrigation]) {
+        const { game, prophetAt, world } = await setUp(),
+          tile = world.get(3, 2),
+          prophet = prophetAt(tile);
+
+        new Road(tile, game.rules);
+        new Replaced(tile, game.rules);
+        prophet.action(
+          prophet
+            .actions(tile)
+            .find((action) => action instanceof BuildHolySite)!
+        );
+
+        expect(on(game, tile)).to.eql(['HolySite', 'Road']);
+      }
+    });
+
+    it('should have neither built there again, nor offered to a worker', async (): Promise<void> => {
+      const { game, player, world } = await setUp(),
+        tile = world.get(3, 2),
+        may = (Improvement: typeof TileImprovement, at: Tile): boolean =>
+          game.rules
+            .process(CanImprove, at, Improvement, player)
+            .every((answer) => answer);
+
+      new HolySite(tile, game.rules);
+
+      [Mine, Irrigation].forEach((Improvement) => {
+        expect(may(Improvement, tile)).to.equal(false);
+        expect(may(Improvement, world.get(3, 3))).to.equal(true);
+        new Improvement(tile, game.rules);
+      });
+      expect(may(Road, tile)).to.equal(true);
+      expect(on(game, tile)).to.eql(['HolySite']);
+    });
+
+    it('should not share its tile with a great person’s improvement', async (): Promise<void> => {
+      const { game, prophetAt, world } = await setUp(),
+        tile = world.get(3, 2);
+
+      new HolySite(tile, game.rules);
+      new Academy(tile, game.rules);
+
+      expect(on(game, tile)).to.eql(['Academy']);
+      expect(
+        prophetAt(tile)
+          .actions(tile)
+          .some((action) => action instanceof BuildHolySite)
+      ).to.equal(false);
+    });
+
+    it('should be something a unit can pillage', async (): Promise<void> => {
+      const { game, world } = await setUp();
+
+      expect(
+        game.rules
+          .process(Pillageable, new HolySite(world.get(3, 2), game.rules))
+          .some((answer) => answer)
+      ).to.equal(true);
+    });
+  });
+
   describe('a computer player’s Great Prophet', (): void => {
+    it('should sooner have one on a worked tile with no Mine to lose', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = world.get(3, 3),
+        free = world.get(1, 1),
+        prophet = prophetAt(mined);
+
+      new Mine(mined, game.rules);
+      work(mined);
+      work(free);
+      await playTurns(game, prophet, 4);
+
+      expect(holySiteOn(free)).to.equal(true);
+      expect(holySiteOn(mined)).to.equal(false);
+    });
+
+    it('should have one in a Mine’s place where there is nothing better', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = world.get(3, 3);
+
+      new Mine(mined, game.rules);
+      work(mined);
+      await playTurns(game, prophetAt(mined), 2);
+
+      expect(holySiteOn(mined)).to.equal(true);
+    });
+
     it('should walk to a square its city works, and build one there', async (): Promise<void> => {
       const { game, holySiteOn, prophetAt, work, world } = await setUp(),
         worked = world.get(1, 1),

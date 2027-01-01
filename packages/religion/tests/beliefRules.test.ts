@@ -147,6 +147,8 @@ import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
+import Tiles from '@civ-clone/core-city/Rules/Tiles';
+import Tileset from '@civ-clone/core-world/Tileset';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { pantheonBeliefs } from '@civ-clone/core-religion/BeliefRegistry';
@@ -186,6 +188,10 @@ const setUp = async () => {
     sizes = new Map<City, number>();
 
   register(game);
+  // As every rule set has one: what a city can work, here its own tile alone.
+  game.rules.register(
+    new Tiles(new Effect((city: City): Tileset => new Tileset(city.tile())))
+  );
 
   const world = await new World(
       new TestGenerator(5, 5),

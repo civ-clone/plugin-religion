@@ -34,7 +34,7 @@ type Plan = {
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
  *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, and then the nearest. While it has cities enough to spread its religion to, and a way there,
+ *  the faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to spread its religion to, and a way there,
  *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
  *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
  *  idles. One that has spread can't build, so this has nothing for it.
@@ -46,6 +46,7 @@ type Plan = {
 export class PlaceHolySite extends Strategy {
   private _allowed: (player: Player, tile: Tile) => boolean;
   private _landMasses: LandMassRegistry;
+  private _losesNothing: (tile: Tile) => boolean;
   private _pathFinders: PathFinderRegistry;
   private _plans = new WeakMap<Unit, Plan>();
   private _spreads: (unit: Unit) => boolean;
@@ -61,12 +62,14 @@ export class PlaceHolySite extends Strategy {
     workedTiles: WorkedTileRegistry,
     state: ReligionState,
     allowed: (player: Player, tile: Tile) => boolean,
-    spreads: (unit: Unit) => boolean
+    spreads: (unit: Unit) => boolean,
+    losesNothing: (tile: Tile) => boolean
   ) {
     super(ruleRegistry);
 
     this._allowed = allowed;
     this._landMasses = landMasses;
+    this._losesNothing = losesNothing;
     this._pathFinders = pathFinders;
     this._spreads = spreads;
     this._state = state;
@@ -163,12 +166,15 @@ export class PlaceHolySite extends Strategy {
             .find((action) => action instanceof BuildHolySite) as
             | BuildHolySite
             | undefined) ?? null,
+        // The best there is, if a city works it.
         better = this.sites(unit).find((site) => this.worked(unit, site));
 
-      // Here, unless a worked square is better and this isn't one.
+      // Here, unless a worked square is better: as this isn't one, or has a Mine or Irrigation that one hasn't.
       plan.build =
         here !== null &&
-        (better === undefined || this.worked(unit, unit.tile()))
+        (better === undefined ||
+          (this.worked(unit, unit.tile()) &&
+            (this._losesNothing(unit.tile()) || !this._losesNothing(better))))
           ? here
           : null;
 
@@ -213,14 +219,17 @@ export class PlaceHolySite extends Strategy {
           this._landMasses.getByTile(tile) === land &&
           this._allowed(player, tile)
       )
-      .map((tile): [Tile, boolean, number] => [
+      .map((tile): [Tile, boolean, boolean, number] => [
         tile,
         this.worked(unit, tile),
+        this._losesNothing(tile),
         tile.distanceFrom(unit.tile()),
       ])
       .sort(
-        ([, aWorked, a], [, bWorked, b]) =>
-          Number(bWorked) - Number(aWorked) || a - b
+        ([, aWorked, aFree, a], [, bWorked, bFree, b]) =>
+          Number(bWorked) - Number(aWorked) ||
+          Number(bFree) - Number(aFree) ||
+          a - b
       )
       .map(([tile]) => tile);
   }
