@@ -21,6 +21,7 @@
       "@civ-clone/base-science-advance-monotheism",
       "@civ-clone/base-science-advance-philosophy",
       "@civ-clone/base-science-advance-religion",
+      "@civ-clone/base-unit-action-rules",
       "@civ-clone/core-territory"
     ]
   },

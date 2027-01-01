@@ -444,6 +444,50 @@ describe('the Holy Site, in a game', (): void => {
       expect(mined.some(holySiteOn)).to.equal(true);
     });
 
+    it('should keep to the tile it set out for, though another is nearer on the way', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        [a, b, round] = [world.get(3, 2), world.get(3, 3), world.get(4, 2)],
+        [nearA, nearB] = [world.get(3, 1), world.get(2, 3)];
+
+      // The way to the one nearer to each leads through the other, as round a mountain.
+      game.pathFinders.unregister(StraightPathFinder);
+      game.pathFinders.register(
+        class extends StraightPathFinder {
+          generate(): Path {
+            const [from, to] = [this.start(), this.end()];
+
+            return from === a && to === nearA
+              ? new Path(a, b, round, nearA)
+              : from === b && to === nearB
+              ? new Path(b, a, nearB)
+              : from === b && to === nearA
+              ? new Path(b, round, nearA)
+              : super.generate();
+          }
+        }
+      );
+      [nearA, nearB].forEach(work);
+
+      const prophet = prophetAt(a);
+
+      await playTurns(game, prophet, 8);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(holySiteOn(nearA)).to.equal(true);
+    });
+
+    it('should build where it stands when a move to a better tile doesn’t happen', async (): Promise<void> => {
+      const { game, holySiteOn, moves, prophetAt, work, world } = await setUp(),
+        here = world.get(3, 3),
+        prophet = prophetAt(here);
+
+      work(world.get(1, 1));
+      moves.valid = false;
+      await playTurns(game, prophet, 1);
+
+      expect(holySiteOn(here)).to.equal(true);
+    });
+
     it('should have one in a Mine’s place where there is nothing better', async (): Promise<void> => {
       const { game, holySiteOn, prophetAt, work, world } = await setUp(),
         mined = world.get(3, 3);

@@ -18,8 +18,9 @@ import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
  *  reach, or blocked for now, builds rather than idles. One that has spread can't build, so this has nothing for it.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
- *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
- *  the rest of the turn there.
+ *  a unit, then acting on it, would find it twice. A move that doesn't happen has it build where it stands, or leaves it
+ *  to the set's strategies for the rest of the turn there. It keeps to the tile it set out for while it may still have
+ *  one there and get there: the nearest of several changes as it walks, and it could go back and forth between them.
  */
 export declare class PlaceHolySite extends Strategy {
   private _allowed;
@@ -27,6 +28,7 @@ export declare class PlaceHolySite extends Strategy {
   private _losesNothing;
   private _pathFinders;
   private _plans;
+  private _setOutFor;
   private _spreads;
   private _state;
   private _turn;

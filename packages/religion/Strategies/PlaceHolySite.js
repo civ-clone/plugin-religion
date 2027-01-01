@@ -23,13 +23,15 @@ const STEPS_A_TURN = 30;
  *  reach, or blocked for now, builds rather than idles. One that has spread can't build, so this has nothing for it.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
- *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
- *  the rest of the turn there.
+ *  a unit, then acting on it, would find it twice. A move that doesn't happen has it build where it stands, or leaves it
+ *  to the set's strategies for the rest of the turn there. It keeps to the tile it set out for while it may still have
+ *  one there and get there: the nearest of several changes as it walks, and it could go back and forth between them.
  */
 class PlaceHolySite extends Strategy_1.default {
     constructor(ruleRegistry, landMasses, pathFinders, turn, workedTiles, state, allowed, spreads, losesNothing) {
         super(ruleRegistry);
         this._plans = new WeakMap();
+        this._setOutFor = new WeakMap();
         this._allowed = allowed;
         this._landMasses = landMasses;
         this._losesNothing = losesNothing;
@@ -62,12 +64,18 @@ class PlaceHolySite extends Strategy_1.default {
         }
         const from = unit.tile(), moves = unit.moves().value();
         unit.action(plan.move);
-        // A move that took it nowhere and cost nothing didn't happen: it's left to the set's strategies here.
+        // A move that took it nowhere and cost nothing didn't happen: it builds here if it may, and is otherwise left to the
+        //  set's strategies here.
         if (!unit.destroyed() &&
             unit.tile() === from &&
             unit.moves().value() >= moves) {
             plan.move = null;
-            return false;
+            plan.build = plan.here;
+            if (plan.build === null) {
+                return false;
+            }
+            unit.action(plan.build);
+            return true;
         }
         plan.taken++;
         return true;
@@ -84,6 +92,7 @@ class PlaceHolySite extends Strategy_1.default {
         }
         const plan = {
             build: null,
+            here: null,
             move: null,
             moves,
             taken,
@@ -96,7 +105,8 @@ class PlaceHolySite extends Strategy_1.default {
             const here = (_a = unit
                 .actions(unit.tile())
                 .find((action) => action instanceof BuildHolySite_1.default)) !== null && _a !== void 0 ? _a : null;
-            // Allowed here, it walks only to a tile that is better than this one, so it never goes back and forth.
+            plan.here = here;
+            // Allowed here, it walks only to a tile that is better than this one.
             if (taken < STEPS_A_TURN) {
                 plan.move = this.step(unit, here === null ? -1 : this.worth(unit, unit.tile()));
             }
@@ -140,11 +150,14 @@ class PlaceHolySite extends Strategy_1.default {
     }
     // The first step towards the best tile it can reach that is worth more than `least`, or null.
     step(unit, least) {
-        for (const site of this.sites(unit)
-            .filter((site) => this.worth(unit, site) > least)
-            .slice(0, PATHS_TRIED)) {
+        const sites = this.sites(unit).filter((site) => this.worth(unit, site) > least), setOutFor = this._setOutFor.get(unit);
+        for (const site of [
+            ...sites.filter((site) => site === setOutFor),
+            ...sites.filter((site) => site !== setOutFor).slice(0, PATHS_TRIED),
+        ]) {
             const move = this.towards(unit, site);
             if (move !== null) {
+                this._setOutFor.set(unit, site);
                 return move;
             }
         }
