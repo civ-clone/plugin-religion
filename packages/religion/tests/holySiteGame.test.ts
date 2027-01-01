@@ -43,6 +43,13 @@ import ValidateMove from '@civ-clone/core-unit/Rules/ValidateMove';
 import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
+import { Academy } from '@civ-clone/base-great-improvement/Improvements';
+import { CanImprove } from '@civ-clone/base-unit-action-rules/lib/CanImprove';
+import Irrigation from '@civ-clone/base-tile-improvement-irrigation/Irrigation';
+import Mine from '@civ-clone/base-tile-improvement-mine/Mine';
+import Pillageable from '@civ-clone/base-unit-action-pillage/Rules/Pillageable';
+import Road from '@civ-clone/base-tile-improvement-road/Road';
+import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
@@ -301,7 +308,197 @@ describe('the Holy Site, in a game', (): void => {
       .be.false;
   });
 
+  describe('and what else is on its tile', (): void => {
+    const on = (game: Game, tile: Tile): string[] =>
+      game.tileImprovements
+        .getByTile(tile)
+        .map((improvement) => improvement.constructor.name)
+        .sort();
+
+    it('should take the place of a Mine or Irrigation, and leave a Road', async (): Promise<void> => {
+      for (const Replaced of [Mine, Irrigation]) {
+        const { game, prophetAt, world } = await setUp(),
+          tile = world.get(3, 2),
+          prophet = prophetAt(tile);
+
+        new Road(tile, game.rules);
+        new Replaced(tile, game.rules);
+        prophet.action(
+          prophet
+            .actions(tile)
+            .find((action) => action instanceof BuildHolySite)!
+        );
+
+        expect(on(game, tile)).to.eql(['HolySite', 'Road']);
+      }
+    });
+
+    it('should have neither built there again, nor offered to a worker', async (): Promise<void> => {
+      const { game, player, world } = await setUp(),
+        tile = world.get(3, 2),
+        may = (Improvement: typeof TileImprovement, at: Tile): boolean =>
+          game.rules
+            .process(CanImprove, at, Improvement, player)
+            .every((answer) => answer);
+
+      new HolySite(tile, game.rules);
+
+      [Mine, Irrigation].forEach((Improvement) => {
+        expect(may(Improvement, tile)).to.equal(false);
+        expect(may(Improvement, world.get(3, 3))).to.equal(true);
+        new Improvement(tile, game.rules);
+      });
+      expect(may(Road, tile)).to.equal(true);
+      expect(on(game, tile)).to.eql(['HolySite']);
+    });
+
+    it('should not share its tile with a great person’s improvement', async (): Promise<void> => {
+      const { game, prophetAt, world } = await setUp(),
+        tile = world.get(3, 2);
+
+      new HolySite(tile, game.rules);
+      new Academy(tile, game.rules);
+
+      expect(on(game, tile)).to.eql(['Academy']);
+      expect(
+        prophetAt(tile)
+          .actions(tile)
+          .some((action) => action instanceof BuildHolySite)
+      ).to.equal(false);
+    });
+
+    it('should be alone on its tile once a game saved with both there is loaded', async (): Promise<void> => {
+      const { city, game, work, world } = await setUp(),
+        tile = world.get(3, 2);
+
+      work(tile);
+      new Road(tile, game.rules);
+      new HolySite(tile, game.rules);
+
+      // As a load puts them back, with no `Built` rule.
+      const mine = Object.assign(Object.create(Mine.prototype), {
+        id: () => 'Mine-saved',
+        tile: () => tile,
+      });
+
+      game.tileImprovements.register(mine);
+      expect(on(game, tile)).to.eql(['HolySite', 'Mine', 'Road']);
+      game.engine.emit('save:loaded');
+      expect(on(game, tile)).to.eql(['HolySite', 'Road']);
+      expect(reduceYield(city.yields(), Faith)).to.be.greaterThan(0);
+    });
+
+    it('should be something a unit can pillage', async (): Promise<void> => {
+      const { game, world } = await setUp();
+
+      expect(
+        game.rules
+          .process(Pillageable, new HolySite(world.get(3, 2), game.rules))
+          .some((answer) => answer)
+      ).to.equal(true);
+    });
+  });
+
   describe('a computer player’s Great Prophet', (): void => {
+    it('should sooner have one on a worked tile with no Mine to lose', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = world.get(3, 3),
+        free = world.get(1, 1),
+        prophet = prophetAt(mined);
+
+      new Mine(mined, game.rules);
+      work(mined);
+      work(free);
+      await playTurns(game, prophet, 4);
+
+      expect(holySiteOn(free)).to.equal(true);
+      expect(holySiteOn(mined)).to.equal(false);
+    });
+
+    it('should settle for a worked Mine’s place when the better tile can’t be reached', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = [world.get(3, 3), world.get(3, 1)],
+        cutOff = world.get(1, 1);
+
+      game.pathFinders.unregister(StraightPathFinder);
+      game.pathFinders.register(
+        class extends StraightPathFinder {
+          generate(): Path {
+            return this.end() === cutOff
+              ? (null as unknown as Path)
+              : super.generate();
+          }
+        }
+      );
+      mined.forEach((tile) => {
+        new Mine(tile, game.rules);
+        work(tile);
+      });
+      work(cutOff);
+
+      const prophet = prophetAt(world.get(3, 2));
+
+      await playTurns(game, prophet, 10);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(mined.some(holySiteOn)).to.equal(true);
+    });
+
+    it('should keep to the tile it set out for, though another is nearer on the way', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        [a, b, round] = [world.get(3, 2), world.get(3, 3), world.get(4, 2)],
+        [nearA, nearB] = [world.get(3, 1), world.get(2, 3)];
+
+      // The way to the one nearer to each leads through the other, as round a mountain.
+      game.pathFinders.unregister(StraightPathFinder);
+      game.pathFinders.register(
+        class extends StraightPathFinder {
+          generate(): Path {
+            const [from, to] = [this.start(), this.end()];
+
+            return from === a && to === nearA
+              ? new Path(a, b, round, nearA)
+              : from === b && to === nearB
+              ? new Path(b, a, nearB)
+              : from === b && to === nearA
+              ? new Path(b, round, nearA)
+              : super.generate();
+          }
+        }
+      );
+      [nearA, nearB].forEach(work);
+
+      const prophet = prophetAt(a);
+
+      await playTurns(game, prophet, 8);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(holySiteOn(nearA)).to.equal(true);
+    });
+
+    it('should build where it stands when a move to a better tile doesn’t happen', async (): Promise<void> => {
+      const { game, holySiteOn, moves, prophetAt, work, world } = await setUp(),
+        here = world.get(3, 3),
+        prophet = prophetAt(here);
+
+      work(world.get(1, 1));
+      moves.valid = false;
+      await playTurns(game, prophet, 1);
+
+      expect(holySiteOn(here)).to.equal(true);
+    });
+
+    it('should have one in a Mine’s place where there is nothing better', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = world.get(3, 3);
+
+      new Mine(mined, game.rules);
+      work(mined);
+      await playTurns(game, prophetAt(mined), 2);
+
+      expect(holySiteOn(mined)).to.equal(true);
+    });
+
     it('should walk to a square its city works, and build one there', async (): Promise<void> => {
       const { game, holySiteOn, prophetAt, work, world } = await setUp(),
         worked = world.get(1, 1),

@@ -73,6 +73,8 @@ import ValidateMove from '@civ-clone/core-unit/Rules/ValidateMove';
 import Yield from '@civ-clone/core-yield/Yield';
 import World from '@civ-clone/core-world/World';
 import { cityReligion, getAdditionalData } from '../registerAdditionalData';
+import Tiles from '@civ-clone/core-city/Rules/Tiles';
+import Tileset from '@civ-clone/core-world/Tileset';
 import { expect } from 'chai';
 import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
@@ -161,6 +163,10 @@ const setUp = async (rows: string[] = []) => {
     moves = { asFarAs: Infinity, valid: true };
 
   register(game);
+  // As every rule set has one: what a city can work, here its own tile alone.
+  game.rules.register(
+    new Tiles(new Effect((city: City): Tileset => new Tileset(city.tile())))
+  );
   game.rules.register(
     new UnitCreated(
       new Effect((unit: Unit): void => game.units.register(unit))

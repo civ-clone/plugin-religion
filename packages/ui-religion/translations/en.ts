@@ -484,7 +484,7 @@ i18next.addResources('en', 'default', {
   )}faith comes from. It is lost whenever its city is taken.`,
   'Civilopedia.text.HolySite': `Only a Great Prophet can build a Holy Site, on a land tile one of your cities can work, other than the city’s own, and within your borders where there are any, and doing so uses it up. The tile gathers 6 ${yieldMark(
     'Faith'
-  )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. A tile has one Holy Site at most, and a city founded on it takes it away.`,
+  )}faith a turn for whichever city works it, besides what else it gives, including a city that takes it from you. It takes the place of any Mine or Irrigation on the tile, where neither can be built again, and leaves roads as they are. Units can pillage it, and a city founded on it takes it away.`,
   'Civilopedia.text.Inquisitor': `No city can build an Inquisitor: only ${yieldMark(
     'Faith'
   )}faith buys one, for 100, in a city following a religion that has been enhanced, whoever founded it. It keeps the religion its city followed when it was bought. While it stands in or beside one of your cities, no Missionary or Great Prophet of another religion can spread theirs there, though the cities near still press on it. In or beside one of your cities, it can remove every other religion from it, whatever Missionaries have spread there too, which uses it up. A holy city you have taken stays one, and goes on pressing its own religion on itself, until a Great Prophet of yours extinguishes it.`,

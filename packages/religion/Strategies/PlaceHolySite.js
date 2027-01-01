@@ -16,22 +16,25 @@ const PATHS_TRIED = 3;
 const STEPS_A_TURN = 30;
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
- *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, and then the nearest. While it has cities enough to spread its religion to, and a way there,
- *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
- *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
- *  idles. One that has spread can't build, so this has nothing for it.
+ *  if it may, or else on a tile it can walk to. Of those, it prefers one a city of its player's already works, where the
+ *  faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to
+ *  spread its religion to, and a way there, `UseMissionary` has it spread, as a Great Prophet's first use is its
+ *  religion; whether it has is asked of that strategy itself (`spreads`), so a prophet whose only cities are out of
+ *  reach, or blocked for now, builds rather than idles. One that has spread can't build, so this has nothing for it.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
- *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
- *  the rest of the turn there.
+ *  a unit, then acting on it, would find it twice. A move that doesn't happen has it build where it stands, or leaves it
+ *  to the set's strategies for the rest of the turn there. It keeps to the tile it set out for while it may still have
+ *  one there and get there: the nearest of several changes as it walks, and it could go back and forth between them.
  */
 class PlaceHolySite extends Strategy_1.default {
-    constructor(ruleRegistry, landMasses, pathFinders, turn, workedTiles, state, allowed, spreads) {
+    constructor(ruleRegistry, landMasses, pathFinders, turn, workedTiles, state, allowed, spreads, losesNothing) {
         super(ruleRegistry);
         this._plans = new WeakMap();
+        this._setOutFor = new WeakMap();
         this._allowed = allowed;
         this._landMasses = landMasses;
+        this._losesNothing = losesNothing;
         this._pathFinders = pathFinders;
         this._spreads = spreads;
         this._state = state;
@@ -61,12 +64,18 @@ class PlaceHolySite extends Strategy_1.default {
         }
         const from = unit.tile(), moves = unit.moves().value();
         unit.action(plan.move);
-        // A move that took it nowhere and cost nothing didn't happen: it's left to the set's strategies here.
+        // A move that took it nowhere and cost nothing didn't happen: it builds here if it may, and is otherwise left to the
+        //  set's strategies here.
         if (!unit.destroyed() &&
             unit.tile() === from &&
             unit.moves().value() >= moves) {
             plan.move = null;
-            return false;
+            plan.build = plan.here;
+            if (plan.build === null) {
+                return false;
+            }
+            unit.action(plan.build);
+            return true;
         }
         plan.taken++;
         return true;
@@ -83,6 +92,7 @@ class PlaceHolySite extends Strategy_1.default {
         }
         const plan = {
             build: null,
+            here: null,
             move: null,
             moves,
             taken,
@@ -94,19 +104,14 @@ class PlaceHolySite extends Strategy_1.default {
         if (this._state.unspent(unit)) {
             const here = (_a = unit
                 .actions(unit.tile())
-                .find((action) => action instanceof BuildHolySite_1.default)) !== null && _a !== void 0 ? _a : null, better = this.sites(unit).find((site) => this.worked(unit, site));
-            // Here, unless a worked square is better and this isn't one.
-            plan.build =
-                here !== null &&
-                    (better === undefined || this.worked(unit, unit.tile()))
-                    ? here
-                    : null;
-            // Allowed here, it walks only to a square a city works.
-            if (plan.build === null && taken < STEPS_A_TURN) {
-                plan.move = this.step(unit, here !== null);
+                .find((action) => action instanceof BuildHolySite_1.default)) !== null && _a !== void 0 ? _a : null;
+            plan.here = here;
+            // Allowed here, it walks only to a tile that is better than this one.
+            if (taken < STEPS_A_TURN) {
+                plan.move = this.step(unit, here === null ? -1 : this.worth(unit, unit.tile()));
             }
-            // Nowhere better to go after all: build here.
-            if (plan.build === null && plan.move === null) {
+            // Nowhere better that it can get to: build here.
+            if (plan.move === null) {
                 plan.build = here;
             }
         }
@@ -117,8 +122,12 @@ class PlaceHolySite extends Strategy_1.default {
         var _a;
         return ((_a = this._workedTiles.getByTile(tile)) === null || _a === void 0 ? void 0 : _a.city().player()) === unit.player();
     }
-    // The squares on its land its player may have a Holy Site on, but where it stands: those a city of theirs works
-    //  first, then the rest, each nearest first.
+    // How good a tile is for one: best where a city works it, and then where there's no Mine or Irrigation to lose.
+    worth(unit, tile) {
+        return ((this.worked(unit, tile) ? 2 : 0) + (this._losesNothing(tile) ? 1 : 0));
+    }
+    // The tiles on its land its player may have a Holy Site on, but where it stands: the best first (`worth`), each
+    //  nearest first.
     sites(unit) {
         const land = this._landMasses.getByTile(unit.tile());
         if (land === null) {
@@ -133,19 +142,22 @@ class PlaceHolySite extends Strategy_1.default {
             this._allowed(player, tile))
             .map((tile) => [
             tile,
-            this.worked(unit, tile),
+            this.worth(unit, tile),
             tile.distanceFrom(unit.tile()),
         ])
-            .sort(([, aWorked, a], [, bWorked, b]) => Number(bWorked) - Number(aWorked) || a - b)
+            .sort(([, aWorth, a], [, bWorth, b]) => bWorth - aWorth || a - b)
             .map(([tile]) => tile);
     }
-    // The first step towards the best square it can reach, of those a city works when `workedOnly`, or null.
-    step(unit, workedOnly) {
-        for (const site of this.sites(unit)
-            .filter((site) => !workedOnly || this.worked(unit, site))
-            .slice(0, PATHS_TRIED)) {
+    // The first step towards the best tile it can reach that is worth more than `least`, or null.
+    step(unit, least) {
+        const sites = this.sites(unit).filter((site) => this.worth(unit, site) > least), setOutFor = this._setOutFor.get(unit);
+        for (const site of [
+            ...sites.filter((site) => site === setOutFor),
+            ...sites.filter((site) => site !== setOutFor).slice(0, PATHS_TRIED),
+        ]) {
             const move = this.towards(unit, site);
             if (move !== null) {
+                this._setOutFor.set(unit, site);
                 return move;
             }
         }
