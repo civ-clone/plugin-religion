@@ -367,6 +367,27 @@ describe('the Holy Site, in a game', (): void => {
       ).to.equal(false);
     });
 
+    it('should be alone on its tile once a game saved with both there is loaded', async (): Promise<void> => {
+      const { city, game, work, world } = await setUp(),
+        tile = world.get(3, 2);
+
+      work(tile);
+      new Road(tile, game.rules);
+      new HolySite(tile, game.rules);
+
+      // As a load puts them back, with no `Built` rule.
+      const mine = Object.assign(Object.create(Mine.prototype), {
+        id: () => 'Mine-saved',
+        tile: () => tile,
+      });
+
+      game.tileImprovements.register(mine);
+      expect(on(game, tile)).to.eql(['HolySite', 'Mine', 'Road']);
+      game.engine.emit('save:loaded');
+      expect(on(game, tile)).to.eql(['HolySite', 'Road']);
+      expect(reduceYield(city.yields(), Faith)).to.be.greaterThan(0);
+    });
+
     it('should be something a unit can pillage', async (): Promise<void> => {
       const { game, world } = await setUp();
 
@@ -392,6 +413,35 @@ describe('the Holy Site, in a game', (): void => {
 
       expect(holySiteOn(free)).to.equal(true);
       expect(holySiteOn(mined)).to.equal(false);
+    });
+
+    it('should settle for a worked Mine’s place when the better tile can’t be reached', async (): Promise<void> => {
+      const { game, holySiteOn, prophetAt, work, world } = await setUp(),
+        mined = [world.get(3, 3), world.get(3, 1)],
+        cutOff = world.get(1, 1);
+
+      game.pathFinders.unregister(StraightPathFinder);
+      game.pathFinders.register(
+        class extends StraightPathFinder {
+          generate(): Path {
+            return this.end() === cutOff
+              ? (null as unknown as Path)
+              : super.generate();
+          }
+        }
+      );
+      mined.forEach((tile) => {
+        new Mine(tile, game.rules);
+        work(tile);
+      });
+      work(cutOff);
+
+      const prophet = prophetAt(world.get(3, 2));
+
+      await playTurns(game, prophet, 10);
+
+      expect(prophet.destroyed()).to.equal(true);
+      expect(mined.some(holySiteOn)).to.equal(true);
     });
 
     it('should have one in a Mine’s place where there is nothing better', async (): Promise<void> => {

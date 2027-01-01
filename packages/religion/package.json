@@ -16,6 +16,7 @@
       "id": "religion"
     },
     "importsOnly": [
+      "@civ-clone/base-great-improvement",
       "@civ-clone/base-science-advance-ceremonialburial",
       "@civ-clone/base-science-advance-monotheism",
       "@civ-clone/base-science-advance-philosophy",

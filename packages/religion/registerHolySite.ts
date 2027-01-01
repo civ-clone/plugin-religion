@@ -79,6 +79,20 @@ export const registerHolySite = (
   useMissionary: UseMissionary
 ): void => {
   const allowed = holySiteAllowed(game, state),
+    isReplaced = (improvement: TileImprovement): boolean =>
+      improvement instanceof Irrigation ||
+      improvement instanceof Farmland ||
+      improvement instanceof Mine,
+    // Through the `Removed` rules, so that the map is told. A rule set without any has it taken off here.
+    takeOff = (tile: Tile, improvement: TileImprovement): void => {
+      game.rules.process(Removed, tile, improvement);
+
+      if (game.tileImprovements.includes(improvement)) {
+        game.tileImprovements.unregister(improvement);
+      }
+
+      clearYields(tile, game);
+    },
     strategy = new PlaceHolySite(
       game.rules,
       game.landMasses,
@@ -90,14 +104,7 @@ export const registerHolySite = (
       (unit: Unit): boolean =>
         useMissionary.handles(new ActiveUnit(unit.player(), unit)),
       (tile: Tile): boolean =>
-        !game.tileImprovements
-          .getByTile(tile)
-          .some(
-            (improvement): boolean =>
-              improvement instanceof Irrigation ||
-              improvement instanceof Farmland ||
-              improvement instanceof Mine
-          )
+        !game.tileImprovements.getByTile(tile).some(isReplaced)
     );
 
   // One with too few cities to spread to builds instead, as it can't once it has spread.
@@ -110,6 +117,19 @@ export const registerHolySite = (
     prefix: 'religion',
     improvements: [HolySite],
   });
+
+  // A game saved before a Holy Site took the place of what was on its tile may have both there still.
+  game.engine.on('save:loaded', (): void =>
+    game.tileImprovements
+      .filter((improvement): boolean => improvement instanceof HolySite)
+      .map((holySite): Tile => holySite.tile())
+      .forEach((tile): void =>
+        game.tileImprovements
+          .getByTile(tile)
+          .filter(isReplaced)
+          .forEach((improvement): void => takeOff(tile, improvement))
+      )
+  );
 
   game.rules.register(
     // So that no worker is offered what would only come off again.
@@ -128,15 +148,7 @@ export const registerHolySite = (
         game.tileImprovements
           .getByTile(tile)
           .filter((improvement): boolean => improvement instanceof HolySite)
-          .forEach((holySite): void => {
-            game.rules.process(Removed, tile, holySite);
-
-            if (game.tileImprovements.includes(holySite)) {
-              game.tileImprovements.unregister(holySite);
-            }
-
-            clearYields(tile, game);
-          })
+          .forEach((holySite): void => takeOff(tile, holySite))
       )
     ),
     new UnitActionRule(

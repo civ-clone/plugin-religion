@@ -11,11 +11,11 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { WorkedTileRegistry } from '@civ-clone/core-city/WorkedTileRegistry';
 /**
  * A computer player's Great Prophet that the Missionary's strategy has nothing for builds a Holy Site: where it stands,
- *  if it may, or else on a square it can walk to. Of those, it prefers one a city of its player's already works, where
- *  the faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to spread its religion to, and a way there,
- *  `UseMissionary` has it spread, as a Great Prophet's first use is its religion; whether it has is asked of that
- *  strategy itself (`spreads`), so a prophet whose only cities are out of reach, or blocked for now, builds rather than
- *  idles. One that has spread can't build, so this has nothing for it.
+ *  if it may, or else on a tile it can walk to. Of those, it prefers one a city of its player's already works, where the
+ *  faith comes at once, then one with no Mine or Irrigation to lose, and then the nearest. While it has cities enough to
+ *  spread its religion to, and a way there, `UseMissionary` has it spread, as a Great Prophet's first use is its
+ *  religion; whether it has is asked of that strategy itself (`spreads`), so a prophet whose only cities are out of
+ *  reach, or blocked for now, builds rather than idles. One that has spread can't build, so this has nothing for it.
  *
  * What it does is found once for each square it stands on with the moves it has there, as asking whether this handles
  *  a unit, then acting on it, would find it twice. A move that doesn't happen leaves it to the set's strategies for
@@ -48,6 +48,7 @@ export declare class PlaceHolySite extends Strategy {
   attempt(action: PlayerAction<Unit>): boolean;
   private plan;
   private worked;
+  private worth;
   private sites;
   private step;
   private towards;

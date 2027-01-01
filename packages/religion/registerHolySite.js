@@ -51,11 +51,17 @@ exports.holySiteAllowed = holySiteAllowed;
  *  (`PlaceHolySite`), from `priority` among their strategies, after the Missionary's.
  */
 const registerHolySite = (game, state, priority, useMissionary) => {
-    const allowed = (0, exports.holySiteAllowed)(game, state), strategy = new PlaceHolySite_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, game.workedTiles, state, allowed, (unit) => useMissionary.handles(new ActiveUnit_1.default(unit.player(), unit)), (tile) => !game.tileImprovements
-        .getByTile(tile)
-        .some((improvement) => improvement instanceof Irrigation_1.default ||
+    const allowed = (0, exports.holySiteAllowed)(game, state), isReplaced = (improvement) => improvement instanceof Irrigation_1.default ||
         improvement instanceof Farmland_1.default ||
-        improvement instanceof Mine_1.default));
+        improvement instanceof Mine_1.default, 
+    // Through the `Removed` rules, so that the map is told. A rule set without any has it taken off here.
+    takeOff = (tile, improvement) => {
+        game.rules.process(Removed_1.default, tile, improvement);
+        if (game.tileImprovements.includes(improvement)) {
+            game.tileImprovements.unregister(improvement);
+        }
+        (0, greatImprovements_1.clearYields)(tile, game);
+    }, strategy = new PlaceHolySite_1.default(game.rules, game.landMasses, game.pathFinders, game.turn, game.workedTiles, state, allowed, (unit) => useMissionary.handles(new ActiveUnit_1.default(unit.player(), unit)), (tile) => !game.tileImprovements.getByTile(tile).some(isReplaced));
     // One with too few cities to spread to builds instead, as it can't once it has spread.
     useMissionary.leaveTo((unit) => strategy.couldBuild(unit));
     // A tile has the one or the other: a Holy Site takes the place of a Mine or Irrigation, those built there afterwards
@@ -65,6 +71,14 @@ const registerHolySite = (game, state, priority, useMissionary) => {
         prefix: 'religion',
         improvements: [HolySite_1.default],
     });
+    // A game saved before a Holy Site took the place of what was on its tile may have both there still.
+    game.engine.on('save:loaded', () => game.tileImprovements
+        .filter((improvement) => improvement instanceof HolySite_1.default)
+        .map((holySite) => holySite.tile())
+        .forEach((tile) => game.tileImprovements
+        .getByTile(tile)
+        .filter(isReplaced)
+        .forEach((improvement) => takeOff(tile, improvement))));
     game.rules.register(
     // So that no worker is offered what would only come off again.
     ...(0, greatImprovements_1.greatImprovementVetoes)(CanImprove_1.default, game, {
@@ -75,13 +89,7 @@ const registerHolySite = (game, state, priority, useMissionary) => {
     new Built_1.default('religion:tile-improvement/built/replace-holy-site', new Priorities_1.Low(), new Criterion_1.default((tile, improvement) => (0, Improvements_1.isGreatImprovement)(improvement)), new Effect_1.default((tile) => game.tileImprovements
         .getByTile(tile)
         .filter((improvement) => improvement instanceof HolySite_1.default)
-        .forEach((holySite) => {
-        game.rules.process(Removed_1.default, tile, holySite);
-        if (game.tileImprovements.includes(holySite)) {
-            game.tileImprovements.unregister(holySite);
-        }
-        (0, greatImprovements_1.clearYields)(tile, game);
-    }))), new Action_1.Action('religion:unit/action/build-holy-site', Action_1.hasMovesLeft, Action_1.isCurrentTile, new Criterion_1.default((unit) => unit instanceof GreatProphet_1.default), 
+        .forEach((holySite) => takeOff(tile, holySite)))), new Action_1.Action('religion:unit/action/build-holy-site', Action_1.hasMovesLeft, Action_1.isCurrentTile, new Criterion_1.default((unit) => unit instanceof GreatProphet_1.default), 
     // One that has spread its religion can only spread it.
     new Criterion_1.default((unit) => state.unspent(unit)), new Criterion_1.default((unit, to) => allowed(unit.player(), to)), new Effect_1.default((unit, to, from) => new BuildHolySite_1.default(from, to, unit, game.rules))), 
     // Any player's city working it gathers its faith: one that takes the city, or works the square from another city,
